@@ -12,7 +12,7 @@
  */
 'use strict';
 
-const CACHE = 'radar-mafe-v5.9-1';
+const CACHE = 'radar-mafe-v6.0-1';
 const ESSENCIAIS = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
