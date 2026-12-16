@@ -1,0 +1,17 @@
+{
+  "description": "Painel HTML de análise e criação de vídeos para o TikTok Shop da Mafê Bolsas (arquivo único, offline). Este package.json serve só para as ferramentas de teste.",
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "radar-criativo-mafe",
+  "private": true,
+  "scripts": {
+    "test": "node ferramentas/testes/rodar-todos.js",
+    "test:sem-navegador": "node ferramentas/testes/rodar-todos.js --sem-navegador",
+    "verificar-videos": "node ferramentas/verificar-videos.js"
+  },
+  "version": "5.9.0"
+}
