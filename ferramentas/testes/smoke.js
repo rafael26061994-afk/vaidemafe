@@ -79,7 +79,7 @@ async function conferirTela(browser, rotulo, opcoes, captura) {
       temRadarV5: !!window.RadarV5,
       versao: window.RadarV5 ? window.RadarV5.APP_VERSION : null,
     }));
-    registrar(`${rotulo}: título e versão`, /v5/.test(info.titulo), info.titulo);
+    registrar(`${rotulo}: título e versão`, /v6\.0/.test(info.titulo), info.titulo);
     registrar(`${rotulo}: painel carregou`, info.secoes >= 50 && info.temRadarV5,
       `${info.secoes} seções · versão ${info.versao}`);
     registrar(`${rotulo}: sem rolagem horizontal`,
@@ -198,6 +198,7 @@ async function fase2(page, rotulo) {
   await page.waitForTimeout(300);
   await page.evaluate(() => {
     document.querySelector('#assistente-criar [data-v53-objetivo="Vendas"]').click();
+    document.querySelector('#assistente-criar [data-v53-formato="avatar-ia"]').click();
   });
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('#assistente-criar [data-v53-acao="continuar"]').click());
@@ -211,8 +212,9 @@ async function fase2(page, rotulo) {
   await page.waitForTimeout(300);
   const roteiro = await page.evaluate(() =>
     (document.getElementById('v53Roteiro') || {}).value || '');
-  registrar(`${rotulo}: roteiro gerado com abertura e chamada`,
-    /ABERTURA/.test(roteiro) && /carrinho/.test(roteiro),
+  registrar(`${rotulo}: roteiro gerado com abertura, avatar e chamada exata`,
+    /ABERTURA/.test(roteiro) && /avatar com IA/.test(roteiro) &&
+    roteiro.includes('Gostou? Então clica aqui no carrinho e garante já a sua.'),
     roteiro.split('\n')[0].slice(0, 70));
 
   for (let i = 0; i < 3; i++) {
@@ -228,11 +230,14 @@ async function fase2(page, rotulo) {
     return {
       total: ids.length,
       status: ids.length ? fichas[ids[0]].identificacao.status : '',
+      objetivo: ids.length ? fichas[ids[0]].planejamento.objetivo : '',
+      formato: ids.length ? fichas[ids[0]].producao.formatoProducao : '',
       aviso: (document.querySelector('#assistente-criar .v53-aviso') || {}).textContent || '',
     };
   });
-  registrar(`${rotulo}: vídeo salvo na ficha com lembretes de métricas`,
-    salvo.total === 1 && salvo.status === 'Publicado' && /24 horas/.test(salvo.aviso),
+  registrar(`${rotulo}: vídeo salvo na ficha com lembretes, objetivo e formato avatar`,
+    salvo.total === 1 && salvo.status === 'Publicado' && /24 horas/.test(salvo.aviso) &&
+    salvo.objetivo === 'Vendas' && salvo.formato === 'avatar-ia',
     salvo.aviso.replace(/\s+/g, ' ').trim().slice(0, 90));
 
   await page.evaluate(() => window.RadarV52.irParaVista('resultados'));
@@ -354,6 +359,8 @@ async function fase54(browser, page, rotulo) {
     await page.evaluate(() => {
       const objetivo = document.querySelector('#assistente-criar [data-v53-objetivo="Vendas"]');
       if (objetivo && objetivo.getAttribute('aria-pressed') !== 'true') objetivo.click();
+      const formato = document.querySelector('#assistente-criar [data-v53-formato="avatar-ia"]');
+      if (formato && formato.getAttribute('aria-pressed') !== 'true') formato.click();
       const continuar = document.querySelector('#assistente-criar [data-v53-acao="continuar"]');
       if (continuar) continuar.click();
     });
@@ -507,9 +514,9 @@ async function fase55(browser) {
   try {
     const texto = await vazio.page.evaluate(() =>
       (document.getElementById('v55Decisao') || {}).textContent || '');
-    registrar('v5.5 sem dados: Decisão do dia pede dados, sem inventar recomendação',
-      /Ainda faltam dados para decidir/.test(texto) &&
-      !/Repetir o que vende/.test(texto),
+    registrar('v5.5 sem dados: Decisão do dia respeita a trilha do zero, sem inventar recomendação',
+      /começando do zero/i.test(texto) &&
+      !/Repetir o que vende|Parar de insistir/.test(texto),
       texto.replace(/\s+/g, ' ').trim().slice(0, 100));
   } finally { await vazio.context.close().catch(() => {}); }
 
@@ -574,8 +581,8 @@ async function fase55(browser) {
 
     const decisao = await page.evaluate(() =>
       (document.getElementById('v55Decisao') || {}).textContent || '');
-    registrar('v5.5 Decisão do dia: gravar responde a dúvida mais pedida',
-      /Gravar hoje/.test(decisao) && /O que cabe/.test(decisao) &&
+    registrar('v5.5 Decisão do dia: produzir responde a dúvida mais pedida',
+      /Produzir hoje/.test(decisao) && /O que cabe/.test(decisao) &&
       /2 comentários pedindo/.test(decisao),
       decisao.replace(/\s+/g, ' ').trim().slice(0, 140));
     registrar('v5.5 Decisão do dia: repetir aponta o vídeo que vende, com lucro',
@@ -668,9 +675,9 @@ async function fase56(browser) {
   try {
     const texto = await vazio.page.evaluate(() =>
       (document.getElementById('v56Rotina') || {}).textContent || '');
-    registrar('v5.6 sem dados: calendário e meta honestos, sem agenda inventada',
+    registrar('v5.6 sem dados: calendário honesto e meta suave na trilha do zero',
       /Rotina da semana/.test(texto) && /Nada marcado ainda/.test(texto) &&
-      /Escolha uma meta/.test(texto) && !/de \d+ vídeos publicados/.test(texto),
+      /próximo passo da trilha/.test(texto) && !/de \d+ vídeos publicados/.test(texto),
       texto.replace(/\s+/g, ' ').trim().slice(0, 130));
     await vazio.page.evaluate(() =>
       document.querySelector('#inicio-simples [data-v56-ajuda="abrir"]').click());
@@ -775,12 +782,12 @@ async function fase56(browser) {
       calendario.esperado.every((d, i) => calendario.datas[i].includes(d)),
       calendario.datas.join(' | '));
     registrar('v5.6 calendário: compromisso, lembrete vencido e sugestão rotulados',
-      /Gravar\/postar vídeo planejado/.test(calendario.texto) &&
+      /Produzir\/postar vídeo planejado/.test(calendario.texto) &&
       /compromisso/.test(calendario.texto) &&
       /Registrar números de 24 horas/.test(calendario.texto) &&
       /vencido/.test(calendario.texto) &&
       /sugestão/.test(calendario.texto) &&
-      /Gravar variação do que vende/.test(calendario.texto),
+      /Produzir variação do que vende/.test(calendario.texto),
       calendario.texto.replace(/\s+/g, ' ').trim().slice(0, 160));
 
     // Meta de pedidos: 3 registrados na semana, alvo 5 → faltam 2; alvo 3 → atingida.
@@ -1179,7 +1186,7 @@ async function fase57(browser) {
         c.textContent.replace(/\s+/g, ' ')));
     registrar('v5.7 selo de margem nos três estados + convite sem custo',
       selos.some(t => /Bolsa dinheiro teste/.test(t) && /Margem boa · 60%/.test(t) &&
-        /antes de taxas e frete/.test(t)) &&
+        /antes de taxas, frete e anúncio/.test(t)) &&
       selos.some(t => /Bolsa apertada teste/.test(t) && /Margem apertada · 15%/.test(t)) &&
       selos.some(t => /Bolsa prejuizo teste/.test(t) && /Prejuízo · -10%/.test(t)) &&
       selos.some(t => /Bolsa sem custo teste/.test(t) &&
@@ -1229,19 +1236,19 @@ async function fase57(browser) {
       return {
         sobra: r.sobra, margem: r.margem, equilibrio: r.equilibrio,
         precoAlvo: r.precoAlvo, efetivo: r.precoEfetivo, taxa: r.taxa,
-        selo20: s(80, 100).chave, seloAbaixo20: s(80.01, 100).chave,
+        selo20: s(78, 100).chave, selo30: s(70, 100).chave, seloAcima30: s(69, 100).chave,
         seloZero: s(100, 100).chave, seloSemCusto: s(null, 100),
         faltam: window.RadarV57.calcularSimulacao({ custo: null, preco: 100,
           taxaPct: null, frete: 5, descontoPct: 0 }).faltam,
       };
     });
-    registrar('v5.7 fórmula com desconto e limites do selo (20% boa, 0 prejuízo)',
+    registrar('v5.7 fórmula com desconto e limites do selo v6.0 (22% e 30% apertada, acima de 30% boa, 0 prejuízo)',
       Math.abs(formulas.sobra - 35) < 1e-9 &&
       Math.abs(formulas.margem - 35 / 90) < 1e-9 &&
       Math.abs(formulas.equilibrio - 56.25) < 1e-9 &&
       Math.abs(formulas.precoAlvo - 45 / 0.53) < 1e-9 &&
       formulas.efetivo === 90 && formulas.taxa === 10 &&
-      formulas.selo20 === 'boa' && formulas.seloAbaixo20 === 'apertada' &&
+      formulas.selo20 === 'apertada' && formulas.selo30 === 'apertada' && formulas.seloAcima30 === 'boa' &&
       formulas.seloZero === 'prejuizo' && formulas.seloSemCusto === null &&
       formulas.faltam.join(',') === 'custo,taxaPct',
       JSON.stringify(formulas));
@@ -1558,7 +1565,7 @@ async function fase58(browser) {
     const decisao = await page.evaluate(() =>
       (document.getElementById('v55Decisao') || {}).textContent || '');
     registrar('v5.8 estoque: Decisão do dia não sugere bolsa sem estoque',
-      /Gravar hoje/.test(decisao) &&
+      /Produzir hoje/.test(decisao) &&
       /Interior e divisórias/.test(decisao) &&
       /dúvida mais pedida é de Bolsa sem estoque, mas ela está sem estoque/.test(decisao) &&
       /Repetir o que vende/.test(decisao) &&
@@ -1569,9 +1576,9 @@ async function fase58(browser) {
     const calendario = await page.evaluate(() =>
       (document.getElementById('v56Rotina') || {}).textContent || '');
     registrar('v5.8 estoque: calendário avisa compromisso sem estoque',
-      /Gravar\/postar vídeo planejado/.test(calendario) &&
+      /Produzir\/postar vídeo planejado/.test(calendario) &&
       /Bolsa sem estoque está sem estoque/.test(calendario),
-      calendario.replace(/\s+/g, ' ').match(/Gravar\/postar[^]*?estoque[^.]*/)?.[0].slice(0, 140) || '');
+      calendario.replace(/\s+/g, ' ').match(/Produzir\/postar[^]*?estoque[^.]*/)?.[0].slice(0, 140) || '');
 
     // Selos em Produtos + campo no formulário salvando estoque.
     await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
@@ -1918,11 +1925,11 @@ async function fase59(browser) {
         imgInjetada: !!document.querySelector('#inicio-simples img[src="x"]'),
       };
     });
-    registrar('v5.9 comentário rápido: salva na base, foto da bolsa, alimenta Gravar hoje',
+    registrar('v5.9 comentário rápido: salva na base, foto da bolsa, alimenta Produzir hoje',
       form.formAberto && form.foto && salvo.total === 2 &&
       salvo.objecao === 'O que cabe' && salvo.produto === 'Bolsa transversal preta' &&
       salvo.status === 'Aberto' && /entrou na fila de vídeos/.test(salvo.aviso) &&
-      /Gravar hoje/.test(salvo.decisao) && /2 comentários pedindo/.test(salvo.decisao),
+      /Produzir hoje/.test(salvo.decisao) && /2 comentários pedindo/.test(salvo.decisao),
       salvo.aviso.slice(0, 120));
     registrar('v5.9 comentário com HTML é escapado, nada executa',
       salvo.xss === 0 && !salvo.imgInjetada &&
@@ -2014,6 +2021,836 @@ async function fase59(browser) {
   } finally { await desk.context.close().catch(() => {}); }
 }
 
+async function fase60(browser) {
+  // ===== v6.0 uso real do zero (celular 390px): sem produto → trilha →
+  // candidato → amostra → produto → vídeo → lembretes. Digitação real
+  // nos campos numéricos (orçamento, preço cotado, taxa). =====
+  const zero = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  let backupZero = null;
+  try {
+    const page = zero.page;
+    const inicio = await page.evaluate(() => ({
+      trilha: (document.getElementById('v60TrilhaInicio') || {}).textContent || '',
+      decisao: (document.getElementById('v55Decisao') || {}).textContent || '',
+      rotina: (document.getElementById('v56Rotina') || {}).textContent || '',
+      comecandoAntigo: (() => { const c = document.querySelector('[data-v52-comecando]');
+        return c ? getComputedStyle(c).display : 'ausente'; })(),
+      alertaBackup: !!document.getElementById('v59BackupAlerta'),
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.0 do zero: trilha no Início passo 1 de 8, sem cobrança de métrica/venda',
+      /Começando do zero/.test(inicio.trilha) && /Passo 1 de 8/.test(inicio.trilha) &&
+      /orçamento das amostras/i.test(inicio.trilha) &&
+      /começando do zero/i.test(inicio.decisao) &&
+      !/Repetir o que vende|Parar de insistir/.test(inicio.decisao) &&
+      /próximo passo da trilha/.test(inicio.rotina) &&
+      inicio.comecandoAntigo === 'none' && !inicio.alertaBackup &&
+      inicio.rolagem <= inicio.largura + 2,
+      inicio.trilha.replace(/\s+/g, ' ').trim().slice(0, 140));
+    fs.mkdirSync(saida, { recursive: true });
+    await page.screenshot({ path: path.join(saida, 'v60-celular-trilha.png') });
+
+    // Passo 1: orçamento digitado de verdade, com vírgula.
+    await page.click('#v60TrilhaInicio [data-v60-orcamento]');
+    await page.keyboard.type('300,00');
+    await page.click('#v60TrilhaInicio [data-v60-feito="1"]');
+    await page.waitForTimeout(400);
+    const passo2 = await page.evaluate(() => ({
+      orcamento: JSON.parse(localStorage.getItem('mafe_v60_trilha')).orcamento,
+      texto: document.getElementById('v60TrilhaInicio').textContent,
+    }));
+    registrar('v6.0 passo 1: orçamento digitado 300,00 salvo como 300 e passo 2 em destaque',
+      passo2.orcamento === 300 && /Passo 2 de 8/.test(passo2.texto) &&
+      /modelos candidatos/.test(passo2.texto) && /Rafa à tarde/.test(passo2.texto),
+      `orçamento ${passo2.orcamento}`);
+
+    // Passo 2: candidato com preço cotado digitado (42,90).
+    await page.fill('#v60TrilhaInicio [data-v60-cand="nome"]', 'Bolsa transversal teste');
+    await page.fill('#v60TrilhaInicio [data-v60-cand="fornecedor"]', 'Fornecedor Teste');
+    await page.fill('#v60TrilhaInicio [data-v60-cand="link"]', 'https://exemplo.invalid/bolsa');
+    await page.click('#v60TrilhaInicio [data-v60-cand="preco"]');
+    await page.keyboard.type('42,90');
+    await page.fill('#v60TrilhaInicio [data-v60-nota="2"]', 'Comparar com a de ombro');
+    await page.click('#v60TrilhaInicio [data-v60-cand-add]');
+    await page.waitForTimeout(400);
+    const candidato = await page.evaluate(() => ({
+      candidatos: JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]'),
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+      nota: JSON.parse(localStorage.getItem('mafe_v60_trilha')).passos[2].nota,
+      texto: document.getElementById('v60TrilhaInicio').textContent,
+    }));
+    registrar('v6.0 candidato guardado sem virar produto/estoque, preço cotado 42,90 exato',
+      candidato.candidatos.length === 1 &&
+      candidato.candidatos[0].precoCotado === 42.9 &&
+      candidato.candidatos[0].status === 'candidato' &&
+      candidato.produtos.length === 0 &&
+      candidato.nota === 'Comparar com a de ombro' &&
+      /não é estoque nem custo confirmado/.test(candidato.texto),
+      JSON.stringify(candidato.candidatos[0]).slice(0, 140));
+    await page.click('#v60TrilhaInicio [data-v60-feito="2"]');
+    await page.waitForTimeout(300);
+
+    // Passo 3: amostra pedida; desfazer e refazer o passo.
+    await page.click('#v60TrilhaInicio [data-v60-cand-status]');
+    await page.waitForTimeout(300);
+    await page.click('#v60TrilhaInicio [data-v60-feito="3"]');
+    await page.waitForTimeout(300);
+    const passo4 = await page.evaluate(() =>
+      document.getElementById('v60TrilhaInicio').textContent);
+    registrar('v6.0 passo 3: amostra pedida marcada e passo 4 (medir/pesar/fotografar) em destaque',
+      /Passo 4 de 8/.test(passo4) && /tripé/.test(passo4) &&
+      /amostra pedida/.test(passo4),
+      passo4.replace(/\s+/g, ' ').trim().slice(0, 140));
+
+    // Passo 4: checklist + amostra chegou + virar produto.
+    await page.evaluate(() => {
+      document.querySelector('#v60TrilhaInicio [data-v60-check="p4-medidas"]').click();
+      document.querySelector('#v60TrilhaInicio [data-v60-check="p4-fotos"]').click();
+      document.querySelector('#v60TrilhaInicio [data-v60-cand-status]').click();
+    });
+    await page.waitForTimeout(400);
+    await page.evaluate(() =>
+      document.querySelector('#v60TrilhaInicio [data-v60-cand-produto]').click());
+    await page.waitForTimeout(500);
+    const virou = await page.evaluate(() => ({
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+      candidato: JSON.parse(localStorage.getItem('mafe_v60_candidatos'))[0],
+      checklist: JSON.parse(localStorage.getItem('mafe_v60_trilha')).checklist,
+    }));
+    registrar('v6.0 amostra vira produto sem estoque inventado, custo cotado pendente',
+      virou.produtos.length === 1 &&
+      virou.produtos[0].nome === 'Bolsa transversal teste' &&
+      !('estoque' in virou.produtos[0]) &&
+      virou.produtos[0].custo === 42.9 &&
+      virou.produtos[0].custoStatus === 'pendente' &&
+      virou.candidato.status === 'virou-produto' &&
+      virou.checklist['p4-medidas'] === true && virou.checklist['p4-fotos'] === true,
+      JSON.stringify(virou.produtos[0]).slice(0, 160));
+    await page.click('#v60TrilhaInicio [data-v60-feito="4"]');
+    await page.waitForTimeout(300);
+
+    // Passo 5: simulador com taxa digitada 12,5 (vírgula) = salvo 12.5.
+    await page.evaluate(() =>
+      document.querySelector('#v60TrilhaInicio [data-v52-abrir="preco-e-lucro"]').click());
+    await page.waitForTimeout(600);
+    await page.fill('#v57Preco', '99,90');
+    await page.click('#v57Taxa');
+    await page.keyboard.type('12,5');
+    await page.fill('#v57Frete', '5');
+    await page.fill('#v57Desconto', '0');
+    await page.waitForTimeout(400);
+    const sim = await page.evaluate(() => ({
+      premissas: JSON.parse(localStorage.getItem('mafe_v57_simulador')),
+      resultado: document.getElementById('v57Resultado').textContent,
+    }));
+    // 99,90 − 12,4875 (12,5%) − 42,90 − 5 = 39,5125 → R$ 39,51
+    registrar('v6.0 passo 5: taxa digitada 12,5 salva como 12.5 e sobra conferida à mão',
+      sim.premissas.taxaPct === 12.5 && sim.premissas.preco === 99.9 &&
+      /Sobram R\$ 39,51 por pedido/.test(sim.resultado),
+      `taxa ${sim.premissas.taxaPct} · ${sim.resultado.replace(/\s+/g, ' ').trim().slice(0, 90)}`);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    await page.click('#v60TrilhaInicio [data-v60-feito="5"]');
+    await page.waitForTimeout(300);
+
+    // Passo 6: checklist genérico, sem promessa de aprovação.
+    const passo6 = await page.evaluate(() => {
+      document.querySelector('#v60TrilhaInicio [data-v60-check="p6-conta"]').click();
+      return document.getElementById('v60TrilhaInicio').textContent;
+    });
+    registrar('v6.0 passo 6: TikTok Shop genérico, sem prometer aprovação nem regra afirmada',
+      /Passo 6 de 8/.test(passo6) && /não promete aprovação/.test(passo6) &&
+      /documentos/i.test(passo6) && /recebimento/i.test(passo6) &&
+      /postagem/i.test(passo6),
+      passo6.replace(/\s+/g, ' ').trim().slice(0, 140));
+    await page.click('#v60TrilhaInicio [data-v60-feito="6"]');
+    await page.waitForTimeout(300);
+
+    // Passo 7: avatar com IA (checklist ok/fotos) e feito.
+    const passo7 = await page.evaluate(() => {
+      document.querySelector('#v60TrilhaInicio [data-v60-check="p7-ok"]').click();
+      document.querySelector('#v60TrilhaInicio [data-v60-check="p7-fotos"]').click();
+      return document.getElementById('v60TrilhaInicio').textContent;
+    });
+    registrar('v6.0 passo 7: avatar com IA com ok, fotos reais, voz e aprovação dela',
+      /Passo 7 de 8/.test(passo7) && /Preparar o avatar com IA/.test(passo7) &&
+      /ok dela/i.test(passo7) && /luz natural/.test(passo7) &&
+      /voz real dela/.test(passo7) && /aprovação dela/.test(passo7) &&
+      !/tímid/i.test(passo7),
+      passo7.replace(/\s+/g, ' ').trim().slice(0, 160));
+    await page.click('#v60TrilhaInicio [data-v60-feito="7"]');
+    await page.waitForTimeout(300);
+    const passo8 = await page.evaluate(() =>
+      document.getElementById('v60TrilhaInicio').textContent);
+    registrar('v6.0 passo 8: 4 tipos de vídeo, sem aparecer, IA identificada e bolsa fiel',
+      /Passo 8 de 8/.test(passo8) && /apresentação/i.test(passo8) &&
+      /retenção/i.test(passo8) && /curtida e compartilhamento/i.test(passo8) &&
+      /até 10 segundos/.test(passo8) &&
+      passo8.includes('Gostou? Então clica aqui no carrinho e garante já a sua.') &&
+      /sem aparecer/i.test(passo8) && /tripé/.test(passo8) &&
+      /identificar o uso de IA/.test(passo8) && /bolsa fiel à real/.test(passo8),
+      passo8.replace(/\s+/g, ' ').trim().slice(0, 160));
+
+    // Passo 8: assistente enxerga a bolsa recém-cadastrada (correção 1)
+    // e salva o primeiro vídeo publicado.
+    await page.evaluate(() =>
+      document.querySelector('#v60TrilhaInicio [data-v52-vista-ir="criar"]').click());
+    await page.waitForTimeout(600);
+    const assistente = await page.evaluate(() => ({
+      opcao: !!document.querySelector(
+        '#assistente-criar [data-v53-produto="Bolsa transversal teste"]'),
+      texto: document.getElementById('assistente-criar').textContent,
+    }));
+    registrar('v6.0 correção 1: Criar vídeo enxerga bolsa recém-cadastrada sem recarregar',
+      assistente.opcao && /Bolsa transversal teste/.test(assistente.texto),
+      assistente.texto.replace(/\s+/g, ' ').trim().slice(0, 110));
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-produto="Bolsa transversal teste"]').click());
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 6; i++) {
+      await page.evaluate(() => {
+        const objetivo = document.querySelector('#assistente-criar [data-v53-objetivo="Vendas"]');
+        if (objetivo && objetivo.getAttribute('aria-pressed') !== 'true') objetivo.click();
+        const formato = document.querySelector('#assistente-criar [data-v53-formato="avatar-ia"]');
+        if (formato && formato.getAttribute('aria-pressed') !== 'true') formato.click();
+        const continuar = document.querySelector('#assistente-criar [data-v53-acao="continuar"]');
+        if (continuar) continuar.click();
+      });
+      await page.waitForTimeout(300);
+    }
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-acao="salvar-publicado"]').click());
+    await page.waitForTimeout(600);
+    const publicado = await page.evaluate(() => {
+      const fichas = JSON.parse(localStorage.getItem('mafe_v5_fichas') || '{}');
+      const ids = Object.keys(fichas);
+      return { ids, status: ids.length ? fichas[ids[0]].identificacao.status : '' };
+    });
+    registrar('v6.0 passo 8: primeiro vídeo salvo como publicado pelo assistente',
+      publicado.ids.length === 1 && publicado.status === 'Publicado',
+      publicado.ids.join(','));
+    const videoId = publicado.ids[0];
+
+    // Abrir ficha do vídeo próprio (correção 3) a partir de Meus vídeos.
+    await page.evaluate(() => window.RadarV52.irParaVista('videos'));
+    await page.waitForTimeout(600);
+    const vereditos = await page.evaluate(() =>
+      document.getElementById('meus-videos-resumo').textContent);
+    registrar('v6.0 correção 6: vereditos explicados em uma frase cada em Meus vídeos',
+      /Vendendo/.test(vereditos) && /pelo menos 1 pedido registrado/.test(vereditos) &&
+      /Promissor/.test(vereditos) && /10 ou mais cliques/.test(vereditos) &&
+      /Fraco/.test(vereditos) && /30\+ cliques ou 3\.000\+/.test(vereditos) &&
+      /Cedo para saber/.test(vereditos),
+      vereditos.replace(/\s+/g, ' ').trim().slice(0, 160));
+    await page.evaluate(id =>
+      document.querySelector(`#meus-videos-resumo [data-v60-ficha="${id}"]`).click(), videoId);
+    await page.waitForTimeout(800);
+    const ficha = await page.evaluate(() => ({
+      vista: document.body.dataset.v52View,
+      seletor: document.getElementById('v5FichaVideo').value,
+      opcao: [...document.getElementById('v5FichaVideo').options]
+        .map(o => o.textContent).join(' | '),
+      corpo: document.getElementById('v5FichaCorpo').textContent,
+      fichaVisivel: getComputedStyle(document.getElementById('ficha-video')).display !== 'none',
+    }));
+    registrar('v6.0 correção 3: Abrir ficha abre a ficha do vídeo próprio, sem beco',
+      ficha.vista === 'videos' && ficha.seletor === videoId && ficha.fichaVisivel &&
+      /meu vídeo/.test(ficha.opcao) && /Bolsa transversal teste/.test(ficha.corpo),
+      `seletor ${ficha.seletor} · ${ficha.opcao.slice(0, 120)}`);
+
+    // Passo 8 feito; lembrete de 7 dias visível e distinguível.
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    await page.click('#v60TrilhaInicio [data-v60-feito="8"]');
+    await page.waitForTimeout(600);
+    const fim = await page.evaluate(() => ({
+      trilha: document.getElementById('v60TrilhaInicio').textContent,
+      rotina: document.getElementById('v56Rotina').textContent,
+      decisao: document.getElementById('v55Decisao').textContent,
+      faseZero: window.RadarV60.emFaseZero(),
+    }));
+    registrar('v6.0 trilha concluída e lembrete de 7 dias visível na Rotina, distinguível',
+      /Trilha concluída/.test(fim.trilha) && !fim.faseZero &&
+      /Lembretes depois desta semana/.test(fim.rotina) &&
+      /Registrar números de 7 dias — Bolsa transversal teste/.test(fim.rotina) &&
+      fim.rotina.includes('Vídeo ' + videoId) &&
+      /Registrar números de 24 horas — Bolsa transversal teste/.test(fim.rotina),
+      fim.rotina.replace(/\s+/g, ' ').match(/Lembretes depois[^]*/)?.[0].slice(0, 170) || '');
+
+    // Persiste ao recarregar + backup 9 leva trilha e candidatos.
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    const persistiu = await page.evaluate(async () => {
+      const { payload } = await window.RadarV5.montarBackup();
+      return {
+        trilha: document.getElementById('v60TrilhaInicio').textContent,
+        formato: payload.backupFormat,
+        temTrilha: !!payload.localData.mafe_v60_trilha,
+        temCandidatos: !!payload.localData.mafe_v60_candidatos,
+        preferencia: window.RadarV5.PREFERENCIAS.has('mafe_v60_trilha'),
+        colecao: !!window.RadarV5.COLECOES.mafe_v60_candidatos,
+        backup: JSON.stringify(payload),
+      };
+    });
+    backupZero = persistiu.backup;
+    registrar('v6.0 trilha persiste ao recarregar e viaja no backup 9 com os candidatos',
+      /Trilha concluída/.test(persistiu.trilha) && persistiu.formato === 9 &&
+      persistiu.temTrilha && persistiu.temCandidatos &&
+      persistiu.preferencia && persistiu.colecao,
+      `formato ${persistiu.formato} · trilha ${persistiu.temTrilha} · candidatos ${persistiu.temCandidatos}`);
+    registrar('v6.0 celular 390px do zero: zero erros e zero diálogos nativos',
+      zero.erros.length === 0 && zero.dialogosNativos.length === 0,
+      zero.erros.slice(0, 3).join(' | '));
+  } finally { await zero.context.close().catch(() => {}); }
+
+  // Transferência para outro aparelho (computador 1280px).
+  if (backupZero) {
+    const outro = await abrirPagina(browser,
+      { viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+    try {
+      await outro.page.setInputFiles('#v54Arquivo', {
+        name: 'radar_criativo_mafe_backup_v9.json', mimeType: 'application/json',
+        buffer: Buffer.from(backupZero),
+      });
+      await outro.page.waitForTimeout(800);
+      await outro.page.evaluate(() =>
+        document.querySelector('[data-v54-acao="continuar-receber"]').click());
+      await outro.page.waitForTimeout(800);
+      await outro.page.evaluate(() => document.getElementById('v5BtnMesclar').click());
+      await outro.page.waitForFunction(() => {
+        const c = JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]');
+        return c.length === 1 && c[0].status === 'virou-produto';
+      }, null, { timeout: 15000 });
+      await outro.page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+      await outro.page.waitForTimeout(700);
+      const chegou = await outro.page.evaluate(() => ({
+        secao: document.getElementById('comecando-do-zero').textContent,
+        secaoVisivel: getComputedStyle(
+          document.getElementById('comecando-do-zero')).display !== 'none',
+        produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]').length,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      }));
+      registrar('v6.0 transferência: trilha, candidato e produto chegam no computador 1280px',
+        chegou.secaoVisivel && /Trilha concluída/.test(chegou.secao) &&
+        /Bolsa transversal teste/.test(chegou.secao) && chegou.produtos === 1 &&
+        chegou.rolagem <= chegou.largura + 2 && outro.erros.length === 0,
+        `produtos ${chegou.produtos} · conteúdo ${chegou.rolagem}px × tela ${chegou.largura}px`);
+      await outro.page.screenshot({ path: path.join(saida, 'v60-computador-trilha.png') });
+    } finally { await outro.context.close().catch(() => {}); }
+  }
+
+  // ===== Correções 2, 4, 5, 8, 9 + lembretes distinguíveis (390px) =====
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.evaluate(() => {
+      const agora = new Date();
+      const isoLocal = d => {
+        const x = new Date(d);
+        x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+        return x.toISOString().slice(0, 16);
+      };
+      const produto = (id, nome, custo, preco, estoque) => ({
+        id, nome, modelo: 'Transversal', categoria: 'bolsa feminina de ombro',
+        contextos: 'trabalho', preco, precoStatus: 'confirmado',
+        custo, custoStatus: 'confirmado', estoque, publico: '', prioridade: 1,
+        objecoes: { cabe: { status: 'aberta', evidencia: '' } },
+        observacoes: '',
+        atributos: { capacidade: { valor: 'celular e carteira', status: 'confirmado' } },
+        criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(), versao: 1,
+      });
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        produto('p-22', 'Bolsa margem vinte e dois', 78, 100, 5),
+        produto('p-excluir', 'Bolsa para excluir teste', 40, 100, 3),
+      ]));
+      const ficha = (id, prod, publicadoEm) => ({
+        identificacao: { produto: prod, link: '', plataforma: 'TikTok Shop',
+          publicadoEm, status: 'Publicado' },
+        planejamento: { objetivo: 'Vendas', gancho: 'Olha o que cabe.' },
+        producao: {}, videoId: id, uid: 'uid-' + id,
+        criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(),
+        versao: 1, origem: 'teste-v60',
+      });
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        'V60-A': ficha('V60-A', 'Bolsa para excluir teste',
+          isoLocal(new Date(agora.getTime() - 25 * 3600000))),
+        'V60-B': ficha('V60-B', 'Bolsa para excluir teste', isoLocal(agora)),
+      }));
+      localStorage.setItem('mafe_v5_comentarios', JSON.stringify([
+        { id: 'c-v60', produto: 'Bolsa para excluir teste', video: 'V60-A',
+          texto: 'Cabe carteira?', objecao: 'O que cabe', status: 'Aberto' },
+      ]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify({
+        em: new Date(agora.getTime() - 10 * 86400000).toISOString(),
+      }));
+      localStorage.removeItem('mafe_v53_rascunho');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+
+    const backupUnico = await page.evaluate(() => {
+      const alerta = document.getElementById('v59BackupAlerta');
+      const cartao = document.querySelector('[data-v52-backup-card]');
+      const visiveis = [alerta, cartao].filter(el =>
+        el && getComputedStyle(el).display !== 'none').length;
+      return { alerta: !!alerta, visiveis,
+        rotina: document.getElementById('v56Rotina').textContent };
+    });
+    registrar('v6.0 correção 4: um aviso de backup só na tela inicial',
+      backupUnico.alerta && backupUnico.visiveis === 1,
+      `${backupUnico.visiveis} aviso(s) de backup visível(is)`);
+    registrar('v6.0 correção 7: lembretes distinguíveis por vídeo e janela na Rotina',
+      /Registrar números de 24 horas — Bolsa para excluir teste/.test(backupUnico.rotina) &&
+      backupUnico.rotina.includes('Vídeo V60-A') &&
+      backupUnico.rotina.includes('Vídeo V60-B') &&
+      /Registrar números de 7 dias — Bolsa para excluir teste/.test(backupUnico.rotina),
+      backupUnico.rotina.replace(/\s+/g, ' ').trim().slice(0, 180));
+
+    // Selo de margem: 22% e 30% apertada, acima de 30% boa.
+    await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await page.waitForTimeout(600);
+    const selo = await page.evaluate(() => {
+      const s = window.RadarV57.seloPreco;
+      const cartao = [...document.querySelectorAll('#v5pLista article.v5-card')]
+        .find(c => /margem vinte e dois/.test(c.textContent));
+      return {
+        m22: s(78, 100).chave, m30: s(70, 100).chave, m31: s(69, 100).chave,
+        texto: cartao ? cartao.textContent.replace(/\s+/g, ' ') : '',
+        objecoesAbertas: [...document.querySelectorAll('#v5pLista details')]
+          .filter(d => /Objeções em aberto/.test(d.textContent) && d.open).length,
+        excluirVisivel: !!document.querySelector('[data-v60-excluir-produto="p-excluir"]'),
+      };
+    });
+    registrar('v6.0 correção 5: margem 22% e 30% apertada, boa só acima de 30%, antes de taxas/frete/anúncio',
+      selo.m22 === 'apertada' && selo.m30 === 'apertada' && selo.m31 === 'boa' &&
+      /Margem apertada · 22%/.test(selo.texto) &&
+      /antes de taxas, frete e anúncio/.test(selo.texto),
+      selo.texto.slice(0, 160));
+    registrar('v6.0 correção 8: objeções recolhidas por padrão e botão excluir visível',
+      selo.objecoesAbertas === 0 && selo.excluirVisivel,
+      `objeções abertas ${selo.objecoesAbertas} · excluir visível ${selo.excluirVisivel}`);
+
+    // Cadastro novo com digitação real: preço 1.234,56 e estoque 12.
+    await page.evaluate(() => document.getElementById('v5pNovo').click());
+    await page.waitForTimeout(500);
+    await page.fill('#v5pNome', 'Bolsa digitada teste');
+    await page.click('#v5pPreco');
+    await page.keyboard.type('1.234,56');
+    await page.click('#v5pCusto');
+    await page.keyboard.type('800,00');
+    await page.click('#v58Estoque');
+    await page.keyboard.type('12');
+    await page.evaluate(() => document.getElementById('v5pSalvar').click());
+    await page.waitForTimeout(600);
+    const digitado = await page.evaluate(() => {
+      const ps = JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]');
+      return ps.find(p => p.nome === 'Bolsa digitada teste') || null;
+    });
+    registrar('v6.0 correção 9: digitado = salvo (preço 1.234,56, custo 800,00, estoque 12)',
+      !!digitado && digitado.preco === 1234.56 && digitado.custo === 800 &&
+      digitado.estoque === 12,
+      JSON.stringify(digitado).slice(0, 160));
+    await page.evaluate(() => window.RadarV52.irParaVista('criar'));
+    await page.waitForTimeout(600);
+    const criarViu = await page.evaluate(() =>
+      !!document.querySelector('#assistente-criar [data-v53-produto="Bolsa digitada teste"]'));
+    registrar('v6.0 correção 1 (formulário): bolsa recém-cadastrada aparece em Criar vídeo',
+      criarViu, `opção no assistente: ${criarViu}`);
+
+    // Excluir produto: cancelar mantém, confirmar exclui e preserva histórico.
+    await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await page.waitForTimeout(600);
+    await page.evaluate(() =>
+      document.querySelector('[data-v60-excluir-produto="p-excluir"]').click());
+    await page.waitForTimeout(500);
+    const dialogo = await page.evaluate(() => ({
+      aberto: document.getElementById('uiDialog').open,
+      texto: document.getElementById('uiDialogMsg').textContent,
+    }));
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(x => x.textContent === 'Cancelar');
+      b.click();
+    });
+    await page.waitForTimeout(400);
+    const manteve = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]')
+        .some(p => p.id === 'p-excluir'));
+    await page.evaluate(() =>
+      document.querySelector('[data-v60-excluir-produto="p-excluir"]').click());
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(x => x.textContent === 'Excluir produto');
+      b.click();
+    });
+    await page.waitForTimeout(700);
+    const excluiu = await page.evaluate(() => {
+      const ps = JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]');
+      const fichas = JSON.parse(localStorage.getItem('mafe_v5_fichas') || '{}');
+      const comentarios = JSON.parse(localStorage.getItem('mafe_v5_comentarios') || '[]');
+      return {
+        produtoGone: !ps.some(p => p.id === 'p-excluir'),
+        fichaMantemNome: fichas['V60-A'].identificacao.produto,
+        comentarioMantemNome: comentarios[0].produto,
+        naLista: document.getElementById('v5pLista').textContent
+          .includes('Bolsa para excluir teste'),
+      };
+    });
+    await page.evaluate(() => window.RadarV52.irParaVista('criar'));
+    await page.waitForTimeout(600);
+    const assistenteSem = await page.evaluate(() =>
+      !!document.querySelector(
+        '#assistente-criar [data-v53-produto="Bolsa para excluir teste"]'));
+    registrar('v6.0 correção 2: excluir com confirmação na página, histórico mantém o nome',
+      dialogo.aberto && /some de Minhas bolsas/.test(dialogo.texto) &&
+      /continuam guardados com o nome/.test(dialogo.texto) && manteve &&
+      excluiu.produtoGone && !excluiu.naLista && !assistenteSem &&
+      excluiu.fichaMantemNome === 'Bolsa para excluir teste' &&
+      excluiu.comentarioMantemNome === 'Bolsa para excluir teste',
+      dialogo.texto.replace(/\s+/g, ' ').slice(0, 170));
+
+    // Enxugar: tabelas de referência recolhidas no simples, alvos ≥44px.
+    const enxuto = await page.evaluate(async () => {
+      window.RadarV52.irParaVista('criar');
+      await new Promise(r => setTimeout(r, 600));
+      const refs = [...document.querySelectorAll('details.v60-ref')];
+      const botoes = [...document.querySelectorAll(
+        '#assistente-criar .v52-btn, #v52Nav button, .v52-chips button')]
+        .filter(b => b.offsetParent !== null)
+        .map(b => Math.round(b.getBoundingClientRect().height));
+      const rolagem = Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth);
+      return {
+        refs: refs.length,
+        refsAbertas: refs.filter(d => d.open && d.offsetParent !== null).length,
+        menorAlvo: botoes.length ? Math.min(...botoes) : 0,
+        rolagem, largura: window.innerWidth,
+      };
+    });
+    registrar('v6.0 correção 8: tabelas de referência recolhidas, alvos principais ≥44px, sem rolagem horizontal',
+      enxuto.refs >= 2 && enxuto.refsAbertas === 0 && enxuto.menorAlvo >= 44 &&
+      enxuto.rolagem <= enxuto.largura + 2,
+      `${enxuto.refs} tabelas recolhidas · menor alvo ${enxuto.menorAlvo}px · conteúdo ${enxuto.rolagem}px × tela ${enxuto.largura}px`);
+    registrar('v6.0 correções 390px: zero erros e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+}
+
+async function fase60Avatar(browser) {
+  // ===== v6.0 ajuste avatar com IA: trilha nova, migração do progresso,
+  // objetivos simples + formato, ranking sem quebrar os antigos. =====
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    // Trilha completa do zero: 8 passos, avatar no 7, primeiros vídeos no 8.
+    await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await page.waitForTimeout(600);
+    const trilha = await page.evaluate(() => ({
+      texto: document.getElementById('comecando-do-zero').textContent,
+      passos: document.querySelectorAll('#comecando-do-zero [data-v60-passo]').length,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.0 avatar: trilha do zero com 8 passos, avatar no 7 e primeiros vídeos no 8',
+      trilha.passos === 8 && /Preparar o avatar com IA/.test(trilha.texto) &&
+      /ok dela/i.test(trilha.texto) && /luz natural/.test(trilha.texto) &&
+      /ângulos e expressões/.test(trilha.texto) && /voz parecida/i.test(trilha.texto) &&
+      /voz real dela/.test(trilha.texto) && /aprovação dela/.test(trilha.texto) &&
+      /apresentação/i.test(trilha.texto) && /retenção/i.test(trilha.texto) &&
+      /curtida e compartilhamento/i.test(trilha.texto) &&
+      trilha.texto.includes('Gostou? Então clica aqui no carrinho e garante já a sua.') &&
+      /sem aparecer/i.test(trilha.texto) && /identificar o uso de IA/.test(trilha.texto) &&
+      /bolsa fiel à real/.test(trilha.texto) && !/tímid/i.test(trilha.texto) &&
+      trilha.rolagem <= trilha.largura + 2,
+      `${trilha.passos} passos · conteúdo ${trilha.rolagem}px × tela ${trilha.largura}px`);
+    registrar('v6.0 avatar: divisão Rafa produz à tarde, esposa aprova/preço/tráfego/números pós-19h',
+      /Rafa à tarde/.test(trilha.texto) && /produção dos vídeos/.test(trilha.texto) &&
+      /Esposa depois das 19h/.test(trilha.texto) &&
+      /aprovar o avatar e os vídeos, preço e tráfego, olhar os números/.test(trilha.texto) &&
+      /sem cobrar gravação dela/.test(trilha.texto),
+      trilha.texto.replace(/\s+/g, ' ').match(/Como dividir[^]*/)?.[0].slice(0, 180) || '');
+
+    // Captura atualizada: passo 7 (avatar) em destaque no Início.
+    await page.evaluate(() => {
+      const passos = {};
+      for (let n = 1; n <= 6; n++) passos[n] = { feito: true };
+      localStorage.setItem('mafe_v60_trilha',
+        JSON.stringify({ passos, checklist: {}, orcamento: null }));
+      localStorage.setItem('mafe_v5_ultimo_backup',
+        JSON.stringify({ em: new Date().toISOString() }));
+      window.RadarV52.irParaVista('inicio');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    const destaque7 = await page.evaluate(() =>
+      (document.getElementById('v60TrilhaInicio') || {}).textContent || '');
+    registrar('v6.0 avatar: passo 7 em destaque no Início após os 6 primeiros',
+      /Passo 7 de 8/.test(destaque7) && /Preparar o avatar com IA/.test(destaque7),
+      destaque7.replace(/\s+/g, ' ').trim().slice(0, 140));
+    fs.mkdirSync(saida, { recursive: true });
+    await page.screenshot({ path: path.join(saida, 'v60-celular-trilha.png') });
+
+    // Migração: progresso antigo (ids numéricos) preservado sem conversão.
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v60_trilha', JSON.stringify({
+        passos: {
+          1: { feito: true, nota: 'orçamento combinado' },
+          2: { feito: true },
+          7: { feito: true, nota: 'anotação antiga do passo 7' },
+        },
+        checklist: { 'p4-medidas': true }, orcamento: 300,
+      }));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    const migracao = await page.evaluate(() => {
+      const resumo = window.RadarV60.resumoTrilha();
+      const secao = document.getElementById('comecando-do-zero');
+      const passo7 = secao.querySelector('[data-v60-passo="7"]');
+      return {
+        feitos: resumo.feitos, proximo: resumo.passo, titulo: resumo.titulo,
+        passo7Texto: passo7 ? passo7.textContent : '',
+        nota7: passo7 ? passo7.querySelector('[data-v60-nota="7"]').value : '',
+        orcamento: JSON.parse(localStorage.getItem('mafe_v60_trilha')).orcamento,
+        checklist: JSON.parse(localStorage.getItem('mafe_v60_trilha')).checklist,
+      };
+    });
+    registrar('v6.0 avatar: progresso antigo preservado (ids estáveis, nota e orçamento intactos)',
+      migracao.feitos === 3 && migracao.proximo === 3 &&
+      /Preparar o avatar com IA/.test(migracao.passo7Texto) &&
+      /✅ feito/.test(migracao.passo7Texto) &&
+      migracao.nota7 === 'anotação antiga do passo 7' &&
+      migracao.orcamento === 300 && migracao.checklist['p4-medidas'] === true,
+      `feitos ${migracao.feitos}/8 · próximo passo ${migracao.proximo} · nota "${migracao.nota7}"`);
+
+    // Assistente: objetivo novo + formato obrigatório + salvar publicado.
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([{
+        id: 'p-avatar', nome: 'Bolsa avatar teste', modelo: 'Transversal',
+        categoria: 'bolsa feminina', contextos: 'dia a dia', preco: 99.9,
+        precoStatus: 'confirmado', custo: 42.9, custoStatus: 'confirmado',
+        estoque: 5, publico: '', prioridade: 1, objecoes: {}, observacoes: '',
+        atributos: { capacidade: { valor: 'celular e carteira', status: 'confirmado' } },
+        criadoEm: agora, atualizadoEm: agora, versao: 1,
+      }]));
+      const fichaAntiga = (id, objetivo) => ({
+        identificacao: { produto: 'Bolsa avatar teste', link: '',
+          plataforma: 'TikTok Shop',
+          publicadoEm: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 16),
+          status: 'Publicado' },
+        planejamento: { objetivo, gancho: 'Olha o que cabe nessa bolsa.' },
+        producao: {}, videoId: id, uid: 'uid-' + id,
+        criadoEm: agora, atualizadoEm: agora, versao: 1, origem: 'teste-antigo',
+      });
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        'OLD-CLIQUES': fichaAntiga('OLD-CLIQUES', 'Cliques'),
+        'OLD-SALV': fichaAntiga('OLD-SALV', 'Salvamentos / utilidade'),
+        'NOVO-CURTIDA': Object.assign(fichaAntiga('NOVO-CURTIDA', 'Curtidas / identificação'),
+          { producao: { formatoProducao: 'sem-aparecer' } }),
+      }));
+      const obs = (video, views, clicks, orders) => ({
+        video, periodo: '7 dias', coletadoEm: agora,
+        metricas: { Views: views, Clicks: clicks, Orders: orders },
+      });
+      localStorage.setItem('mafe_v5_observacoes', JSON.stringify([
+        obs('OLD-CLIQUES', 2000, 50, 2),
+        obs('OLD-SALV', 1500, 40, 1),
+        obs('NOVO-CURTIDA', 3000, 60, 0),
+      ]));
+      localStorage.removeItem('mafe_v53_rascunho');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.RadarV52.irParaVista('criar'));
+    await page.waitForTimeout(600);
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-produto="Bolsa avatar teste"]').click());
+    await page.waitForTimeout(300);
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-acao="continuar"]').click());
+    await page.waitForTimeout(300);
+    const passoObjetivo = await page.evaluate(() =>
+      document.getElementById('assistente-criar').textContent);
+    registrar('v6.0 avatar: objetivos em linguagem simples e 3 formatos no assistente',
+      /Apresentar a bolsa/.test(passoObjetivo) &&
+      /Prender atenção e responder dúvida/.test(passoObjetivo) &&
+      /Curtida e compartilhamento/.test(passoObjetivo) &&
+      /🛍️ Vender/.test(passoObjetivo) &&
+      /Avatar com IA/.test(passoObjetivo) && /Sem aparecer/.test(passoObjetivo) &&
+      /Ela aparecendo/.test(passoObjetivo),
+      passoObjetivo.replace(/\s+/g, ' ').trim().slice(0, 160));
+    // Sem formato, não avança (nenhum formato presumido).
+    await page.evaluate(() => {
+      document.querySelector(
+        '#assistente-criar [data-v53-objetivo="Visualizações / alcance"]').click();
+    });
+    await page.waitForTimeout(300);
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-acao="continuar"]').click());
+    await page.waitForTimeout(300);
+    const semFormato = await page.evaluate(() => ({
+      rotulo: (document.querySelector('#assistente-criar .v53-passo-rotulo') || {}).textContent || '',
+      aviso: (document.getElementById('v53Aviso') || {}).textContent || '',
+    }));
+    registrar('v6.0 avatar: sem formato escolhido o assistente não avança nem presume',
+      /Passo 2 de 7/.test(semFormato.rotulo) && /avatar com IA, sem aparecer ou ela aparecendo/.test(semFormato.aviso),
+      semFormato.aviso);
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-formato="avatar-ia"]').click());
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 5; i++) {
+      await page.evaluate(() => {
+        const continuar = document.querySelector('#assistente-criar [data-v53-acao="continuar"]');
+        if (continuar) continuar.click();
+      });
+      await page.waitForTimeout(300);
+    }
+    const legendaApresentar = await page.evaluate(() =>
+      (document.getElementById('v53Legenda') || {}).value || '');
+    registrar('v6.0 avatar: legenda de apresentação sem chamada de venda forçada',
+      /Segue a Mafê Bolsas/.test(legendaApresentar) &&
+      !legendaApresentar.includes('clica aqui no carrinho'),
+      legendaApresentar.split('\n').slice(0, 3).join(' · '));
+    await page.evaluate(() =>
+      document.querySelector('#assistente-criar [data-v53-acao="salvar-publicado"]').click());
+    await page.waitForTimeout(600);
+    const salvo = await page.evaluate(() => {
+      const fichas = JSON.parse(localStorage.getItem('mafe_v5_fichas') || '{}');
+      const nova = Object.values(fichas).find(f => f.origem === 'assistente-criar-v53');
+      return nova ? {
+        objetivo: nova.planejamento.objetivo,
+        formato: nova.producao.formatoProducao,
+        roteiro: nova.planejamento.roteiro,
+      } : {};
+    });
+    registrar('v6.0 avatar: objetivo novo e formato salvos na ficha (backup 9 aditivo)',
+      salvo.objetivo === 'Visualizações / alcance' && salvo.formato === 'avatar-ia' &&
+      /avatar com IA/.test(salvo.roteiro || '') && /aprova o vídeo/.test(salvo.roteiro || ''),
+      `${salvo.objetivo} · ${salvo.formato}`);
+
+    // Números do vídeo novo + Meus vídeos + Resultados sem quebrar antigos.
+    await page.evaluate(() => {
+      const fichas = JSON.parse(localStorage.getItem('mafe_v5_fichas') || '{}');
+      const id = Object.keys(fichas).find(k => fichas[k].origem === 'assistente-criar-v53');
+      const obs = JSON.parse(localStorage.getItem('mafe_v5_observacoes') || '[]');
+      obs.push({ video: id, periodo: '24 horas', coletadoEm: new Date().toISOString(),
+        metricas: { Views: 2500, Clicks: 45, Orders: 3 } });
+      localStorage.setItem('mafe_v5_observacoes', JSON.stringify(obs));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.RadarV52.irParaVista('videos'));
+    await page.waitForTimeout(600);
+    const meusVideos = await page.evaluate(() =>
+      document.getElementById('meus-videos-resumo').textContent);
+    registrar('v6.0 avatar: Meus vídeos mostra objetivo simples e formato de cada vídeo',
+      /objetivo: 👜 Apresentar a bolsa/.test(meusVideos) &&
+      /formato: 🤖 Avatar com IA/.test(meusVideos) &&
+      /objetivo: ❤️ Curtida e compartilhamento/.test(meusVideos) &&
+      /formato: 🙌 Sem aparecer/.test(meusVideos) &&
+      /Gerar cliques \(objetivo antigo\)/.test(meusVideos) &&
+      /Vendendo/.test(meusVideos),
+      meusVideos.replace(/\s+/g, ' ').trim().slice(0, 200));
+    await page.evaluate(() => window.RadarV52.irParaVista('resultados'));
+    await page.waitForTimeout(600);
+    const resultados = await page.evaluate(() =>
+      document.getElementById('o-que-funciona').textContent);
+    registrar('v6.0 avatar: ranking de objetivos com rótulos novos e antigos, sem quebrar',
+      /Objetivos do vídeo/.test(resultados) &&
+      /Apresentar a bolsa/.test(resultados) &&
+      /Curtida e compartilhamento/.test(resultados) &&
+      /Gerar cliques \(objetivo antigo\)/.test(resultados) &&
+      /Ser salvo \(objetivo antigo\)/.test(resultados) &&
+      /ainda sem dados suficientes para comparar/.test(resultados),
+      resultados.replace(/\s+/g, ' ').match(/Objetivos do vídeo[^]*/)?.[0].slice(0, 220) || '');
+
+    // Decisão/rotina/ajuda/tour falando "produzir", com formato.
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v5_comentarios', JSON.stringify([
+        { id: 'c-avatar', produto: 'Bolsa avatar teste', objecao: 'O que cabe', status: 'aberta' },
+        { id: 'c-avatar-2', produto: 'Bolsa avatar teste', objecao: 'O que cabe', status: 'aberta' },
+      ]));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    const textos = await page.evaluate(async () => {
+      const decisao = (document.getElementById('v55Decisao') || {}).textContent || '';
+      const rotina = (document.getElementById('v56Rotina') || {}).textContent || '';
+      window.RadarV52.irParaVista('criar');
+      await new Promise(r => setTimeout(r, 500));
+      window.RadarV56.abrirAjuda();
+      const ajuda = document.getElementById('v56AjudaTexto').textContent;
+      document.querySelector('[data-v56-ajuda="fechar"]').click();
+      window.RadarV58.abrirTour();
+      const tour1 = document.getElementById('v58TourTexto').textContent;
+      document.querySelector('[data-v58-tour="avancar"]').click();
+      const tour2 = document.getElementById('v58TourTexto').textContent;
+      document.querySelector('[data-v58-tour="pular"]').click();
+      return { decisao, rotina, ajuda, tour: tour1 + ' ' + tour2 };
+    });
+    registrar('v6.0 avatar: Decisão, rotina, ajuda e tour dizem produzir, com formato',
+      /Produzir hoje/.test(textos.decisao) && !/Gravar hoje/.test(textos.decisao) &&
+      /Produzir/.test(textos.rotina) &&
+      /avatar com IA/.test(textos.ajuda) && /sem aparecer/.test(textos.ajuda) &&
+      /produzir hoje/.test(textos.tour) && /avatar com IA/.test(textos.tour) &&
+      !/tímid/i.test(textos.decisao + textos.rotina + textos.ajuda + textos.tour),
+      textos.decisao.replace(/\s+/g, ' ').trim().slice(0, 150));
+    registrar('v6.0 avatar celular 390px: zero erros e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  // Computador 1280px: trilha completa com avatar + captura atualizada.
+  const desk = await abrirPagina(browser,
+    { viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+  try {
+    await desk.page.evaluate(() => {
+      const passos = {};
+      for (let n = 1; n <= 6; n++) passos[n] = { feito: true };
+      localStorage.setItem('mafe_v60_trilha',
+        JSON.stringify({ passos, checklist: { 'p7-ok': true }, orcamento: null }));
+    });
+    await desk.page.reload({ waitUntil: 'load' });
+    await desk.page.waitForTimeout(1200);
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(600);
+    const info = await desk.page.evaluate(() => {
+      const secao = document.getElementById('comecando-do-zero');
+      const passo7 = secao.querySelector('[data-v60-passo="7"]');
+      if (passo7) passo7.scrollIntoView(); else secao.scrollIntoView();
+      return {
+        texto: secao.textContent,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    registrar('v6.0 avatar computador 1280px: trilha com avatar, sem rolagem horizontal',
+      /Preparar o avatar com IA/.test(info.texto) &&
+      /Produzir os primeiros vídeos/.test(info.texto) &&
+      info.rolagem <= info.largura + 2 && desk.erros.length === 0 &&
+      desk.dialogosNativos.length === 0,
+      `conteúdo ${info.rolagem}px × tela ${info.largura}px`);
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v60-computador-trilha.png') });
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
 async function cabecalhoCelular(browser) {
   const { context, page, erros } = await abrirPagina(browser, {
     viewport: { width: 390, height: 844 },
@@ -2083,6 +2920,8 @@ async function cabecalhoCelular(browser) {
       await fase57(browser);
       await fase58(browser);
       await fase59(browser);
+      await fase60(browser);
+      await fase60Avatar(browser);
     }
     const escuro = await conferirTela(browser, 'Desktop 1280px escuro',
       { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, 'desktop-escuro.png');
