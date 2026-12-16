@@ -1,3 +1,178 @@
+# Relatório — Radar Criativo Mafê v5.9 (16/12/2026)
+
+## v5.9 — Pacote aprendizado (16/12/2026)
+
+Camada aditiva `v5.9:pacote-aprendizado`, sem tocar nas camadas anteriores: ela lê as bases existentes (comentários, fichas, observações, produtos, meta) e os motores já expostos (`RadarV55` veredito/lucro/tipo de abertura/limiares, `RadarV56` meta/progresso, `RadarV53.textoRelatorio` envolvido para incluir os aprendizados no relatório copiável, no arquivo baixado e no WhatsApp da v5.8). Backup continua no **formato 9**; nenhum campo novo — o comentário rápido grava o mesmo registro da ficha em `mafe_v5_comentarios` (com `origem: 'registro-rapido-v59'`).
+
+**Regras do resumo de aprendizados** (janela: últimos 7 dias, a mesma do relatório; números de cada vídeo = registro mais recente por campo, como na v5.5; entram vídeos publicados com coleta na janela): abertura que mais vendeu só com amostra mínima (2+ vídeos com números, 1.000+ visualizações somadas, pedidos registrados > 0), ordenada por pedidos; dúvida mais comentada entre comentários da janela ainda sem vídeo-resposta, agrupada por bolsa + categoria; bolsa com maior lucro estimado somando o lucro da v5.5 dos vídeos da janela (só com custo cadastrado; rotulado antes de taxas, frete e anúncio); parar de fazer = vídeo com veredito Fraco de mais cliques, com o motivo do veredito; meta da semana pela regra da v5.6 (segunda a domingo), incluindo "nenhum pedido registrado" sem tratar ausência como zero. Cada frase sem amostra admite a falta de dado e diz o que registrar.
+
+**Comentário rápido, backup, identidade.** Cartão na tela inicial antes da Decisão do dia; bolsa com foto validada (`fotoSegura` da v5.6) ou sem bolsa específica; tipo e dúvida nas categorias existentes da ficha; Dúvida/Objeção sem categoria não salva; texto sempre escapado. Ao salvar, Decisão do dia e calendário redesenham e o retorno confirma a fila de vídeos. Alerta de backup: topo da tela inicial quando o último backup (`mafe_v5_ultimo_backup`) tem mais de 7 dias ou nunca houve backup com dados cadastrados (produtos, fichas, comentários ou observações); botão reutiliza `exportarBackup` e o aviso some ao gerar; sem dados, sem alarme; não bloqueia. Identidade: só no modo simples — símbolo SVG inline + "Mafê Bolsas" + assinatura "Radar Criativo · decisões com os seus números", cor da marca terracota `#8c3f21` (claro) / `#eda87c` (escuro); modo avançado mantém o título original; cabeçalho do celular em uma linha (ajustado após a primeira captura mostrar o alternador cortado).
+
+**Testes.** Smoke estendido com a fase v5.9 (11 verificações): identidade e cabeçalho de uma linha em 390px; sem dados sem alerta de backup e aprendizados honestos; cenário fictício com backup de 10 dias (alerta visível), comentário rápido com foto da bolsa alimentando "Gravar hoje" (2 comentários pedindo) e HTML no texto escapado sem executar; aprendizados com dados conferidos (abertura "O que cabe / espaço" 7 pedidos em 2 vídeos/3.500 visualizações, dúvida "O que cabe", lucro R$ 420,00 conferido à mão, parar o vídeo fraco, meta 7 de 5 atingida) no bloco, no relatório copiável e no WhatsApp; fazer backup pelo alerta gera arquivo `backup_v9` e o aviso some; computador 1280px com identidade só no simples e avançado intacto (126 seções). Resultado: **smoke 112/112**, baterias internas 57/57 · 39/39 · 63/63, sintaxe 41+2, zero diálogos nativos e zero erros de console.
+
+## v5.8 — Pacote acabamento profissional (16/12/2026)
+
+Camada aditiva `v5.8:pacote-acabamento-profissional` + ajustes pontuais: Decisão do dia (v5.5) e calendário (v5.6) respeitam o estoque, "próxima melhor gravação" (produtos-v5) ignora bolsa com estoque 0 e `salvarProduto()` grava o campo aditivo `estoque` no mesmo padrão da foto. Backup continua no **formato 9**: `estoque` viaja no produto; `mafe_v58_tour` e `mafe_v58_fonte` são preferências registradas (viajam no arquivo; na mesclagem valem as deste aparelho).
+
+**Inventário de janelinhas (antes → depois).** Antes: 31 chamadas `alert()` (todas interceptadas pelo override da v5, que mostra aviso/diálogo na página), 2 `window.confirm` como fallback inalcançável (a confirmação própria `uiConfirm` sempre existe), `prompt()` apenas como função local do painel e nenhum botão de copiar o próprio endereço. Depois: zero `confirm`/`prompt` nativos no arquivo inteiro, `alert()` sempre na página e botão "Copiar endereço desta página" com fallback honesto (mostra o endereço selecionado). Fluxos do modo simples — importar/juntar/substituir backup, apagar, salvar, copiar — confirmam na página com foco gerenciado e Esc. O smoke conta diálogos nativos e exige zero nos percursos testados.
+
+**Regras de estoque.** Vazio = não informado (nunca zero presumido); 0 informado = sem estoque (fora de Gravar hoje, Repetir o que vende e da próxima melhor gravação; calendário avisa compromisso de bolsa sem estoque; assistente avisa sem bloquear); 1–3 = acabando (aviso "reponha ou segure o anúncio", inclusive quando é a bolsa que vende). Quando a dúvida mais pedida ou o vídeo com mais pedidos é de bolsa sem estoque, o cartão explica e escolhe a próxima alternativa; sem alternativa, pede repor.
+
+**Tour, WhatsApp, letra maior.** Tour de 4 telas na primeira abertura do modo simples (preferência `mafe_v58_tour`; rever na ajuda do Início; Esc fecha como pular; foco no botão principal e de volta a quem abriu). "Copiar para o WhatsApp" em Resultados reformata o relatório existente (sem número novo) com retorno na página e fallback de texto selecionado. "Letra maior" amplia os textos do modo simples (~18%, 14px → 16,5px nos cartões) sem rolagem horizontal; preferência `mafe_v58_fonte`.
+
+**Testes.** Smoke estendido com a fase v5.8 (13 verificações): tour primeira vez/avançar/voltar/pular/não repetir/rever/Esc; cenário de estoque afetando Decisão do dia, calendário, selos, formulário e assistente; relatório copiado com conteúdo conferido e fallback; copiar endereço com fallback; letra maior persistindo sem rolagem horizontal; zero diálogos nativos e zero erros em 390px e 1280px, avançado intacto. Resultado: **smoke 101/101**, baterias internas 57/57 · 39/39 · 63/63.
+
+## v5.7 — Pacote do dinheiro (16/12/2026)
+
+Decisões rápidas sobre preço e anúncio no modo simples, mantendo as decisões do Rafael: **sem conta por enquanto** e **repositório público**. Camada aditiva `v5.7:pacote-do-dinheiro` + encaixes pontuais (seções "Preço e lucro da bolsa" em Produtos e "Quanto posso investir em anúncio" em Resultados nas vistas simples, ajuda das áreas Produtos/Resultados) + correção do defeito de data só-dia nas camadas anteriores. Nenhuma função removida; modo avançado intacto; formato de backup continua **9**.
+
+**Correção do defeito achado no teste de uso real da v5.6 (27/28)**
+
+- Sintoma: ficha planejada com `dataGravacao="2026-12-18"` (sexta) aparecia no calendário na quinta 17/12. Causa: em `itensDoCalendario` a data só-dia passava por `inicioDoDia`, e `new Date("2026-12-18")` é meia-noite UTC = 17/12 21h em America/Sao_Paulo.
+- Correção: ajudante `dataLocal()` interpreta AAAA-MM-DD como data local (meia-noite local); data com hora continua como estava. Aplicado onde o mesmo padrão afetava: calendário/compromisso, lembretes de métricas e meta da semana (v5.6); lembretes, "publicado em" de Meus vídeos e relatório semanal — publicados e coletas (v5.3); idade do vídeo no registro rápido (v5.4); número mais recente por campo e produto sem vídeo recente da Decisão do dia (v5.5); idade/janela de métricas na ficha, na importação CSV e nas próximas ações (v5). Não afetava (e não foi mexido): diferenças entre duas datas só-dia (o deslocamento cancela), validação de data em UTC e datas já gravadas com hora/fuso.
+- Smoke novo confere o dia exato no fuso America/Sao_Paulo: compromisso marcado para daqui a 2 dias cai nesse dia (no dia do teste, 18/12, sexta) e `dataLocal('2026-12-18')` é 18/12 00:00 local; publicação só-dia de hoje conta na meta da semana e no relatório.
+
+**Onde cada entrega aparece e como funciona**
+
+- **Simulador de preço e lucro** (Produtos → "Preço e lucro da bolsa"; botão "💰 Simular preço e lucro" em cada bolsa da lista escolhe a bolsa e abre o simulador): seletor de bolsa com foto (miniatura validada da v5.6) e custo/preço do cadastro com o estado de confirmação; trocar de bolsa traz custo/preço do cadastro dela e mantém taxa/frete/desconto. Campos editáveis rotulados como premissas: custo, preço, taxa da plataforma %, frete/embalagem por pedido, desconto/cupom % e margem-alvo (20/30/40%). Taxa/frete/desconto começam **vazios** (nenhuma taxa oficial afirmada nem pré-preenchida; aviso para conferir as taxas atuais da plataforma); campo vazio bloqueia o resultado com a lista do que falta — vazio nunca vira zero, mas zero explícito da pessoa é aceito. Sem custo/preço cadastrados: convite para cadastrar e nenhum número presumido como fato (digitar valor de teste é premissa rotulada). Resultado com a conta aberta linha a linha, sobra, margem, equilíbrio e preço para a margem-alvo, com a definição da conta visível. Botão "Usar custo e preço do cadastro" desfaz premissa digitada de custo/preço.
+- **Fórmulas exatas** (P = preço de venda, C = custo, F = frete/embalagem por pedido, d = desconto %, t = taxa %, m = margem-alvo %): desconto e taxa incidem **sobre o preço de venda** (`desconto = P × d/100`, `taxa = P × t/100`); preço que a cliente paga = `P − desconto`; **sobra por pedido** = `preço efetivo − taxa − C − F`; **margem** = `sobra ÷ preço efetivo`; **preço mínimo para não perder** = `(C + F) ÷ (1 − d/100 − t/100)`; **preço para a margem-alvo** = `(C + F) ÷ ((1 − d/100) × (1 − m/100) − t/100)` (denominador ≤ 0 = impossível com essas premissas, dito na tela). Exemplo conferido à mão e no smoke: C=40, P=100, t=10%, F=5, d=0 → sobra **R$ 45,00**, margem **45%**, equilíbrio **R$ 50,00**, preço para 30% **R$ 75,00**. Com desconto de 10%: sobra R$ 35,00, margem 38,9%, equilíbrio R$ 56,25, preço para 30% R$ 84,91.
+- **Premissas guardadas**: `mafe_v57_simulador` (bolsa, custo, preço, taxa, frete, desconto, margem-alvo) registrada em `PREFERENCIAS` do backup 9, como a meta da v5.6 — viaja no arquivo, mas ao juntar dados de outro aparelho valem as premissas deste aparelho (dito na tela). Simular não altera o cadastro do produto. Ao reabrir, os valores voltam; se os dados forem substituídos por fora, o simulador recarrega as premissas.
+- **Quanto posso investir em anúncio** (Resultados, entre "O que está funcionando" e o relatório): teto por pedido = sobra do simulador (se a sobra é ≤ 0, teto R$ 0,00 com a explicação); lucro estimado real médio por pedido pela regra da v5.5 (receita registrada ou pedidos × preço confirmado, menos pedidos × custo; somado nos vídeos com pedidos e custo, dividido pelos pedidos), rotulado **antes de taxas, frete e anúncio** como teto bruto. Custo máximo por clique = lucro por pedido × taxa cliques→pedidos, onde a taxa usa só cliques de vídeos com pedidos registrados (número mais recente por vídeo, coletas não somadas) e **só é citada com ≥ 30 cliques** nessa base; sem amostra, mostra quantos cliques há, o mínimo e o que registrar. Sem lucro calculável, mostra a taxa (se houver) e pede o simulador. Nunca promete venda/lucro: "teto de conta, não promessa de venda".
+- **Selo de preço saudável**: na lista de Produtos e no formulário (muda ao digitar preço/custo, antes de salvar). Só custo + preço: margem simples `(preço − custo) ÷ preço`, rotulada "antes de taxas e frete". Limiares: **prejuízo ≤ 0 · apertada > 0 e < 20% · boa ≥ 20%**. Sem custo, sem preço ou preço zero: sem selo, convite curto.
+
+**Testes executados de verdade (16/12/2026, perfis novos, dados fictícios, fuso America/Sao_Paulo)**
+
+- Suíte completa `rodar-todos.js`: todas as etapas aprovadas; smoke **88/88** (14 verificações novas da v5.7: compromisso no dia exato e `dataLocal` local; publicação só-dia na meta 1 de 1 e no relatório; selo boa 60% / apertada 15% / prejuízo −10% + convite sem custo na lista; simulador partindo do cadastro 40/100 com taxa/frete/desconto vazios, foto visível e nenhum resultado inventado; conta à mão sobra R$ 45,00, margem 45%, equilíbrio R$ 50,00, preço p/ 30% R$ 75,00 com a definição na tela; fórmula com desconto de 10% (sobra 35, margem 35/90, equilíbrio 56,25, preço-alvo 45/0,53) e limites do selo (20% boa, logo abaixo apertada, 0 prejuízo, sem custo sem selo); bolsa sem custo com convite e custo vazio; botão Simular mantendo premissas; anúncio sem amostra — teto por pedido R$ 45,00, 10 cliques, pede ≥ 30 e registrar cliques/pedidos, sem teto por clique; premissas persistindo após reabrir e registradas como preferência; anúncio com amostra — 5 pedidos em 100 cliques = 5%, teto por clique R$ 2,25, lucro real médio R$ 60,00/pedido; selo no formulário apertada → prejuízo ao digitar; celular 390px e computador 1280px sem rolagem horizontal, zero erros de console, modo avançado com todas as seções); baterias internas 57/57 · 39/39 · 63/63; sintaxe 39 blocos JS + 2 JSON; espelho 26×34 idêntico.
+- Capturas conferidas visualmente: celular 390px (resultado do simulador com a conta aberta) e computador 1280px (teto de anúncio em Resultados), com ajuste de quebra dos valores da conta no celular antes de fechar.
+
+**Limites honestos**
+
+- Taxa, frete e desconto são premissas da pessoa: o Radar não conhece nem afirma a taxa atual do TikTok Shop; se a plataforma cobrar a taxa sobre o valor já com desconto, o resultado real será um pouco melhor que o simulado (a conta definida cobra a taxa sobre o preço de venda, dito na tela).
+- O teto por clique usa a taxa histórica registrada; amostra de 30 cliques é mínimo de citação, não garantia estatística, e anúncio pode gastar sem vender.
+- Premissas são deste aparelho na mesclagem (vale a daqui), como a meta; custo/preço digitados no simulador não atualizam o cadastro.
+- Não testado em iPhone/Safari nem Android reais, nem leitor de tela.
+
+## v5.6 — Pacote rotina da semana (16/12/2026)
+
+Aprovado pelo Rafael ("Aplica o pacote rotina da semana"), mantendo as decisões dele: **sem conta por enquanto** e **repositório público**. Camada aditiva `v5.6:pacote-rotina-da-semana` + encaixes pontuais (espaço da Rotina da semana na tela inicial abaixo da Decisão do dia, campo `foto` ao salvar produto, frase da taxa no ranking). Nenhuma função removida; formato de backup continua **9**.
+
+**Onde cada entrega aparece e como funciona**
+
+- **Rotina da semana** (tela inicial, modo simples, abaixo da Decisão do dia): meta + calendário dos próximos 7 dias.
+- **Calendário**: hoje destacado, nomes dos dias em português, datas no fuso local. **Compromisso** = ficha planejada (com `producao.dataGravacao` no dia marcado; sem data, aparece em hoje como "planejado, ainda sem data marcada"). **Lembrete/vencido** = janelas de 24h/48h/7 dias de vídeos publicados ainda sem observação da janela (vencidos caem em hoje), com botão de registro rápido. **Sugestão** = cartões da Decisão do dia (Gravar hoje em hoje; Repetir como "Gravar variação do que vende" em +2 dias), rotulada como sugestão e com o mesmo botão pré-preenchido. Legenda explica os três tipos. Sem compromisso, lembrete nem sugestão: estado honesto com botões de cadastrar bolsa/criar vídeo.
+- **Meta da semana**: uma meta (vídeos publicados ou pedidos registrados) em `mafe_v56_meta`, registrada em `PREFERENCIAS` do backup 9 — viaja no arquivo, mas na mesclagem o valor local fica (preferência deste aparelho). Semana = segunda a domingo no fuso local. Vídeos contam fichas `Publicado` com `publicadoEm` na semana; pedidos contam, por vídeo, o `Orders` da coleta mais recente dentro da semana — coletas de 24h/48h/7 dias são fotos do acumulado e não são somadas (correção da auditoria, ver abaixo; só registrados; zero registros é dito como "nenhum pedido registrado ainda", nunca como zero). Barra com `role="progressbar"`. Trocar/remover na própria tela; sem meta, convite sem número inventado.
+- **Foto da bolsa**: formulário do produto (modo simples e avançado, mesmo formulário) ganha campo de foto com prévia e remover. A imagem é reduzida no aparelho (canvas, máx. 320px, JPEG 0,82) e salva no campo aditivo `foto` (data URL) do produto em `mafe_v5_produtos`. Serialização conferida antes: produtos são lista com identidade por `id` e mesclagem campo a campo, então o campo novo viaja no backup 9 e na transferência; versão anterior ignora o campo na tela e o preserva ao salvar (o salvamento espalha o objeto anterior). A observação do backup foi ajustada (vídeos nunca são guardados; a miniatura vai junto). Foto aparece em Produtos, assistente (passo Produto e publicar), Meus vídeos, Decisão do dia e calendário. Nunca sai do aparelho, exceto dentro do arquivo que a pessoa gerar.
+- **Ajuda em cada tela**: botão nas 5 áreas do modo simples (cabeçalho da área; no Início, no cartão de boas-vindas), painel na página com o que fazer, exemplo curto e significado dos selos/termos da área. Foco vai para o botão de fechar e volta ao botão de ajuda; fecha com botão, toque fora ou Esc.
+- **Frase da taxa**: ranking passa a dizer "X% dos cliques com pedidos registrados viraram pedido" (mesmo cálculo da v5.5).
+- **Redesenho ao mudar dados**: a camada observa a assinatura (tamanhos) de fichas/observações/produtos/comentários/meta e redesenha Decisão do dia, Rotina, vereditos, Meus vídeos, relatório e lista de produtos quando algo muda por fora (ex.: importar de outro aparelho) — antes, a lista de produtos importada só aparecia após recarregar.
+
+**Testes executados de verdade (16/12/2026, perfis novos, dados fictícios)**
+
+- Suíte completa `rodar-todos.js`: todas as etapas aprovadas; smoke **74/74** (13 verificações novas da v5.6 + 3 das correções da auditoria descritas abaixo; verificações da v5.6: estado vazio honesto de calendário/meta, ajuda do Início com foco e Esc, calendário com 7 datas certas/hoje destacado e compromisso+lembrete vencido+sugestão rotulados, meta de pedidos 3 de 5 com barra acessível e meta atingida em 3 de 3, frase da taxa "3% dos cliques com pedidos registrados", ajuda nas 5 áreas, foto PNG fictícia reduzida para JPEG, salva, persistindo após reabrir e aparecendo em Decisão do dia/Meus vídeos/assistente, backup 9 com a foto e transferência para outro perfil (celular 390px) trazendo a foto visível em Produtos); baterias internas 57/57 · 39/39 · 63/63; sintaxe 38 blocos JS + 2 JSON; espelho 26×34 idêntico; zero erros de console; sem rolagem horizontal em 390px/1280px.
+- Capturas conferidas visualmente: celular 390px (meta + calendário) e computador 1280px (meta + calendário), com ajustes de quebra de título do item, capitalização do dia e rótulo do tipo de meta antes de fechar.
+
+**Correções da auditoria da cópia no aplicativo (16/12/2026, retroportadas para a fonte)**
+
+- **Foto importada validada antes de exibir**: o campo `foto` pode vir de backup/transferência de outro aparelho. `fotoSegura()` aceita só `data:image/(jpeg|png|webp);base64,...` com base64 válido (alfabeto, preenchimento e comprimento múltiplo de 4) e no máximo 262.144 caracteres (miniatura); qualquer outra coisa (URL externa, `javascript:`, `data:text/html`, SVG, aspas/escape, tamanho exagerado) é ignorada na exibição em Produtos, assistente, Meus vídeos, Decisão do dia e calendário, com escape no atributo `src`. O dado guardado não é apagado — só não é exibido.
+- **Meta de pedidos sem duplicar**: por vídeo vale só o registro de pedidos mais recente coletado na semana corrente (coletas 24h/48h/7d são fotos do acumulado).
+- **Mesmo problema no relatório semanal — corrigido**: as somas de visualizações/cliques/pedidos/receita somavam todas as coletas do período; agora, por vídeo e por campo, vale só o registro mais recente dentro dos últimos 7 dias, e a observação do relatório explica isso. Decisão do dia, veredito, lucro estimado e ranking **já estavam corretos**: usam `metricasAtuais()` (número mais recente de cada campo por vídeo).
+- Testes novos no smoke (perfil novo, dados fictícios, celular 390px): 6 fotos inválidas/maliciosas ignoradas sem executar nada e sem quebrar a tela, foto válida aparecendo em Produtos e Meus vídeos; vídeo com coletas de 2 pedidos (24h) e 5 (48h) na mesma semana contando **5** na meta (não 7) e no relatório (visualizações 1.500, cliques 60, receita R$ 500 — sempre a coleta mais recente). Smoke **74/74**.
+
+**Limites honestos**
+
+- Foto é miniatura de reconhecimento (máx. 320px), não foto de anúncio; muitas bolsas com foto aumentam o tamanho do backup (cada miniatura fica em dezenas de KB).
+- Sugestões do calendário caem em dias fixos (hoje e +2 dias) como ideia rotulada, não como compromisso; vídeo planejado sem data aparece em hoje.
+- Meta é deste aparelho: ao juntar dados de outro aparelho, vale a meta daqui (comportamento de preferência do backup 9).
+- Não testado em iPhone/Safari nem Android reais, nem leitor de tela; câmera real do celular não testada (input de imagem testado com arquivo fictício).
+
+## v5.5 — Pacote de decisões (16/12/2026)
+
+Aprovado pelo Rafael ("Aplica o pacote de decisões"), mantendo as decisões dele: **sem conta por enquanto** e **repositório público**. Camada aditiva `v5.5:pacote-de-decisoes` + encaixes pontuais (espaço da Decisão do dia na tela inicial, espaço de veredito em Meus vídeos, seção "O que está funcionando" em Resultados e pré-preenchimento do rascunho do assistente). Nenhuma função removida; formato de backup continua **9**; nenhum campo novo — tudo é derivado de fichas (`mafe_v5_fichas`), observações (`mafe_v5_observacoes`), produtos (`mafe_v5_produtos`, campos existentes `custo`/`custoStatus`/`preco`/`precoStatus`) e comentários/dúvidas (`mafe_v5_comentarios`). Campo vazio nunca vira zero; pedidos não registrados nunca são tratados como zero.
+
+**Regras e limiares exatos** (número mais recente de cada campo por vídeo):
+
+- **Veredito** (Meus vídeos, só vídeo publicado): **Vendendo** = pedidos registrados ≥ 1. **Fraco** = pedidos registrados = 0 **e** (cliques ≥ 30 **ou** visualizações ≥ 3.000). **Promissor** = cliques ≥ 10 sem cair nos anteriores (pedidos 0 ou não registrados, com motivo distinguindo os dois casos). **Cedo para saber** = todo o resto, inclusive sem números. Taxa cliques→pedidos só é citada com cliques ≥ 30.
+- **Decisão do dia** (topo da tela inicial): *Gravar hoje* = dúvida/objeção mais comentada ainda sem vídeo-resposta; na falta, produto cadastrado sem vídeo publicado nos últimos 14 dias (o há mais tempo sem vídeo); na falta, estado honesto. *Repetir* = vídeo com mais pedidos registrados (≥ 1), com taxa (se cliques ≥ 30) e lucro estimado quando calculável. *Parar* = vídeo Fraco com mais cliques; na falta, vídeo com cliques ≥ 30 e pedidos nunca registrados vira "registre os pedidos para decidir" com botão de registro rápido. Sem produtos, comentários e números: um único cartão honesto de estado inicial. Botões abrem o assistente pré-preenchidos; rascunho em andamento de outro produto só é substituído após segundo toque de confirmação.
+- **O que está funcionando** (Resultados): grupos por tipo de abertura (palavras-chave do gancho registrado: preço/oferta, o que cabe/espaço, pergunta direta, problema/dor, curiosidade, outra; sem gancho fica fora e é contado) e por objetivo. Amostra sempre visível. Destaque "melhor até aqui" só com **≥ 2 vídeos com números e ≥ 1.000 visualizações somadas**; ordenação: amostra suficiente, pedidos, taxa pedidos/cliques (só com denominador ≥ 30 cliques de vídeos com pedidos registrados), cliques.
+- **Lucro estimado**: só com custo cadastrado e pedidos ≥ 1: receita registrada (ou pedidos × preço **confirmado**) − pedidos × custo, rotulado "antes de taxas da plataforma, frete e anúncio"; custo pendente de confirmação é avisado; sem custo ou sem receita/preço confirmado, convite para cadastrar/registrar, sem número.
+
+**Testes executados de verdade (16/12/2026, perfis novos, dados fictícios)**
+
+- Suíte completa `rodar-todos.js`: todas as etapas aprovadas; smoke **58/58** (14 verificações novas da v5.5 cobrindo: sem dados, os três cartões, botão pré-preenchendo o assistente, Vendendo/Fraco/Cedo/Promissor, pedidos não registrados ≠ zero, lucro R$ 300,00 no cenário fictício e ausência sem custo, planejado sem veredito, ranking com amostra destacando "O que cabe / espaço" e sem amostra pedindo mais dados, 1280px sem rolagem horizontal); baterias internas 57/57 · 39/39 · 63/63; zero erros de console.
+- Capturas conferidas visualmente: celular 390px (Decisão do dia) e computador 1280px (Resultados → O que está funcionando).
+
+**Limites honestos**
+
+- Limiares fixos e simples, escolhidos para não fingir certeza com amostra pequena; não são teste estatístico. Um único pedido já marca "Vendendo" (o motivo mostra o número, sem exagerar).
+- O tipo de abertura é reconhecido por palavras-chave do gancho registrado na ficha; gancho mal descrito pode cair em "Outra abertura".
+- Lucro é estimativa com o custo cadastrado do produto; não inclui taxas, frete, anúncio, cancelamentos nem devoluções.
+- Não testado em iPhone/Safari nem Android reais, nem com leitor de tela.
+
+---
+
+## v5.4 — Pacote celular + computador (16/12/2026)
+
+Aprovado pelo Rafael (“Aplica o pacote celular + computador”), mantendo as decisões dele: **sem conta por enquanto** (dados por aparelho) e **repositório público**. Camada aditiva `v5.4:celular-e-computador` + ajustes pontuais no assistente (legenda) e na tela inicial (cartão de transferência e botão Registrar). Nenhuma função removida; formato de backup continua **9**; campo vazio nunca vira zero; sugestões só com atributos confirmados.
+
+**Entregas**
+
+1. **Passar para outro aparelho** (cartão na tela inicial do modo simples): “Enviar daqui” reutiliza `exportarBackup` (mesmo arquivo formato 9) e explica mandar o arquivo (WhatsApp/e-mail/cabo); “Receber aqui” reutiliza `lerBackup` para mostrar resumo conferível antes de aplicar (data, formato, versão de origem, integridade, contagens por tipo do arquivo e deste aparelho) e só após “Continuar e conferir” abre o fluxo existente `iniciarRestauracao` (Mesclar/Substituir com cópia de segurança). Arquivo inválido ou com integridade alterada é recusado na própria página, sem tocar nos dados.
+2. **Cabeçalho enxuto no celular** (modo simples, ≤ 768px): título em duas linhas curtas, zoom −/+, tema só com ícone (nome no `aria-label`) e alternador Simples/Avançado em uma linha (63px de altura em 390px), alvos ≥ 40px. Desktop sem mudança de conforto.
+3. **Atalhos de teclado** (modo simples, sem modificadores, fora de campos): `1`–`5` trocam de área, `/` foca a busca; dica discreta só ≥ 1024px.
+4. **Registrar métricas rápido**: botão no lembrete vencido (tela inicial e Meus vídeos) abre formulário na página (visualizações, cliques, pedidos, receita opcional), grava observação (`mafe_v5_observacoes`) com `coletadoEm`/`registradoEm`, período da janela e origem “registro rápido”, cumprindo o lembrete. Valida número ≥ 0, pelo menos um campo e pedidos ≤ cliques; vazio fica fora do registro.
+5. **Legenda e hashtags** no passo Publicar: primeira linha com o produto (≤ 150), frase com até dois atributos confirmados (preço excluído de propósito), chamada do carrinho e 3 hashtags específicas derivadas de produto/modelo/categoria/contextos. Copiar com retorno visual e fallback de seleção; salva em `planejamento.legenda` e `planejamento.hashtags` (campos já existentes da ficha, já transportados pelo backup formato 9).
+
+**Testes executados de verdade (16/12/2026, perfis novos, dados fictícios)**
+
+- Sintaxe: 36 blocos JavaScript + 2 JSON; espelho `dados/videos.json`: 26×34 idêntico.
+- Smoke Chromium: **44/44** — desktop claro/escuro 1280px, celular 360px e 390px; baterias internas 57/57 · 39/39 · 63/63; zero erros de console; sem rolagem horizontal.
+- Transferência ponta a ponta: exportou pelo cartão (arquivo `backup_v9`), importou em **outro perfil** conferindo o resumo antes, mesclou e conferiu 2 fichas + 1 produto + 1 observação; arquivo inválido e arquivo adulterado (SHA-256) recusados sem alterar contagens.
+- Capturas conferidas visualmente: celular 390px e computador 1280px (tela inicial com lembrete e cartão de transferência).
+
+**Limites honestos**
+
+- Não testado em iPhone/Safari nem Android reais, nem com leitor de tela; o copiar legenda pode cair no fallback de seleção dentro de quadros que bloqueiam a área de transferência (comportamento conferido no teste).
+- Sem conta, a passagem entre aparelhos continua manual por arquivo; não há sincronização automática nem endereço fixo nesta versão.
+- A legenda é sugestão editável: se o produto não tiver atributo confirmado, a frase do meio descreve só a demonstração, sem inventar característica.
+
+---
+
+# Relatório — Radar Criativo Mafê v5.2 (16/12/2026)
+
+## O que foi feito
+
+Auditoria e melhoria da cópia publicada no GitHub (`rafael26061994-afk/vaidemafe`),
+com execução real do painel em Chromium (Playwright), perfis novos e dados fictícios.
+
+**Problemas encontrados na cópia do GitHub**
+
+1. **Repositório público**, embora o README mande manter privado (estratégia da marca e textos de terceiros). Correção depende da conta: Settings → General → Danger Zone → Change repository visibility.
+2. **Estrutura incompleta:** faltavam `dados/videos.json`, `ferramentas/` e `docs/` citados na documentação; sem eles não dava para reproduzir os testes nem conferir o espelho de vídeos. Restaurados o espelho e as ferramentas de teste; `docs/fonte/`, capturas, `reproduzir-rankings.js` e amostras continuam faltando nesta cópia.
+3. **Título dizia v4** num painel v5.0.
+4. **Celular:** campos com fonte menor que 16px (zoom automático do iPhone ao tocar), cabeçalho ocupando quase metade da tela e botão “Menu” flutuante duplicado cobrindo o conteúdo.
+5. Dois links “pular para o conteúdo” (confunde teclado/leitor de tela).
+
+**Melhorias aplicadas (bloco aditivo `v5.2:celular-e-dados`, sem remover funções)**
+
+- Título/versão v5.2, `theme-color`, `referrer: no-referrer` e metas de aplicativo.
+- Celular: fonte de 16px nos campos, cabeçalho compacto, áreas e ações em linha rolável, fim do botão flutuante duplicado, menu Dados como folha inferior, alvos de toque maiores.
+- Proteção dos dados: pedido de armazenamento persistente + cartão na seção Memória com a situação real e o espaço usado (não substitui o backup semanal).
+- Um único link “pular para o conteúdo”; links externos com `noopener noreferrer`.
+- Instalável como aplicativo e offline quando hospedado com HTTPS (`manifest.webmanifest`, `sw.js` rede-primeiro sem cache de API, ícones). Como arquivo local, continua arquivo único offline.
+- Testes automatizados restaurados: `ferramentas/verificar-videos.js`, `ferramentas/testes/rodar-todos.js` + `smoke.js`, `package.json` e workflow do GitHub a cada envio.
+
+**Testes executados de verdade (16/12/2026)**
+
+- Sintaxe: 33 blocos JavaScript + 2 JSON válidos; nenhum script externo; nenhum padrão de chave/token no HTML.
+- Espelho de vídeos: 26 vídeos × 34 campos idênticos (884 valores).
+- Smoke em Chromium: **26/26** (desktop claro/escuro e celular 360px, zero erros de console, sem rolagem horizontal, campos ≥16px no celular).
+- Baterias internas do painel: integridade **57/57**, Centro V4 **39/39**, v5 **63/63**.
+- Service worker: registrado, recarregado e aberto **offline** com as 122 seções; cartão de proteção dos dados exibido com uso real do armazenamento.
+
+**Não testado:** iPhone/Safari e Android reais (só emulação Chromium), leitor de tela, instalação do aplicativo a partir de uma hospedagem HTTPS real, transferência física entre dois computadores. O formato de backup continua o 9 e os dados existentes não são migrados nem apagados.
+
+---
+
 # Relatório — Radar Criativo Mafê v5.0
 
 ## Resumo
