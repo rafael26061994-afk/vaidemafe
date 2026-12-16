@@ -1,0 +1,43 @@
+name: Testes do Radar
+
+# Roda a cada envio para o GitHub: sintaxe dos scripts, espelho de vídeos
+# e smoke em navegador real (desktop claro/escuro e celular 360px),
+# incluindo as três baterias internas do painel.
+# Só usa dados fictícios; nenhum dado real entra nos testes.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar o Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências de teste
+        run: npm install --no-audit --no-fund
+
+      - name: Instalar o Chromium dos testes
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Rodar todos os testes
+        run: npm test
+
+      - name: Guardar as capturas de tela dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-radar
+          path: ferramentas/testes/saida/
+          if-no-files-found: ignore
