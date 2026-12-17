@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Radar Criativo Mafê v6.0 — Inteligência, Validação e Estratégia TikTok</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Radar Criativo Mafê v6.0: análise de vídeos por objetivo, criação de conteúdo, testes, memória e acompanhamento de resultados reais."><meta name="theme-color" content="#01696f"><meta name="referrer" content="no-referrer"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Radar Mafê"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.v4-checklist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.field .v4-checklist-grid label{position:static;left:auto;top:auto;text-transform:none;letter-spacing:normal;font-weight:400;color:inherit;display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid var(--border,#d5dbe5);border-radius:9px;font-size:13px}.v4-checklist-grid input{margin-top:3px}@media(max-width:700px){.v4-checklist-grid{grid-template-columns:1fr}}
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Radar Criativo Mafê v6.1 — Inteligência, Validação e Estratégia TikTok</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Radar Criativo Mafê v6.1: análise de vídeos por objetivo, criação de conteúdo, testes, memória e acompanhamento de resultados reais."><meta name="theme-color" content="#01696f"><meta name="referrer" content="no-referrer"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Radar Mafê"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.v4-checklist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.field .v4-checklist-grid label{position:static;left:auto;top:auto;text-transform:none;letter-spacing:normal;font-weight:400;color:inherit;display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid var(--border,#d5dbe5);border-radius:9px;font-size:13px}.v4-checklist-grid input{margin-top:3px}@media(max-width:700px){.v4-checklist-grid{grid-template-columns:1fr}}
 </style><style>
 #protocolo-decisao .input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--text);min-height:38px}
 #protocolo-decisao .check-item{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--s2);font-size:13px}
@@ -201,7 +201,7 @@ nav a:hover,nav a.active{background:var(--s2);color:var(--text);border-left:3px 
 .mobile-nav-toggle{display:none;background:var(--s);border:1px solid var(--line);padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer;color:var(--text);align-items:center;gap:6px}
 
 /* Top Area Switcher Tabs */
-.area-tabs{display:flex;gap:6px;background:var(--s2);padding:4px;border-radius:10px;border:1px solid var(--line);overflow-x:auto;max-width:100%}
+.area-tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--s2);padding:4px;border-radius:10px;border:1px solid var(--line);overflow-x:visible;max-width:100%} /* v6.1: faixas quebram de linha, nenhum item cortado */
 .area-tab{padding:8px 12px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);background:transparent;border:0;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:all 0.2s ease}
 .area-tab:hover{color:var(--text)}
 .area-tab.active{background:var(--s);color:var(--primary);box-shadow:0 2px 6px #0001}
@@ -675,7 +675,7 @@ code{overflow-wrap:anywhere;word-break:break-word}
   <div class="head-left">
     <button class="mobile-nav-toggle" onclick="toggleMobileSidebar()" aria-label="Abrir menu de navegação" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
     <div>
-      <h1>Radar Criativo Mafê <small class="v60-versao">v6.0</small></h1>
+      <h1>Radar Criativo Mafê <small class="v60-versao">v6.1</small></h1>
       <p>Análise de vídeos, ganchos e testes de hipóteses comprovadas</p>
     </div>
   </div>
@@ -6876,7 +6876,7 @@ function hooksForObjective(p,goal,idea){const name=p.name||'este produto',benefi
 function buildIdeaCard(p,idea,index,goal){const name=p.name||'produto não informado',benefit=p.benefits||p.features||'benefício a confirmar',pain=p.pains||'uma necessidade cotidiana do público',aud=p.audience||'público a definir',obj=p.objections||'dúvida mais frequente do público',goalCta={visualizacoes:'Assista ao próximo vídeo para ver outra demonstração.',curtidas:'Qual detalhe mais combina com você?',salvamentos:'Salve para consultar quando for comparar opções.',comentarios:'Qual dúvida sobre esse tipo de produto você ainda tem?',compartilhamentos:'Envie para alguém que gostaria desta dica.',conversoes:`Confira os detalhes e as condições atuais no destino informado (${p.destination||'não informado'}).`}[goal];const hooks=hooksForObjective(p,goal,idea);const developmentByGoal={visualizacoes:{visual:`Mostre ${name} em uso com cortes curtos que revelem detalhes novos.`,speech:`“Veja como ${name} aparece nesta situação: ${pain}.”`,payoff:`Entregue a demonstração prometida e deixe um quadro final claro.`,payoffSpeech:`“Esse foi o detalhe de ${name} em uso real.”`},curtidas:{visual:`Mostre ${name} inteira e depois aproxime cor, formato e acabamento reais.`,speech:`“Este detalhe de ${name} combina com a proposta de ${p.occasion||'uso cotidiano'}.”`,payoff:`Exiba a combinação completa sem filtros que alterem a cor do produto.`,payoffSpeech:`“Qual detalhe mais combina com seu estilo?”`},salvamentos:{visual:`Organize a demonstração em passos consultáveis: ${benefit}; use medidas somente quando confirmadas.`,speech:`“Primeiro confira ${benefit}; depois observe organização e acabamento.”`,payoff:`Recapitule os critérios em uma lista curta na tela para consulta posterior.`,payoffSpeech:`“Salve este checklist para comparar opções depois.”`},comentarios:{visual:`Mostre duas opções ou características reais e mantenha cada uma visível tempo suficiente para comparar.`,speech:`“Aqui estão duas possibilidades. Qual delas faz mais sentido para você?”`,payoff:`Mostre novamente as opções e deixe a pergunta específica na tela.`,payoffSpeech:`“Conte nos comentários qual você escolheria e por quê.”`},compartilhamentos:{visual:`Mostre a situação ${pain} e como ${name} pode ser avaliada nela, sem generalizar para todos.`,speech:`“Esta demonstração pode ajudar quem está comparando ${name} para ${p.occasion||'a rotina'}.”`,payoff:`Resuma a dica prática e para quem ela pode ser útil.`,payoffSpeech:`“Envie para alguém que esteja pesquisando esse tipo de produto.”`},conversoes:{visual:`Demonstre ${benefit} de forma verificável e responda à objeção: ${obj}.`,speech:`“Veja esta demonstração e confira o detalhe antes de decidir.”`,payoff:`Mostre a evidência real cadastrada; se não houver, limite-se ao que é visível e verificável.`,payoffSpeech:`“Confira as informações e condições atuais no destino de compra.”`}};const development=developmentByGoal[goal]||developmentByGoal.visualizacoes;const scenes=[['0–3 s · Gancho',`Plano fechado do produto em uso ou detalhe real. Texto: “Olhe este detalhe”.`,hooks[index%hooks.length]],['3–8 s · Contexto',`Apresente a situação: ${pain}. Mostre o produto sem esconder a característica central.`,`“A ideia aqui é mostrar ${benefit.toLowerCase()} de forma prática.”`],['8–18 s · Desenvolvimento',development.visual,development.speech],['18–27 s · Entrega para o objetivo',development.payoff,development.payoffSpeech],['27–32 s · CTA',`Mantenha o produto visível; exiba texto legível com o próximo passo.`,goalCta]];const caps=captionsFor(p,goal,idea);return `<div class="sv-idea"><h4>Ideia ${index+1} — ${esc(idea[0])}</h4><p><span class="sv-badge">Objetivo: ${esc(objectiveLabel(goal))}</span><span class="sv-badge">Duração sugerida: 25–35 s (ponto de partida)</span></p><p><b>Público:</b> ${esc(aud)}. <b>Motivação:</b> ${esc(pain)}. <b>Conceito:</b> ${esc(idea[1])}</p><h5>3 opções de gancho</h5><ol>${hooks.map(h=>`<li>${esc(h)}</li>`).join('')}</ol><h5>Roteiro por cenas</h5><ol>${scenes.map(sc=>`<li><b>${esc(sc[0])}</b><br><b>Visual:</b> ${esc(sc[1])}<br><b>Fala sugerida:</b> ${esc(sc[2])}</li>`).join('')}</ol><p><b>Texto de tela sugerido:</b> ${esc(benefit)} · use apenas se estiver confirmado e legível.</p><p><b>CTA principal:</b> ${esc(goalCta)}</p><p><b>CTA alternativo para vendas:</b> Confira as medidas, cores, preço e condições efetivamente disponíveis no destino informado; não prometa disponibilidade não confirmada.</p><h5>5 legendas de estilos diferentes</h5><ol>${caps.map(c=>`<li>${esc(c)}</li>`).join('')}</ol><p><b>Hashtags sugeridas:</b> #bolsafeminina #acessoriosfemininos #modafeminina #estilopessoal — revise para refletir o conteúdo real e use 3–5, sem promessa de alcance.</p><p><b>Edição:</b> produto visível no início, cortes apenas quando acrescentam informação, áudio claro, texto sem cobrir a peça. <b>Teste:</b> compare uma variação do gancho mantendo o corpo e a CTA constantes. <b>Indicador:</b> ${esc(objectiveMetricHint(goal))}</p><p><b>Por que pode contribuir:</b> a estrutura busca alinhar gancho, demonstração, clareza e CTA ao objetivo; o efeito só pode ser confirmado por dados após publicação.</p><p><b>Variações:</b> (A) abrir com detalhe; (B) abrir com produto em uso; (C) abrir com dúvida real. Mude uma variável por teste.</p></div>`}
 window.__MAFE_TEST_OBJECTIVE_IDEAS=()=>{const goals=['visualizacoes','curtidas','salvamentos','comentarios','compartilhamentos','conversoes'],p={name:'Produto QA',benefits:'alça ajustável demonstrada',features:'fecho visível',pains:'organizar a rotina',objections:'como conferir o tamanho',occasion:'trabalho',audience:'público de teste',destination:'https://loja.example/produto',offer:'condições a confirmar'};const results=goals.map(goal=>{try{const hooks=hooksForObjective(p,goal,{}),captions=captionsFor(p,goal,{}),card=buildIdeaCard(p,(ideaVariants[goal]||[])[0],0,goal);return {goal,ok:hooks.length===3&&new Set(hooks).size===3&&captions.length===5&&card.includes(objectiveLabel(goal))&&card.includes(hooks[0])&&card.includes('CTA principal:')&&card.includes('Indicador:'),hooks:hooks.length,captions:captions.length}}catch(e){return {goal,ok:false,error:e.message||String(e)}}});return {ok:results.length===6&&results.every(x=>x.ok),details:results.map(x=>`${x.goal}: ${x.ok?`${x.hooks} ganchos + ${x.captions} legendas + cartão específico`:'falha '+(x.error||'na matriz local')}`).join(' · ')}}
 function generateIdeas(){let p=collectProduct();if(!p.name)p=read(STORAGE.currentProduct,null)||p;if(!p.name){$('spIdeasOutput').innerHTML='<p class="context">Preencha o nome do produto antes de gerar ideias.</p>';return}const goals=val('spObjective')||p.objective||'visualizacoes';const ideas=ideaVariants[goals]||ideaVariants.visualizacoes;const missing=[];if(!p.features&&!p.benefits)missing.push('características ou benefício demonstrável');if(!p.objections)missing.push('dúvidas reais do público');if(goals==='conversoes'){if(!p.destination)missing.push('destino de compra');if(!p.offer)missing.push('oferta/condições comerciais confirmadas')}const review=`<div class="analysis-note"><b>Conferência antes de publicar:</b> ${missing.length?'preencha ou confirme '+missing.join(', ')+'. ':'Confira cada característica, medida, benefício, preço e disponibilidade na fonte real. '}Os dados desta ficha são informados por você; o Radar não consegue validá-los automaticamente. Não publique alegações sem confirmação.</div>`;$('spIdeasOutput').innerHTML=review+ideas.map((idea,i)=>buildIdeaCard(p,idea,i,goals)).join('');write(STORAGE.currentProduct,p)}
-function buildProductPrompt(){const p=collectProduct();const goal=p.objective||'visualizacoes';return `PROMPT MESTRE — ESTRATEGISTA DE VÍDEOS TIKTOK | RADAR CRIATIVO MAFÊ\n\nANEXOS OBRIGATÓRIOS: vou anexar imagens reais do produto e, se disponível, quadros/vídeos de referência. Analise visualmente apenas o que for legível nos anexos. O HTML do Radar contém a biblioteca V01–V26, métricas públicas e critérios; não confunda o desempenho dos terceiros com vendas da Mafê.\n\nFICHA DO PRODUTO\nNome: ${p.name||'[informar]'}\nPreço confirmado: ${p.price==null?'não informado':'R$ '+fmt(p.price,2)}\nOcasião: ${p.occasion||'não informada'}\nCaracterísticas/diferenciais comprovados: ${p.features||'não informados'}\nBenefícios demonstráveis: ${p.benefits||'não informados'}\nPúblico-alvo: ${p.audience||'não informado'}\nDores/necessidades: ${p.pains||'não informadas'}\nDesejos/motivadores: ${p.desires||'não informados'}\nDúvidas/objeções: ${p.objections||'não informadas'}\nOferta/condições: ${p.offer||'não informadas; não inventar'}\nDestino da compra: ${p.destination||'não informado'}\nImagens escolhidas nesta interface (precisam ser anexadas separadamente): ${(p.imageNames||[]).join(', ')||'não listadas'}\nObjetivo principal: ${objectiveLabel(goal)}\nObjetivos secundários: ${(p.secondary||[]).map(objectiveLabel).join(', ')||'nenhum'}\n\nTAREFA\n1. Analise os anexos visuais e o contexto do produto, separando fatos observáveis, informações fornecidas, inferências e dúvidas. Não invente material, tamanho, capacidade, resistência, impermeabilidade, avaliações, preço, estoque, frete ou condições. Use [CONFIRMAR] quando faltar dado.\n2. Use os critérios que já constam no Radar: gancho 0–3s; promessa 3–8s; demonstração 8–20s; prova 20–35s; CTA final; produto/tamanho real/packing/acabamento; SEO falado e legenda; primeira linha de legenda até 150 caracteres quando aplicável; 3–5 hashtags; CTA única; comparação justa e distinção entre criativo, engajamento público e conversão comprovada. Identifique critérios adicionais como sugestões, não como regras originais do HTML.\n3. Entregue 6 conceitos de vídeo específicos para ${objectiveLabel(goal)}. Para cada conceito: motivo estratégico, público, dor/desejo, 3 ganchos diferentes, roteiro completo cena a cena com duração, enquadramento, movimento, demonstração, fala/narração, texto na tela, cortes/áudio, CTA principal coerente e CTA alternativo de venda quando fizer sentido, 5 legendas (curta, curiosidade, benefício, comentários, vendas), 3–5 hashtags, duração sugerida, métrica e variação A/B.\n4. Inclua uma biblioteca final de ganchos por curiosidade, problema/solução, demonstração, quebra de expectativa, identificação e comparação; agrupe CTAs de engajamento, salvamento, conversão e continuidade. Evite chamada insistente.\n5. Organize um teste por hipótese: variável única, versão A/B, métrica principal adequada ao objetivo, denominador, janela de leitura, risco de comparação injusta e critério de decisão provisória. Não proclame vencedores com dados frágeis.\n6. Inclua checklist pré-publicação e um plano de gravação em lote que caiba nos recursos disponíveis.\n7. Não prometa viralização, aumento percentual, vendas ou ROAS. Para métricas internas do TikTok, solicite os dados; não as invente. Uma ideia bem estruturada é apenas hipótese até ser publicada e medida.\n\nFORMATO DA RESPOSTA\nDiagnóstico do produto e lacunas de informação; 6 ideias completas; biblioteca de ganchos/CTAs/legendas; checklist de gravação; tabela de hipóteses A/B; métricas a registrar; próximos três passos priorizados. Responda em português do Brasil com instruções práticas e objetivas.\n`}
+function buildProductPrompt(){const p=collectProduct();const goal=p.objective||'visualizacoes';return `PROMPT MESTRE — ESTRATEGISTA DE VÍDEOS TIKTOK | RADAR CRIATIVO MAFÊ\n\nANEXOS OBRIGATÓRIOS: vou anexar imagens reais do produto e, se disponível, quadros/vídeos de referência. Analise visualmente apenas o que for legível nos anexos. O HTML do Radar contém a biblioteca V01–V26, métricas públicas e critérios; não confunda o desempenho dos terceiros com vendas da Mafê.\n\nFICHA DO PRODUTO\nNome: ${p.name||'[informar]'}\nPreço confirmado: ${p.price==null?'não informado':'R$ '+Number(p.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}\nOcasião: ${p.occasion||'não informada'}\nCaracterísticas/diferenciais comprovados: ${p.features||'não informados'}\nBenefícios demonstráveis: ${p.benefits||'não informados'}\nPúblico-alvo: ${p.audience||'não informado'}\nDores/necessidades: ${p.pains||'não informadas'}\nDesejos/motivadores: ${p.desires||'não informados'}\nDúvidas/objeções: ${p.objections||'não informadas'}\nOferta/condições: ${p.offer||'não informadas; não inventar'}\nDestino da compra: ${p.destination||'não informado'}\nImagens escolhidas nesta interface (precisam ser anexadas separadamente): ${(p.imageNames||[]).join(', ')||'não listadas'}\nObjetivo principal: ${objectiveLabel(goal)}\nObjetivos secundários: ${(p.secondary||[]).map(objectiveLabel).join(', ')||'nenhum'}\n\nTAREFA\n1. Analise os anexos visuais e o contexto do produto, separando fatos observáveis, informações fornecidas, inferências e dúvidas. Não invente material, tamanho, capacidade, resistência, impermeabilidade, avaliações, preço, estoque, frete ou condições. Use [CONFIRMAR] quando faltar dado.\n2. Use os critérios que já constam no Radar: gancho 0–3s; promessa 3–8s; demonstração 8–20s; prova 20–35s; CTA final; produto/tamanho real/packing/acabamento; SEO falado e legenda; primeira linha de legenda até 150 caracteres quando aplicável; 3–5 hashtags; CTA única; comparação justa e distinção entre criativo, engajamento público e conversão comprovada. Identifique critérios adicionais como sugestões, não como regras originais do HTML.\n3. Entregue 6 conceitos de vídeo específicos para ${objectiveLabel(goal)}. Para cada conceito: motivo estratégico, público, dor/desejo, 3 ganchos diferentes, roteiro completo cena a cena com duração, enquadramento, movimento, demonstração, fala/narração, texto na tela, cortes/áudio, CTA principal coerente e CTA alternativo de venda quando fizer sentido, 5 legendas (curta, curiosidade, benefício, comentários, vendas), 3–5 hashtags, duração sugerida, métrica e variação A/B.\n4. Inclua uma biblioteca final de ganchos por curiosidade, problema/solução, demonstração, quebra de expectativa, identificação e comparação; agrupe CTAs de engajamento, salvamento, conversão e continuidade. Evite chamada insistente.\n5. Organize um teste por hipótese: variável única, versão A/B, métrica principal adequada ao objetivo, denominador, janela de leitura, risco de comparação injusta e critério de decisão provisória. Não proclame vencedores com dados frágeis.\n6. Inclua checklist pré-publicação e um plano de gravação em lote que caiba nos recursos disponíveis.\n7. Não prometa viralização, aumento percentual, vendas ou ROAS. Para métricas internas do TikTok, solicite os dados; não as invente. Uma ideia bem estruturada é apenas hipótese até ser publicada e medida.\n\nFORMATO DA RESPOSTA\nDiagnóstico do produto e lacunas de informação; 6 ideias completas; biblioteca de ganchos/CTAs/legendas; checklist de gravação; tabela de hipóteses A/B; métricas a registrar; próximos três passos priorizados. Responda em português do Brasil com instruções práticas e objetivas.\n`}
 $('spGenerateIdeas')?.addEventListener('click',generateIdeas);$('spGeneratePrompt')?.addEventListener('click',()=>{$('spPromptOutput').value=buildProductPrompt();toast('Briefing detalhado criado. Anexe as imagens do produto junto ao texto na IA.')});$('spCopyPrompt')?.addEventListener('click',()=>copy(val('spPromptOutput')));$('spDownloadPrompt')?.addEventListener('click',()=>download('briefing_criacao_videos_mafe.txt',val('spPromptOutput')||buildProductPrompt()));
 
 // Standalone hook/CTA/caption generator.
@@ -6962,7 +6962,7 @@ $('v4SendForAI')?.addEventListener('click',async()=>{const endpoint=safeEndpoint
  status('v4AiStatus',`Enviando vídeo e ${frameCount} quadro(s). Não feche a página…`,'info');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000);try{const resp=await fetch(endpoint.url,{method:'POST',body:fd,headers:aiRequestHeaders(),credentials:endpoint.origin===location.origin?'same-origin':'omit',signal:ctrl.signal});const text=await resp.text();if(!resp.ok)throw new Error('HTTP '+resp.status+' — '+text.slice(0,500));let json;try{json=JSON.parse(text)}catch(e){json={analysis:text}}const analysis=typeof json.analysis==='string'?json.analysis:typeof json.text==='string'?json.text:json.report?JSON.stringify(json.report,null,2):JSON.stringify(json,null,2);$('v4AiOutput').value=analysis;if(json.criteria){applyStructuredCriteria(json);$('svAiNotes').value=analysis.slice(0,5000)}status('v4AiStatus','Análise recebida do endpoint. Revise o conteúdo, as evidências e as notas antes de salvar ou publicar.','success');$('v4AiOutput')?.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){status('v4AiStatus','Falha na análise: '+(e.name==='AbortError'?'tempo limite de 120 s excedido':e.message)+'. Nenhuma conclusão foi presumida.','error')}finally{clearTimeout(timer)}});
 function productAIFormData(){return {name:document.getElementById('spName')?.value?.trim()||'',price:document.getElementById('spPrice')?.value===''||document.getElementById('spPrice')?.value==null?null:Number(document.getElementById('spPrice')?.value),occasion:document.getElementById('spOccasion')?.value?.trim()||'',features:document.getElementById('spFeatures')?.value?.trim()||'',benefits:document.getElementById('spBenefits')?.value?.trim()||'',audience:document.getElementById('spAudience')?.value?.trim()||'',pains:document.getElementById('spPains')?.value?.trim()||'',desires:document.getElementById('spDesires')?.value?.trim()||'',objections:document.getElementById('spObjections')?.value?.trim()||'',offer:document.getElementById('spOffer')?.value?.trim()||'',destination:document.getElementById('spDestination')?.value?.trim()||'',objective:document.getElementById('spObjective')?.value||'visualizacoes',secondary:[...document.querySelectorAll('.sp-secondary:checked')].map(x=>x.value),imageNames:[...(document.getElementById('spImages')?.files||[])].map(f=>f.name)}}
 function productAIReferenceBrief(product){const rows=getReferenceRecords();if(product.objective==='conversoes')return 'O catálogo V01–V26 não contém dados confiáveis e suficientes de cliques e pedidos para classificar conversão. Não ranquear referências por vendas. Use-as somente para hipóteses criativas e indique que o resultado da Mafê precisa ser medido.';const metric=(v)=>{const views=num(v.Views);if(product.objective==='visualizacoes')return views;if(!(views>0))return null;const field={curtidas:'Likes',salvamentos:'Saves',comentarios:'Comments',compartilhamentos:'Shares'}[product.objective];const n=num(v[field]);return n==null?null:n/views*1000};return rows.map(v=>({id:v.ID,format:v.Formato,views:num(v.Views),value:metric(v),hook:v['Gatilho inicial'],product:v['Nome recomendado']||v.Produto})).filter(x=>x.value!=null).sort((a,b)=>b.value-a.value).slice(0,8).map(x=>`${x.id} | formato=${x.format||'n/i'} | views=${x.views} | métrica=${Number(x.value).toFixed(2)} | gancho=${x.hook||'n/i'} | produto=${x.product||'n/i'} | referência criativa, sem prova de venda`).join('\n')||'Não há dados comparáveis suficientes para este objetivo; não inventar padrões.'}
-function makeProductAIPrompt(p,refs){const goal={visualizacoes:'Visualizações/alcance',curtidas:'Curtidas/identificação',salvamentos:'Salvamentos/utilidade',comentarios:'Comentários/conversa',compartilhamentos:'Compartilhamentos/recomendação',conversoes:'Conversões/vendas'}[p.objective]||p.objective;return `RADAR CRIATIVO MAFÊ — GERAÇÃO ESTRATÉGICA DE VÍDEOS TIKTOK\n\nOBJETIVO PRINCIPAL: ${goal}. Objetivos secundários: ${p.secondary.join(', ')||'nenhum'}.\nPRODUTO: ${p.name}. PREÇO CONFIRMADO: ${p.price==null?'não informado; não inventar':'R$ '+p.price.toFixed(2).replace('.',',')}. OCASIÃO: ${p.occasion||'não informada'}.\nCARACTERÍSTICAS CONFIRMADAS: ${p.features||'não informadas'}. BENEFÍCIOS DEMONSTRÁVEIS: ${p.benefits||'não informados'}. PÚBLICO: ${p.audience||'não informado'}. DORES: ${p.pains||'não informadas'}. DESEJOS: ${p.desires||'não informados'}. OBJEÇÕES: ${p.objections||'não informadas'}. OFERTA: ${p.offer||'não informada; não inventar'}. DESTINO: ${p.destination||'não informado'}.\n\nREFERÊNCIAS V01–V26 DO CATÁLOGO:\n${refs}\n\nGere 3 conceitos realmente diferentes alinhados ao objetivo. Para cada um entregue: justificativa ligada a critérios do Radar; público/dor/desejo; pelo menos 3 ganchos; roteiro cena a cena com tempo, enquadramento, movimento, demonstração, fala, texto na tela, edição/ritmo/áudio; CTA principal e alternativa de venda quando apropriado; 5 legendas (curta, curiosidade, benefício, comentários, vendas) respeitando até 150 caracteres quando aplicável; 3–5 hashtags; duração; métrica principal e denominador; hipótese A/B de uma variável única; checklist pré-publicação; próximas variações.\n\nUse imagens anexadas só para características visualmente verificáveis. Separe observado, informado, calculado, inferência, hipótese e desconhecido. Use [CONFIRMAR] para lacunas. Não invente material, tamanho, capacidade, resistência, estoque, preço, frete, avaliações, métricas ou ROAS. Não prometa viralização ou vendas. Referências públicas podem sugerir hipóteses, nunca provar vendas da Mafê. Responda em português brasileiro, com execução prática. Retorne JSON válido com a propriedade ideas (array de 3 objetos detalhados) ou analysis (texto), mais limitations, criteriaUsed e nextTests.`}
+function makeProductAIPrompt(p,refs){const goal={visualizacoes:'Visualizações/alcance',curtidas:'Curtidas/identificação',salvamentos:'Salvamentos/utilidade',comentarios:'Comentários/conversa',compartilhamentos:'Compartilhamentos/recomendação',conversoes:'Conversões/vendas'}[p.objective]||p.objective;return `RADAR CRIATIVO MAFÊ — GERAÇÃO ESTRATÉGICA DE VÍDEOS TIKTOK\n\nOBJETIVO PRINCIPAL: ${goal}. Objetivos secundários: ${p.secondary.join(', ')||'nenhum'}.\nPRODUTO: ${p.name}. PREÇO CONFIRMADO: ${p.price==null?'não informado; não inventar':'R$ '+Number(p.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}. OCASIÃO: ${p.occasion||'não informada'}.\nCARACTERÍSTICAS CONFIRMADAS: ${p.features||'não informadas'}. BENEFÍCIOS DEMONSTRÁVEIS: ${p.benefits||'não informados'}. PÚBLICO: ${p.audience||'não informado'}. DORES: ${p.pains||'não informadas'}. DESEJOS: ${p.desires||'não informados'}. OBJEÇÕES: ${p.objections||'não informadas'}. OFERTA: ${p.offer||'não informada; não inventar'}. DESTINO: ${p.destination||'não informado'}.\n\nREFERÊNCIAS V01–V26 DO CATÁLOGO:\n${refs}\n\nGere 3 conceitos realmente diferentes alinhados ao objetivo. Para cada um entregue: justificativa ligada a critérios do Radar; público/dor/desejo; pelo menos 3 ganchos; roteiro cena a cena com tempo, enquadramento, movimento, demonstração, fala, texto na tela, edição/ritmo/áudio; CTA principal e alternativa de venda quando apropriado; 5 legendas (curta, curiosidade, benefício, comentários, vendas) respeitando até 150 caracteres quando aplicável; 3–5 hashtags; duração; métrica principal e denominador; hipótese A/B de uma variável única; checklist pré-publicação; próximas variações.\n\nUse imagens anexadas só para características visualmente verificáveis. Separe observado, informado, calculado, inferência, hipótese e desconhecido. Use [CONFIRMAR] para lacunas. Não invente material, tamanho, capacidade, resistência, estoque, preço, frete, avaliações, métricas ou ROAS. Não prometa viralização ou vendas. Referências públicas podem sugerir hipóteses, nunca provar vendas da Mafê. Responda em português brasileiro, com execução prática. Retorne JSON válido com a propriedade ideas (array de 3 objetos detalhados) ou analysis (texto), mais limitations, criteriaUsed e nextTests.`}
 document.getElementById('spGenerateWithAI')?.addEventListener('click',async()=>{const endpoint=safeEndpoint(localStorage.getItem(K.endpoint)||document.getElementById('v4AiEndpoint')?.value||'');const out=document.getElementById('spIdeasOutput'),uiStatus='v4ProductAIStatus';if(!endpoint.ok){status(uiStatus,'IA não enviada: configure e salve um endpoint seguro no Centro de Inteligência V4. '+endpoint.error,'warn');return}const product=productAIFormData();if(!product.name){status(uiStatus,'Preencha o nome do produto antes de gerar a estratégia.','warn');return}if(!Number.isFinite(product.price)&&document.getElementById('spPrice')?.value.trim()!==''){status(uiStatus,'Preço inválido. Corrija-o ou deixe o campo em branco.','warn');return}const files=[...(document.getElementById('spImages')?.files||[])],total=files.reduce((sum,f)=>sum+f.size,0);if(files.some(f=>!f.type.startsWith('image/'))){status(uiStatus,'Remova arquivos que não sejam imagens.','error');return}if(files.some(f=>f.size>15*1024*1024)||total>50*1024*1024){status(uiStatus,'Limite de envio: até 15 MB por imagem e 50 MB no conjunto.','error');return}const refs=productAIReferenceBrief(product),prompt=makeProductAIPrompt(product,refs);if(!await uiConfirm(`Enviar a ficha e ${files.length} imagem(ns) do produto ao endpoint configurado?\n${endpoint.url}\n\nOs dados e imagens sairão deste navegador. Confirme somente se confia no serviço.`))return;const fd=new FormData();fd.append('mode','generate-product-ideas');fd.append('prompt',prompt);fd.append('metadata',JSON.stringify({application:'Radar Criativo Mafê',schemaVersion:4,mode:'generate-product-ideas',product,referencePolicy:'Referências de terceiros servem para hipóteses criativas, nunca como prova de venda da Mafê.'}));files.forEach(f=>fd.append('images[]',f,f.name));status(uiStatus,`Enviando ficha e ${files.length} imagem(ns) à IA configurada…`,'info');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000);try{const resp=await fetch(endpoint.url,{method:'POST',body:fd,headers:aiRequestHeaders(),credentials:endpoint.origin===location.origin?'same-origin':'omit',signal:ctrl.signal});const body=await resp.text();if(!resp.ok)throw new Error('HTTP '+resp.status+' — '+body.slice(0,350));let json;try{json=JSON.parse(body)}catch(e){json={analysis:body}}const output=typeof json.analysis==='string'?json.analysis:typeof json.text==='string'?json.text:json.ideas?JSON.stringify(json.ideas,null,2):json.report?JSON.stringify(json.report,null,2):JSON.stringify(json,null,2);out.innerHTML=`<article class="sv-idea"><h4>Estratégia personalizada recebida da IA</h4><p class="context">Proposta gerada pelo serviço conectado. Confira fatos, alegações, preço e oferta antes de publicar.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit">${esc(output)}</pre></article>`;if(document.getElementById('v4AiOutput'))document.getElementById('v4AiOutput').value=output;status(uiStatus,'Resposta recebida. Revise a estratégia e valide qualquer alegação sobre o produto. O desempenho só pode ser confirmado por métricas próprias.','success');status('v4AiStatus','Endpoint respondeu à tarefa generate-product-ideas.','success')}catch(e){status(uiStatus,'Falha na geração: '+(e.name==='AbortError'?'tempo limite de 120 s excedido':e.message)+'. O gerador local segue disponível.','error')}finally{clearTimeout(timer)}});
 $('v4CopyAiOutput')?.addEventListener('click',()=>copyText($('v4AiOutput')?.value||''));$('v4DownloadAiOutput')?.addEventListener('click',()=>download('radar_mafe_relatorio_ia.txt',$('v4AiOutput')?.value||'','text/plain;charset=utf-8'));
 
@@ -7535,7 +7535,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    restauração atômica com pré-visualização. Aditivo: não altera o formato das chaves existentes. */
 (function(){
 'use strict';
-const APP_VERSION='6.0';
+const APP_VERSION='6.1';
 const BACKUP_FORMAT=9;
 const STORAGE_FORMAT=2;
 const APP_NAME='Radar Criativo Mafê';
@@ -7727,7 +7727,10 @@ Storage.prototype.setItem=function(k,v){
  if(this!==LS||Versoes.suspenso||!transportavel(k))return _set.call(this,k,v);
  let antes=null;try{antes=_get.call(this,k)}catch(e){}
  const r=_set.call(this,k,v);
- try{if(antes!==null&&antes!==String(v))Versoes.registrar(k,antes,String(v))}catch(e){}
+ /* v6.1: regravar o mesmo conteúdo (ação interna de leitura) não é
+    edição: não gera versão nem sobe o contador de alterações. */
+ if(antes===String(v))return r;
+ try{if(antes!==null)Versoes.registrar(k,antes,String(v))}catch(e){}
  try{marcarAlteracao()}catch(e){}
  return r;
 };
@@ -7735,7 +7738,8 @@ Storage.prototype.removeItem=function(k){
  if(this!==LS||Versoes.suspenso||!transportavel(k))return _remove.call(this,k);
  let antes=null;try{antes=_get.call(this,k)}catch(e){}
  const r=_remove.call(this,k);
- try{if(antes!==null)Versoes.registrar(k,antes,null,'remoção')}catch(e){}
+ if(antes===null)return r; /* v6.1: remover o que não existe não é edição */
+ try{Versoes.registrar(k,antes,null,'remoção')}catch(e){}
  try{marcarAlteracao()}catch(e){}
  return r;
 };
@@ -8795,7 +8799,7 @@ const TEC=[
 R.TECNICAS=TEC;R.OBJECOES=OBJ;
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function confirmado(p,k){const a=p&&p.atributos&&p.atributos[k];return a&&a.status==='confirmado'&&String(a.valor||'').trim()?String(a.valor).trim():''}
-function atributosConfirmados(p){return ATR.map(([k,r])=>{const v=confirmado(p,k);return v?`${r}: ${v}`:''}).filter(Boolean).concat(p&&p.precoStatus==='confirmado'&&p.preco!==null&&p.preco!==''?[`Preço: R$ ${Number(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2})}`]:[])}
+function atributosConfirmados(p){return ATR.map(([k,r])=>{const v=confirmado(p,k);return v?`${r}: ${v}`:''}).filter(Boolean).concat(p&&p.precoStatus==='confirmado'&&p.preco!==null&&p.preco!==''?[`Preço: R$ ${Number(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`]:[])}
 function produtoPorNome(nome){const n=norm(nome).trim();if(!n)return null;const ps=lerP();return ps.find(p=>norm(p.nome)===n)||ps.find(p=>n.includes(norm(p.nome))||norm(p.nome).includes(n))||null}
 R.produtoPorNome=produtoPorNome;R.atributosConfirmados=atributosConfirmados;R.listarProdutos=lerP;
 R.beneficioConfirmado=nome=>{const p=produtoPorNome(nome);if(!p)return '';const c=confirmado(p,'capacidade');return c?'cabe '+c.replace(/^cabe\s+/i,''):''};
@@ -8839,15 +8843,15 @@ R.proximaGravacao=proximaGravacao;
 
 /* ---------- tela ---------- */
 let editando=null;
-function formHTML(p){p=p||{atributos:{},objecoes:{}};const sel=(id,ops,v)=>`<select id="${id}">${ops.map(([k,r])=>`<option value="${k}"${k===v?' selected':''}>${e5(r)}</option>`).join('')}</select>`;
+function formHTML(p){p=p||{atributos:{},objecoes:{}};const vc=v=>v===null||v===undefined||v===''?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); /* v6.1: campo de dinheiro mostra 149,90; o parser aceita de volta */const sel=(id,ops,v)=>`<select id="${id}">${ops.map(([k,r])=>`<option value="${k}"${k===v?' selected':''}>${e5(r)}</option>`).join('')}</select>`;
  return `<fieldset class="v5-bloco"><legend>${p.id?'Editar produto':'Novo produto'}</legend><div class="v5-grade">
  <div class="field"><label for="v5pNome">Nome do produto *</label><input id="v5pNome" value="${e5(p.nome)}" placeholder="Ex.: Bolsa tote caramelo"></div>
  <div class="field"><label for="v5pSku">SKU</label><input id="v5pSku" value="${e5(p.sku)}"></div>
  <div class="field"><label for="v5pModelo">Modelo</label><input id="v5pModelo" list="v5pModelos" value="${e5(p.modelo)}"><datalist id="v5pModelos">${['Tote','Hobo','Shoulder','Baguete','Mochila','Baú'].map(m=>`<option value="${m}">`).join('')}</datalist></div>
  <div class="field"><label for="v5pCategoria">Categoria</label><input id="v5pCategoria" value="${e5(p.categoria)}" placeholder="Ex.: bolsa feminina de ombro"></div>
- <div class="field"><label for="v5pPreco">Preço (R$)</label><input id="v5pPreco" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 119,90" value="${e5(p.preco??'')}"></div>
+ <div class="field"><label for="v5pPreco">Preço (R$)</label><input id="v5pPreco" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 119,90" value="${e5(vc(p.preco))}"></div>
  <div class="field"><label for="v5pPrecoSt">Preço é</label>${sel('v5pPrecoSt',[['pendente','pendente de confirmação'],['confirmado','confirmado']],p.precoStatus||'pendente')}</div>
- <div class="field"><label for="v5pCusto">Custo (R$)</label><input id="v5pCusto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,00" value="${e5(p.custo??'')}"></div>
+ <div class="field"><label for="v5pCusto">Custo (R$)</label><input id="v5pCusto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,00" value="${e5(vc(p.custo))}"></div>
  <div class="field"><label for="v5pCustoSt">Custo é</label>${sel('v5pCustoSt',[['pendente','pendente de confirmação'],['confirmado','confirmado']],p.custoStatus||'pendente')}</div>
  <div class="field"><label for="v5pPublico">Público</label><input id="v5pPublico" value="${e5(p.publico)}"></div>
  <div class="field"><label for="v5pContextos">Contextos de uso</label><input id="v5pContextos" value="${e5(p.contextos)}" placeholder="Ex.: trabalho, faculdade"></div>
@@ -8877,7 +8881,7 @@ function render(){
  const host=$('v5pLista');if(!host)return;const ps=lerP();
  host.innerHTML=ps.length?ps.map(p=>{const ab=objecoesAbertas(p),conf=atributosConfirmados(p),fs=fichasDoProduto(p);const pend=ATR.filter(([k])=>(p.atributos||{})[k]&&p.atributos[k].valor&&p.atributos[k].status!=='confirmado').map(([,r])=>r);
   return `<article class="card v5-card"><h3>${e5(p.nome)} ${p.sku?`<small>SKU ${e5(p.sku)}</small>`:''}</h3>
-  <p class="context">${e5([p.modelo,p.categoria].filter(Boolean).join(' · '))}${p.preco!==null&&p.preco!==undefined?` · R$ ${Number(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2})} (${p.precoStatus==='confirmado'?'confirmado':'pendente'})`:''} · ${fs.length} ficha(s) de vídeo · versão ${p.versao}</p>
+  <p class="context">${e5([p.modelo,p.categoria].filter(Boolean).join(' · '))}${p.preco!==null&&p.preco!==undefined?` · R$ ${Number(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} (${p.precoStatus==='confirmado'?'confirmado':'pendente'})`:''} · ${fs.length} ficha(s) de vídeo · versão ${p.versao}</p>
   <p><b>Confirmado:</b> ${conf.length?conf.map(e5).join(' · '):'<i>nada confirmado ainda; os roteiros vão deixar marcadores [ ] para você completar</i>'}${pend.length?`<br><b>Pendente de confirmação:</b> ${pend.map(e5).join(', ')}`:''}</p>
   ${ab.length?`<details><summary>🎯 Objeções em aberto (${ab.length}) e o que gravar</summary><ul class="v5-lista">${ab.map(o=>`<li><b>${e5(o.r)}</b> — ${e5(ST.find(s=>s[0]===o.status)[1])}${o.comentarios?` · <b>${o.comentarios} comentário(s)</b> pedindo isso`:''}<br>🎬 ${e5(sugestao(p,o.k))}</li>`).join('')}</ul></details>`:'<p class="context">Todas as objeções estão respondidas visualmente ou não se aplicam.</p>'}
   <div class="analysis-actions"><button class="btn" type="button" data-v5p-editar="${e5(p.id)}">Editar</button><button class="btn" type="button" data-v5p-hist="${e5(p.id)}">Histórico de alterações</button><button class="btn v60-excluir" type="button" data-v60-excluir-produto="${e5(p.id)}">🗑️ Excluir produto</button></div></article>`}).join(''):'<p class="context">Nenhum produto cadastrado. Toque em “➕ Novo produto” ou traga as fichas do estrategista.</p>';
@@ -9268,14 +9272,13 @@ if(window.__RADAR_V5_PRONTO)iniciar();else{const t=setInterval(()=>{if(window.__
   .ui-zoom-controls button{height:34px;min-width:30px;padding:0 6px;font-size:13px}
   #theme{min-width:0;padding:0 9px}
 
-  /* Áreas e ações em uma linha rolável, em vez de quebrar em várias linhas. */
-  .area-tabs{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none}
-  .area-tabs::-webkit-scrollbar{display:none}
-  .area-tab{flex:0 0 auto;padding:8px 10px;min-height:38px}
-  .actions{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;padding-bottom:2px;scrollbar-width:none}
-  .actions::-webkit-scrollbar{display:none}
-  .actions .btn{flex:0 0 auto;white-space:nowrap;min-height:42px}
-  .content-toolbar>.actions{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important}
+  /* v6.1: áreas e ações quebram de linha no celular — nenhum item
+     fica cortado numa faixa rolável sem barra visível. */
+  .area-tabs{flex-wrap:wrap!important;overflow-x:visible;overflow-y:visible;max-width:100%}
+  .area-tab{flex:0 1 auto;padding:8px 10px;min-height:38px}
+  .actions{flex-wrap:wrap;overflow-x:visible;overflow-y:visible;max-width:100%;padding-bottom:2px}
+  .actions .btn{flex:0 1 auto;white-space:normal;min-height:42px}
+  .content-toolbar>.actions{flex-wrap:wrap!important;overflow-x:visible!important;overflow-y:visible!important}
   .content-toolbar .menu{width:auto;flex:0 0 auto}
   /* Menu Dados como folha inferior no celular: fácil de tocar e não fica
      preso dentro da barra rolável. */
@@ -9523,6 +9526,13 @@ var SINONIMOS={
 };
 function semAcento(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 
+/* v6.1: modo, favoritos, recentes e última tela são navegação deste
+   aparelho, não edição de dados — preferência do backup 9 (viajam no
+   arquivo, na mesclagem vale a daqui) e fora do contador de alterações:
+   navegar, recarregar ou copiar o endereço não sobe o contador. */
+if(window.RadarV5&&window.RadarV5.PREFERENCIAS)
+  ['mafe_v52_modo','mafe_v52_favoritos','mafe_v52_recentes','mafe_v52_ultimo']
+    .forEach(function(k){window.RadarV5.PREFERENCIAS.add(k)});
 var modoAtual=ler('mafe_v52_modo','simples')==='avancado'?'avancado':'simples';
 var vistaAtual='inicio';
 
@@ -9698,7 +9708,7 @@ function renderInicio(){
 
   var html='<div class="v52-hero"><h2 id="v52TituloInicio">'+saudacao()+'! O que fazer agora</h2>'+
     '<p>Um passo de cada vez: criar o vídeo, postar, registrar os números e aprender com o resultado.</p>'+
-    '<div class="v52-busca"><input id="v52Busca" type="search" placeholder="Buscar: roteiro, backup, lucro, gancho…" aria-label="Buscar uma ferramenta do Radar">'+
+    '<div class="v52-busca"><input id="v52Busca" type="search" placeholder="Buscar ferramenta…" aria-label="Buscar uma ferramenta do Radar">'+
     '<button class="v52-btn v52-btn-principal" type="button" data-v52-vista-ir="criar">🎬 Criar vídeo</button></div>'+
     '<ul class="v52-resultados" id="v52Resultados" aria-live="polite"></ul></div>';
   html+='<div id="v55Decisao"></div>';
@@ -9772,7 +9782,18 @@ function renderInicio(){
   });
 }
 
-/* ---------- busca global ---------- */
+/* ---------- busca global ----------
+   v6.1 relevância: palavra inteira no título e sinônimo forte vêm
+   primeiro; havendo resultado forte, os fracos (só um pedaço de
+   palavra ou um sinônimo solto) saem da lista. Palavras de ligação
+   (do, da, de…) não pontuam — era o "do" que trazia meia dúzia de
+   seções atrás da trilha ao buscar "amostra"/"fornecedor". */
+var PALAVRAS_LIGACAO={do:1,da:1,de:1,dos:1,das:1,e:1,a:1,o:1,as:1,os:1,
+  para:1,com:1,em:1,no:1,na:1,nos:1,nas:1,um:1,uma:1,ao:1,por:1,se:1,que:1};
+function palavrasBusca(texto){
+  return semAcento(texto).split(/[^a-z0-9]+/).filter(function(p){
+    return p.length>1&&!PALAVRAS_LIGACAO[p]});
+}
 function indiceBusca(){
   var itens=[];
   document.querySelectorAll('main section[id]').forEach(function(s){
@@ -9782,23 +9803,56 @@ function indiceBusca(){
     var titulo=TITULOS_SIMPLES[s.id]||h.textContent.replace(/\s+/g,' ').trim();
     var vista=vistaDaSecao(s.id);
     itens.push({id:s.id,titulo:titulo,grupo:vista?VISTAS[vista].rotulo:'Ferramentas avançadas',
+      simples:!!vista,
+      tituloPalavras:palavrasBusca(titulo),
+      idPalavras:palavrasBusca(s.id.replace(/-/g,' ')),
       texto:semAcento(titulo+' '+s.id.replace(/-/g,' '))});
   });
   return itens;
+}
+function pontosPalavra(item,palavra,direta){
+  var exataTitulo=item.tituloPalavras.indexOf(palavra)>=0;
+  var exataId=item.idPalavras.indexOf(palavra)>=0;
+  if(direta){
+    if(exataTitulo)return 12;
+    if(exataId)return 10;
+    if(palavra.length>=3&&item.tituloPalavras.some(function(p){return p.indexOf(palavra)===0}))return 7;
+    return item.texto.indexOf(palavra)>=0?3:0;
+  }
+  if(exataTitulo)return 9;
+  if(exataId)return 8;
+  if(palavra.length>=3&&item.tituloPalavras.some(function(p){return p.indexOf(palavra)===0}))return 5;
+  return 0;
 }
 function buscar(termo){
   var caixa=document.getElementById('v52Resultados');if(!caixa)return;
   var q=semAcento(termo).trim();
   if(q.length<2){caixa.innerHTML='';return}
-  var palavras=q.split(/\s+/).filter(Boolean);
-  var sinonimos=Object.keys(SINONIMOS).filter(function(k){return q.indexOf(k)>=0})
-    .map(function(k){return SINONIMOS[k]}).join(' ').split(/\s+/).filter(Boolean);
+  var palavras=palavrasBusca(q);
+  if(!palavras.length){caixa.innerHTML='';return}
+  var sinonimos=[];
+  Object.keys(SINONIMOS).forEach(function(k){
+    if(palavras.indexOf(k)<0)return; /* sinônimo só com a palavra inteira */
+    palavrasBusca(SINONIMOS[k]).forEach(function(p){
+      if(palavras.indexOf(p)<0&&sinonimos.indexOf(p)<0)sinonimos.push(p)});
+  });
   var achados=indiceBusca().map(function(item){
-    var pontos=palavras.reduce(function(n,p){return n+(item.texto.indexOf(p)>=0?3:0)},0)+
-      sinonimos.reduce(function(n,p){return n+(item.texto.indexOf(p)>=0?1:0)},0);
+    var pontos=palavras.reduce(function(n,p){return n+pontosPalavra(item,p,true)},0)+
+      sinonimos.reduce(function(n,p){return n+pontosPalavra(item,p,false)},0);
+    if(palavras.length>1&&semAcento(item.titulo).indexOf(q)>=0)pontos+=20;
     return{item:item,pontos:pontos};
-  }).filter(function(x){return x.pontos>0})
-    .sort(function(a,b){return b.pontos-a.pontos}).slice(0,8);
+  }).filter(function(x){return x.pontos>0});
+  achados.sort(function(a,b){
+    return b.pontos-a.pontos||
+      (b.item.simples-a.item.simples)||
+      a.item.titulo.length-b.item.titulo.length});
+  /* Com resultado forte (palavra inteira no título ou sinônimo forte),
+     corta os fracos: fica só quem está perto do topo. */
+  if(achados.length&&achados[0].pontos>=12){
+    var corte=Math.max(12,achados[0].pontos*0.5);
+    achados=achados.filter(function(x){return x.pontos>=corte});
+  }
+  achados=achados.slice(0,8);
   var favs=favoritos();
   caixa.innerHTML=achados.length?achados.map(function(x){
     var fav=favs.indexOf(x.item.id)>=0;
@@ -9932,7 +9986,7 @@ var PASSOS=['Produto','Objetivo','Abertura','Roteiro','Produzir','Conferir','Pub
 /* v6.0 (ajuste avatar): objetivos em linguagem simples, gravados nos
    valores que a ficha já conhecia — Apresentar a bolsa =
    'Visualizações / alcance', Prender atenção e responder dúvida =
-   'Comentários / conversa', Curtida e compartilhamento =
+   'Comentários / conversa', Curtida, salvamento e compartilhamento =
    'Curtidas / identificação', Vender = 'Vendas'. Vídeos antigos com
    'Cliques' ou 'Salvamentos / utilidade' continuam válidos e aparecem
    no ranking com o rótulo deles; veredito não depende de objetivo. */
@@ -9941,8 +9995,11 @@ var OBJETIVOS=[
    texto:'Mostrar a bolsa para mais gente conhecer a Mafê.'},
   {id:'Comentários / conversa',titulo:'👀 Prender atenção e responder dúvida',
    texto:'Segurar quem assiste até o fim e responder uma dúvida real.'},
-  {id:'Curtidas / identificação',titulo:'❤️ Curtida e compartilhamento',
-   texto:'Vídeo que a pessoa curte e manda para uma amiga.'},
+  /* v6.1: salvamentos entraram neste objetivo (rótulo novo); o valor
+     interno continua 'Curtidas / identificação' para não quebrar
+     fichas existentes nem rankings. Não é um objetivo novo separado. */
+  {id:'Curtidas / identificação',titulo:'❤️ Curtida, salvamento e compartilhamento',
+   texto:'Vídeo para a pessoa curtir, salvar para não perder, mandar para uma amiga e comentar o que achou.'},
   {id:'Vendas',titulo:'🛍️ Vender',
    texto:'Mostrar a bolsa e mandar para o carrinho, em até 10 segundos.'}
 ];
@@ -10008,6 +10065,11 @@ function checkConferir(){
     lista.push(['chamadaCompleta','A chamada para o carrinho foi falada por completo, sem cortar, dentro de 10 segundos?']);
   return lista;
 }
+/* v6.1: o rascunho do assistente é trabalho em andamento deste
+   aparelho (preferência do backup 9, fora do contador de alterações);
+   edição de verdade é a ficha salva a partir dele. */
+if(window.RadarV5&&window.RadarV5.PREFERENCIAS)
+  window.RadarV5.PREFERENCIAS.add('mafe_v53_rascunho');
 var rascunho=ler('mafe_v53_rascunho',null)||{passo:0,checklist:{},conferir:{}};
 function salvarRascunho(){gravar('mafe_v53_rascunho',rascunho)}
 function produtoAtual(){
@@ -10028,7 +10090,18 @@ function sugestoesGancho(){
     'Se você procura uma bolsa prática para o dia a dia, olha essa.',
     'Vem ver essa '+nome+' por dentro comigo.'
   ];
-  if(fatos.length)lista.unshift('Essa '+nome+' tem '+fatos[0].split(':').slice(1).join(':').trim()+'. Vem ver.');
+  /* v6.1: preço confirmado vira "custa R$ …", nunca "tem R$ …";
+     sem preço confirmado, nenhuma abertura afirma preço. */
+  var fatoPreco=fatos.find(function(f){return /^Preço:/.test(f)});
+  var outrosFatos=fatos.filter(function(f){return !/^Preço:/.test(f)});
+  if(outrosFatos.length)
+    lista.unshift('Essa '+nome+' tem '+outrosFatos[0].split(':').slice(1).join(':').trim()+'. Vem ver.');
+  if(fatoPreco){
+    var aberturaPreco='Essa '+nome+' custa '+
+      fatoPreco.split(':').slice(1).join(':').trim()+'. Vem ver.';
+    if(outrosFatos.length)lista.splice(1,0,aberturaPreco);
+    else lista.unshift(aberturaPreco);
+  }
   return lista;
 }
 function tagLimpa(s){
@@ -10058,9 +10131,9 @@ function legendaSugerida(){
   var fecho=rascunho.objetivo==='Vendas'
     ?'Gostou? Então clica aqui no carrinho e garante já a sua.'
     :rascunho.objetivo==='Comentários / conversa'
-      ?'Ficou alguma dúvida? Pergunta aqui nos comentários que a gente responde.'
+      ?'Ficou alguma dúvida? Comenta aqui a sua próxima dúvida que a gente responde no próximo vídeo.'
       :rascunho.objetivo==='Curtidas / identificação'
-        ?'Curtiu? Manda para aquela amiga que ama uma bolsa prática.'
+        ?'Curtiu? Salva para não perder, manda para aquela amiga que ama uma bolsa prática e comenta aqui o que você achou.'
         :'Segue a Mafê Bolsas para ver as próximas bolsas de perto.';
   return linha1+'\n'+linha2+'\n'+fecho+'\n'+hashtagsSugeridas();
 }
@@ -10083,9 +10156,9 @@ function roteiroSugerido(){
     ?'FINAL (vídeo de venda com até 10 segundos, chamada falada por completo): '+
      'Gostou? Então clica aqui no carrinho e garante já a sua.'
     :rascunho.objetivo==='Comentários / conversa'
-      ?'FINAL: responder a dúvida e pedir a próxima pergunta nos comentários.'
+      ?'FINAL: responder a dúvida e convidar a comentar a próxima dúvida (“comenta aqui a sua próxima dúvida”).'
       :rascunho.objetivo==='Curtidas / identificação'
-        ?'FINAL: pedir a curtida e convidar a mandar para uma amiga.'
+        ?'FINAL: pedir a curtida, pedir para salvar para não perder, convidar a mandar para uma amiga e pedir comentário (“comenta aqui o que você achou”).'
         :'FINAL: convidar a seguir a Mafê Bolsas e ver a bolsa de perto.';
   return 'ABERTURA (primeiros segundos): '+(rascunho.gancho||sugestoesGancho()[0])+'\n'+
     'MEIO: '+meio+'\n'+producao+'\n'+final;
@@ -10167,6 +10240,18 @@ function renderAssistente(){
         :rascunho.formato==='sem-aparecer'
           ?'Tripé montado e bolsa separada: confira cada item antes de gravar as mãos e os detalhes.'
           :'Confira cada item antes de apertar o botão de gravar.')+'</p>'+
+      (rascunho.formato==='avatar-ia'
+        ?'<div class="v53-aviso" data-v61-avatar-explicacao><b>🤖 Como o vídeo com avatar é feito, sem mistério:</b>'+
+          '<ol style="margin:8px 0;padding-left:22px;line-height:1.6">'+
+          '<li><b>Aqui no Radar</b> você escolhe a bolsa, a finalidade (objetivo: apresentar a bolsa, '+
+          'prender atenção e responder dúvida, curtida, salvamento e compartilhamento, ou vender) '+
+          'e o formato. O Radar monta a abertura, o roteiro, a legenda e as hashtags e guarda o '+
+          'registro do vídeo.</li>'+
+          '<li><b>O vídeo em si é gerado fora do Radar</b>, com a IA (aqui, com o Muse), a partir das '+
+          'fotos reais dela e da <b>foto real da bolsa</b>. O Radar <b>não gera o vídeo aqui dentro</b>.</li>'+
+          '<li>Ela aprova o avatar e o vídeo, vocês publicam no TikTok e voltam ao Radar para '+
+          'registrar os números. O Radar cuida do <b>roteiro, do registro e dos números</b>.</li></ol></div>'
+        :'')+
       checkProduzir().map(function(c){
         return '<label class="v53-check"><input type="checkbox" data-v53-check="'+c[0]+'"'+
           (rascunho.checklist[c[0]]?' checked':'')+'><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span></label>';
@@ -10306,7 +10391,7 @@ function textoRelatorio(){
   /* Coletas de 24h/48h/7 dias são fotos do acumulado do mesmo vídeo:
      somar as coletas contaria o mesmo número duas vezes. Por vídeo e por
      campo vale só o registro mais recente dentro do período. */
-  function soma(campo){
+  function soma(campo,moeda){
     var porVideo={};
     obs.forEach(function(o){
       var v=o.metricas&&o.metricas[campo];
@@ -10321,7 +10406,12 @@ function textoRelatorio(){
     if(!ids.length)return'não registrado';
     var total=0;
     ids.forEach(function(id){total+=porVideo[id].valor});
-    return total.toLocaleString('pt-BR');
+    /* v6.1: dinheiro sempre com 2 casas (R$ 949,40, nunca 949,4);
+       contagens seguem inteiras. Vale para relatório e WhatsApp,
+       que parte deste texto. */
+    return moeda
+      ?total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})
+      :total.toLocaleString('pt-BR');
   }
   var lemb=lembretes();
   var linhas=[
@@ -10333,7 +10423,7 @@ function textoRelatorio(){
     'Visualizações registradas: '+soma('Views'),
     'Cliques no produto registrados: '+soma('Clicks'),
     'Pedidos registrados: '+soma('Orders'),
-    'Receita registrada: '+(soma('Receita')==='não registrado'?'não registrado':'R$ '+soma('Receita')),
+    'Receita registrada: '+(soma('Receita',true)==='não registrado'?'não registrado':'R$ '+soma('Receita',true)),
     '',
     'Pendências de métricas: '+(lemb.length?lemb.map(function(l){
       return l.produto+' ('+l.janela+(l.vencido?', vencido':'')+')'}).join('; '):'nenhuma'),
@@ -10599,7 +10689,7 @@ fundo.innerHTML='<div class="v54-metricas" role="dialog" aria-modal="true" aria-
   '<div class="v53-campo"><label for="v54mOrders">Pedidos</label>'+
   '<input id="v54mOrders" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 3"></div>'+
   '<div class="v53-campo"><label for="v54mReceita">Receita (R$, se souber)</label>'+
-  '<input id="v54mReceita" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 149,90"></div>'+
+  '<input id="v54mReceita" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 149,90"></div>'+
   '</div>'+
   '<p class="v54-sub">Preencha só o que você conferiu no TikTok. <b>Campo vazio fica vazio</b> — nunca vira zero.</p>'+
   '<p class="context" id="v54MetricasAviso" aria-live="polite"></p>'+
@@ -10630,7 +10720,11 @@ function salvarMetricas(){
               ['Orders','v54mOrders','pedidos'],['Receita','v54mReceita','receita']];
   var metricas={};
   for(var i=0;i<campos.length;i++){
-    var bruto=document.getElementById(campos[i][1]).value.trim().replace(',','.');
+    /* v6.1: aceita 149,90 e 1.234,56 digitados (teclado numérico). */
+    var bruto=document.getElementById(campos[i][1]).value.trim().replace(/\s/g,'');
+    if(bruto.indexOf(',')>=0&&bruto.indexOf('.')>=0)bruto=bruto.replace(/\./g,'').replace(',','.');
+    else if(bruto.indexOf(',')>=0)bruto=bruto.replace(',','.');
+    else if(/^\d{1,3}(\.\d{3})+$/.test(bruto))bruto=bruto.replace(/\./g,'');
     if(bruto==='')continue;
     var n=Number(bruto);
     if(!isFinite(n)||n<0){
@@ -11775,14 +11869,25 @@ var AJUDA={
   criar:{titulo:'Ajuda — Criar vídeo',html:
     '<p>O assistente monta o vídeo em <b>7 passos</b>: bolsa, objetivo, abertura, roteiro, produzir, '+
     'conferir e publicar. Uma decisão de cada vez, e tudo fica salvo se você sair no meio.</p>'+
-    '<p>Os objetivos são <b>Apresentar a bolsa</b>, <b>Prender atenção e responder dúvida</b>, '+
-    '<b>Curtida e compartilhamento</b> e <b>Vender</b> (até 10 segundos, com a chamada para o carrinho). '+
+    '<p><b>As opções de objetivo do vídeo:</b></p><ul>'+
+    '<li>👜 <b>Apresentar a bolsa</b> — mostrar a bolsa para mais gente conhecer a Mafê.</li>'+
+    '<li>👀 <b>Prender atenção e responder dúvida</b> — segurar quem assiste até o fim e responder uma dúvida real.</li>'+
+    '<li>❤️ <b>Curtida, salvamento e compartilhamento</b> — vídeo para a pessoa curtir, salvar para não perder, mandar para uma amiga e comentar o que achou.</li>'+
+    '<li>🛍️ <b>Vender</b> — até 10 segundos, terminando com “Gostou? Então clica aqui no carrinho e garante já a sua.”</li></ul>'+
+    '<p>'+
     'O formato pode ser <b>avatar com IA</b> (das fotos reais dela, com as fotos reais da bolsa e '+
     'aprovação dela antes de publicar), <b>sem aparecer</b> (mãos e detalhes com tripé) ou '+
     '<b>ela aparecendo</b>, quando ela quiser.</p>'+
     '<p><b>Exemplo:</b> escolha a bolsa, objetivo “Vender”, formato “Avatar com IA”, a abertura '+
     '“Olha o que cabe nessa bolsa”, e o roteiro já vem montado só com fatos conferidos, '+
     'terminando com a chamada para o carrinho.</p>'+
+    '<p data-v61-avatar-explicacao><b>🤖 Como o vídeo com avatar é feito, sem mistério:</b> '+
+    'aqui no Radar você escolhe a bolsa, a finalidade (objetivo) e o formato, e o Radar monta '+
+    'a abertura, o roteiro, a legenda e as hashtags e guarda o registro. <b>O vídeo em si é '+
+    'gerado fora do Radar</b>, com a IA (aqui, com o Muse), a partir das fotos reais dela e da '+
+    'foto real da bolsa — o Radar <b>não gera o vídeo aqui dentro</b>. Depois ela aprova o avatar '+
+    'e o vídeo, vocês publicam no TikTok e voltam ao Radar para registrar os números: o Radar '+
+    'cuida do <b>roteiro, do registro e dos números</b>.</p>'+
     '<p>No passo de publicar, a <b>legenda com 3 hashtags</b> já vem pronta para copiar. '+
     'Ao salvar como publicado, os lembretes de métricas de 24h, 48h e 7 dias são criados sozinhos.</p>'},
   videos:{titulo:'Ajuda — Meus vídeos',html:
@@ -11803,7 +11908,13 @@ var AJUDA={
     'é o Radar dizendo que é cedo, não que deu errado.</p>'+
     '<p>Em <b>Quanto posso investir em anúncio</b>, o teto por pedido vem do lucro do simulador '+
     'e o teto por clique só aparece com pelo menos <b>30 cliques com pedidos registrados</b> — '+
-    'é teto de conta para não perder, nunca promessa de venda.</p>'},
+    'é teto de conta para não perder, nunca promessa de venda.</p>'+
+    '<p>⭐ <b>Pedir avaliação da compra:</b> no relatório da semana, logo abaixo, há '+
+    '<b>duas opções de texto pronto e copiável</b> para enviar à cliente depois que a bolsa '+
+    'chegar, pedindo a <b>avaliação honesta</b> do produto na plataforma: <b>sem promessa</b>, ou '+
+    '<b>com benefício em troca</b> (campo editável que começa vazio). Antes de oferecer '+
+    'benefício, confira as regras da plataforma no dia — pode ser proibido e prejudicar a loja; '+
+    'se proibir, use a opção sem promessa.</p>'},
   produtos:{titulo:'Ajuda — Produtos',html:
     '<p>Cadastre cada bolsa com o que você <b>já conferiu</b> (medidas, o que cabe, preço e custo). '+
     'Só fato confirmado entra nos roteiros e nas sugestões.</p>'+
@@ -12275,7 +12386,14 @@ secaoSim.innerHTML=
 
 var CAMPOS={v57Custo:'custo',v57Preco:'preco',v57Taxa:'taxaPct',
             v57Frete:'frete',v57Desconto:'descontoPct'};
-function valorCampo(n){return n===null||n===undefined?'':String(n)}
+/* v6.1: campo de edição mostra vírgula brasileira — dinheiro com
+   2 casas (149,90), percentual como foi digitado (12,5). O parser
+   numeroOuNull aceita os dois de volta, inclusive 1.234,56. */
+function valorCampo(n){return n===null||n===undefined?'':String(n).replace('.',',')}
+function valorCampoMoeda(n){
+  return n===null||n===undefined?''
+    :Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
 function renderSimulador(){
   var ps=produtos();
   var sel=document.getElementById('v57Produto');
@@ -12288,7 +12406,9 @@ function renderSimulador(){
   }
   Object.keys(CAMPOS).forEach(function(id){
     var el=document.getElementById(id);
-    if(el&&document.activeElement!==el)el.value=valorCampo(sim[CAMPOS[id]]);
+    if(el&&document.activeElement!==el)
+      el.value=(id==='v57Taxa'||id==='v57Desconto')
+        ?valorCampo(sim[CAMPOS[id]]):valorCampoMoeda(sim[CAMPOS[id]]);
   });
   var alvo=document.getElementById('v57Alvo');
   if(alvo)alvo.value=String(sim.margemAlvoPct);
@@ -12855,6 +12975,109 @@ function textoWhatsApp(){
   });
   return saida.join('\n');
 }
+/* v6.1: pedido de avaliação da compra/produto — DUAS opções de texto
+   pronto e copiável para enviar à cliente depois da compra:
+   1) sem promessa: só o pedido educado de avaliação honesta;
+   2) com benefício em troca: o benefício é um campo editável que
+      começa VAZIO (nada prometido por padrão; vazio nunca vira
+      promessa — sem preencher, a opção 2 não copia). Sempre avaliação
+      HONESTA, nunca nota positiva em troca. Nenhuma regra de
+      plataforma é afirmada: o aviso manda conferir as regras no dia,
+      porque benefício por avaliação pode ser proibido. */
+function textoAvaliacao(){
+  return 'Oi! Obrigado pela sua compra na Mafê Bolsas 💛\n'+
+    'Quando a bolsa chegar e você usar, conta pra gente o que achou? '+
+    'Se puder, deixa sua avaliação honesta do produto lá na plataforma — '+
+    'sua opinião sincera ajuda outras clientes e ajuda a gente a melhorar.\n'+
+    'Qualquer problema com o pedido, chama a gente por aqui que resolvemos. '+
+    'Obrigado!';
+}
+var beneficioAvaliacao='';
+function textoAvaliacaoBeneficio(beneficio){
+  var b=String(beneficio==null?'':beneficio).trim();
+  if(!b)return ''; /* vazio = nenhuma promessa concreta */
+  return 'Oi! Obrigado pela sua compra na Mafê Bolsas 💛\n'+
+    'Quando a bolsa chegar e você usar, conta pra gente o que achou? '+
+    'Se puder, deixa sua avaliação honesta do produto lá na plataforma, '+
+    'contando o que você achou de verdade — sua opinião sincera, seja ela '+
+    'qual for, ajuda outras clientes e ajuda a gente a melhorar.\n'+
+    'Como agradecimento pelo seu tempo, a gente te oferece: '+b+'.\n'+
+    'Qualquer problema com o pedido, chama a gente por aqui que resolvemos. '+
+    'Obrigado!';
+}
+function atualizarPreviaBeneficio(){
+  var previa=document.querySelector('[data-v61-avaliacao2-texto]');
+  if(!previa)return;
+  var texto=textoAvaliacaoBeneficio(beneficioAvaliacao);
+  previa.textContent=texto||
+    '(Preencha acima o que você quer oferecer — enquanto estiver vazio, '+
+    'nenhuma promessa é feita e esta opção não copia.)';
+}
+function cartaoAvaliacao(){
+  var secao=document.getElementById('relatorio-semanal');
+  if(!secao||document.getElementById('v61Avaliacao'))return;
+  var caixa=document.createElement('div');
+  caixa.id='v61Avaliacao';caixa.className='v53-aviso';caixa.style.marginTop='12px';
+  caixa.innerHTML='<b>⭐ Pedir avaliação da compra</b>'+
+    '<p style="margin:6px 0">Depois que a cliente receber a bolsa, envie um destes '+
+    'textos prontos pedindo a <b>avaliação honesta</b> do produto na plataforma:</p>'+
+    '<p style="margin:10px 0 4px"><b>Opção 1 — sem promessa</b> (só o pedido educado):</p>'+
+    '<div class="v53-relatorio" data-v61-avaliacao-texto></div>'+
+    '<div class="v53-nav"><button class="v52-btn v52-btn-principal" type="button" '+
+    'data-v58-acao="avaliacao">📋 Copiar opção 1 (sem promessa)</button></div>'+
+    '<p style="margin:14px 0 4px"><b>Opção 2 — com benefício em troca</b> '+
+    '(você escreve o que oferece; começa vazio, nada prometido por padrão):</p>'+
+    '<div class="v53-campo"><label for="v61Beneficio">O que você quer oferecer (opcional)</label>'+
+    '<input id="v61Beneficio" type="text" autocomplete="off" '+
+    'placeholder="Ex.: cupom de 10% na próxima compra"></div>'+
+    '<div class="v53-relatorio" data-v61-avaliacao2-texto></div>'+
+    '<div class="v53-nav"><button class="v52-btn" type="button" '+
+    'data-v58-acao="avaliacao-beneficio">📋 Copiar opção 2 (com benefício)</button></div>'+
+    '<p class="context" id="v61AvaliacaoAviso" aria-live="polite"></p>'+
+    '<p style="margin:6px 0">⚠️ <b>Antes de usar a opção 2, confira as regras da '+
+    'plataforma no dia:</b> benefício por avaliação pode ser proibido e prejudicar a loja. '+
+    'Se a plataforma proibir, use a opção 1. Peça sempre <b>avaliação honesta</b>, '+
+    'nunca nota positiva em troca. O mesmo cuidado vale para qualquer pedido de '+
+    'comentário com benefício.</p>';
+  caixa.querySelector('[data-v61-avaliacao-texto]').textContent=textoAvaliacao();
+  var campo=caixa.querySelector('#v61Beneficio');
+  campo.value=beneficioAvaliacao;
+  secao.appendChild(caixa);
+  atualizarPreviaBeneficio();
+}
+function copiarTextoAvaliacao(texto,titulo){
+  var aviso=document.getElementById('v61AvaliacaoAviso');
+  function ok(){if(aviso)aviso.textContent='✅ Texto copiado. É só colar na conversa com a cliente.'}
+  function selecionar(){
+    if(typeof uiShowText==='function')
+      uiShowText(titulo,texto,
+        'Não consegui copiar automaticamente. Selecione o texto abaixo, copie e cole na conversa com a cliente.');
+    else if(aviso)aviso.textContent='Selecione o texto acima e copie manualmente.';
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(texto).then(ok,selecionar);
+  else selecionar();
+}
+function copiarAvaliacao(){
+  copiarTextoAvaliacao(textoAvaliacao(),'Texto para pedir avaliação (sem promessa)');
+}
+function copiarAvaliacaoBeneficio(){
+  var texto=textoAvaliacaoBeneficio(beneficioAvaliacao);
+  var aviso=document.getElementById('v61AvaliacaoAviso');
+  if(!texto){
+    if(aviso)aviso.textContent='Preencha o que você quer oferecer para copiar a opção 2 — '+
+      'ou copie a opção 1, que não promete nada.';
+    var campo=document.getElementById('v61Beneficio');
+    if(campo)campo.focus();
+    return;
+  }
+  copiarTextoAvaliacao(texto,'Texto para pedir avaliação (com benefício)');
+}
+document.addEventListener('input',function(e){
+  if(!e.target||e.target.id!=='v61Beneficio')return;
+  beneficioAvaliacao=e.target.value;
+  atualizarPreviaBeneficio();
+});
 function botaoWhatsApp(){
   var secao=document.getElementById('relatorio-semanal');
   if(!secao||secao.querySelector('[data-v58-acao="whatsapp"]'))return;
@@ -12948,7 +13171,7 @@ var preenchendo=false;
 function preencherTudo(){
   if(preenchendo)return;preenchendo=true;
   try{
-    prepararFormEstoque();decorarEstoque();botaoWhatsApp();
+    prepararFormEstoque();decorarEstoque();botaoWhatsApp();cartaoAvaliacao();
     botaoCopiarEndereco();botoesFonte();botaoReverTour();talvezAbrirTour();
   }finally{preenchendo=false}
 }
@@ -12973,6 +13196,8 @@ document.addEventListener('click',function(e){
     return;
   }
   if(alvo.dataset.v58Acao==='whatsapp')copiarWhatsApp();
+  else if(alvo.dataset.v58Acao==='avaliacao')copiarAvaliacao();
+  else if(alvo.dataset.v58Acao==='avaliacao-beneficio')copiarAvaliacaoBeneficio();
   else if(alvo.dataset.v58Acao==='copiar-endereco')copiarEndereco();
   else if(alvo.dataset.v58Acao==='fonte'){
     gravar('mafe_v58_fonte',{tamanho:fonteGrandeAtiva()?'normal':'grande'});
@@ -12996,6 +13221,7 @@ document.addEventListener('keydown',function(e){
 window.RadarV58={estoqueDe:estoqueDe,seloEstoque:seloEstoque,avisoEstoque:avisoEstoque,
   estoqueAcabando:ESTOQUE_ACABANDO,abrirTour:abrirTour,fecharTour:fecharTour,
   tourJaVisto:tourJaVisto,textoWhatsApp:textoWhatsApp,fonteGrandeAtiva:fonteGrandeAtiva,
+  textoAvaliacao:textoAvaliacao,textoAvaliacaoBeneficio:textoAvaliacaoBeneficio,
   estoquePendente:function(){return estoquePendente}};
 aplicarFonte();
 preencherTudo();
@@ -13100,7 +13326,7 @@ function aplicarIdentidade(){
     }
     if(sub&&sub.dataset.v59Marca!=='1'){
       sub.dataset.v59Marca='1';
-      sub.innerHTML='<span class="v59-radar">Radar Criativo</span> · v6.0';
+      sub.innerHTML='<span class="v59-radar">Radar Criativo</span> · v6.1';
     }
   }else{
     if(h1.dataset.v59Marca==='1'){
@@ -13534,7 +13760,10 @@ function numeroBR(v){
   var n=Number(t);
   return isFinite(n)?n:null;
 }
-function valorCampo(n){return n===null||n===undefined?'':String(n).replace('.',',')}
+function valorCampo(n){ /* v6.1: orçamento é dinheiro: 300,00 */
+  return n===null||n===undefined?'' 
+    :Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
 
 /* Backup formato 9 preservado: trilha = preferência aditiva;
    candidatos = coleção aditiva que mescla por id. */
@@ -13621,7 +13850,7 @@ var PASSOS=[
   tempo:'⏱️ produção à tarde · uns 10 minutos para aprovar e publicar · 5 minutos por registro',
   texto:'Com o avatar aprovado e as <b>fotos reais do produto</b>, produza os primeiros vídeos pelo assistente '+
         '<b>Criar vídeo passo a passo</b>, um objetivo por vídeo: <b>apresentação</b> da bolsa, <b>retenção</b> '+
-        '(prender atenção e responder dúvida), <b>curtida e compartilhamento</b> e <b>venda</b> com até 10 segundos, '+
+        '(prender atenção e responder dúvida), <b>curtida, salvamento e compartilhamento</b> e <b>venda</b> com até 10 segundos, '+
         'terminando com “Gostou? Então clica aqui no carrinho e garante já a sua.” '+
         'Também valem vídeos <b>sem aparecer</b>: mãos, espaço interno e detalhes de perto, com tripé. '+
         'Lembrete honesto: identificar o uso de IA quando a plataforma pedir e manter a <b>bolsa fiel à real</b> '+
@@ -13673,7 +13902,13 @@ function trilhaConcluida(){return feitos(estadoTrilha())===PASSOS.length}
 /* Fase zero: ainda sem bolsa com estoque e sem venda registrada, com a
    trilha em andamento. É quando o Início não cobra métrica/venda. */
 function emFaseZero(){return !temEstoque()&&!temVenda()&&!trilhaConcluida()}
-function mostrarCartaoInicio(){return !temEstoque()&&!temVenda()}
+/* v6.1 regra do cartão: enquanto a trilha não estiver concluída, o
+   cartão de progresso fica no Início — mesmo já havendo bolsa com
+   estoque, dados cadastrados ou venda registrada. Some só quando os
+   8 passos estiverem feitos (a seção completa continua em Produtos).
+   A fase zero (Decisão do dia sem cobrar métrica) não muda: ela vale
+   só sem estoque e sem venda, como antes. */
+function mostrarCartaoInicio(){return !trilhaConcluida()}
 function resumoTrilha(){
   var e=estadoTrilha(),prox=proximoPasso(e);
   return{feitos:feitos(e),total:PASSOS.length,concluida:!prox,
@@ -13773,7 +14008,22 @@ function htmlExtraPasso(p,e){
     }).join('');
   }
   if(p.n===7){
-    return CHECK7.map(function(c){
+    return '<div class="v60-divisao" data-v61-avatar-explicacao>'+
+      '<p><b>🤖 Como o vídeo com avatar é feito, sem mistério:</b></p>'+
+      '<p>1. <b>Aqui no Radar</b> vocês escolhem a bolsa, a finalidade (objetivo) e o formato. '+
+      'O Radar monta a abertura, o roteiro, a legenda e as hashtags e guarda o registro do vídeo.</p>'+
+      '<p>2. <b>O vídeo em si é gerado fora do Radar</b>, com a IA (aqui, com o Muse), a partir das '+
+      'fotos reais dela e da <b>foto real da bolsa</b>. O Radar <b>não gera o vídeo aqui dentro</b>.</p>'+
+      '<p>3. Ela aprova o avatar e o vídeo, vocês publicam no TikTok e voltam ao Radar para '+
+      'registrar os números. O Radar cuida do <b>roteiro, do registro e dos números</b>.</p>'+
+      '<p><b>As opções de objetivo do vídeo:</b></p>'+
+      '<ul class="v60-lista-simples">'+
+      '<li>👜 <b>Apresentar a bolsa</b> — mostrar a bolsa para mais gente conhecer a Mafê.</li>'+
+      '<li>👀 <b>Prender atenção e responder dúvida</b> — segurar quem assiste até o fim e responder uma dúvida real.</li>'+
+      '<li>❤️ <b>Curtida, salvamento e compartilhamento</b> — vídeo para a pessoa curtir, salvar para não perder, mandar para uma amiga e comentar o que achou.</li>'+
+      '<li>🛍️ <b>Vender</b> — até 10 segundos, terminando com “Gostou? Então clica aqui no carrinho e garante já a sua.”</li>'+
+      '</ul></div>'+
+      CHECK7.map(function(c){
       var chave='p7-'+c[0];
       return '<label class="v60-check"><input type="checkbox" data-v60-check="'+chave+'"'+
         (e.checklist[chave]?' checked':'')+'><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span></label>';
@@ -13787,7 +14037,23 @@ function htmlExtraPasso(p,e){
       '<button class="v52-btn" type="button" '+
       'data-v52-vista-ir="videos">📚 Ver Meus vídeos e registrar números</button></div>'+
       '<p class="v60-sub">No assistente, escolha o objetivo (apresentar, prender atenção, curtida e '+
-      'compartilhamento ou vender) e o formato (avatar com IA, sem aparecer ou ela aparecendo, quando ela quiser).</p>';
+      'compartilhamento ou vender) e o formato (avatar com IA, sem aparecer ou ela aparecendo, quando ela quiser).</p>'+
+      '<div class="v60-divisao" data-v61-avatar-explicacao>'+
+      '<p><b>🤖 Vídeo com avatar, sem mistério:</b> o Radar monta roteiro, legenda e hashtags e '+
+      'guarda o registro; <b>o vídeo em si é gerado fora do Radar</b>, com a IA (aqui, com o Muse), '+
+      'a partir da foto real da bolsa — o Radar não gera o vídeo aqui dentro. '+
+      'Ela aprova, vocês publicam e registram os números aqui.</p>'+
+      '<p><b>As opções de objetivo do vídeo:</b></p>'+
+      '<ul class="v60-lista-simples">'+
+      '<li>👜 <b>Apresentar a bolsa</b> — mostrar a bolsa para mais gente conhecer a Mafê.</li>'+
+      '<li>👀 <b>Prender atenção e responder dúvida</b> — segurar quem assiste até o fim e responder uma dúvida real.</li>'+
+      '<li>❤️ <b>Curtida, salvamento e compartilhamento</b> — vídeo para a pessoa curtir, salvar para não perder, mandar para uma amiga e comentar o que achou.</li>'+
+      '<li>🛍️ <b>Vender</b> — até 10 segundos, terminando com “Gostou? Então clica aqui no carrinho e garante já a sua.”</li>'+
+      '</ul>'+
+      '<p>Depois da venda, em <b>Resultados</b> ficam <b>duas opções de texto pronto e copiável</b> '+
+      'para pedir à cliente a <b>avaliação honesta da compra/produto</b> na plataforma: sem promessa, '+
+      'ou com um benefício que vocês preencherem (começa vazio). Antes de oferecer benefício, '+
+      'confiram as regras da plataforma no dia — pode ser proibido.</p></div>';
   }
   return '';
 }
@@ -13877,6 +14143,8 @@ function renderTrilha(forcar){
   if(!mostrarCartaoInicio()){
     if(caixa)caixa.remove();
     ultimoHtmlCartao=null;
+    var comecandoDeNovo=document.querySelector('[data-v52-comecando]');
+    if(comecandoDeNovo)comecandoDeNovo.style.display='';
     return;
   }
   if(!caixa){
