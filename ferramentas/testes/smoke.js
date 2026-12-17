@@ -79,7 +79,7 @@ async function conferirTela(browser, rotulo, opcoes, captura) {
       temRadarV5: !!window.RadarV5,
       versao: window.RadarV5 ? window.RadarV5.APP_VERSION : null,
     }));
-    registrar(`${rotulo}: título e versão`, /v6\.0/.test(info.titulo), info.titulo);
+    registrar(`${rotulo}: título e versão`, /v6\.1/.test(info.titulo), info.titulo);
     registrar(`${rotulo}: painel carregou`, info.secoes >= 50 && info.temRadarV5,
       `${info.secoes} seções · versão ${info.versao}`);
     registrar(`${rotulo}: sem rolagem horizontal`,
@@ -1206,8 +1206,8 @@ async function fase57(browser) {
       visivel: getComputedStyle(document.getElementById('preco-e-lucro')).display !== 'none',
     }));
     registrar('v5.7 simulador parte do cadastro, premissas vazias, nenhum número inventado',
-      inicial.produto === 'p-dinheiro' && inicial.custo === '40' &&
-      inicial.preco === '100' && inicial.taxa === '' && inicial.frete === '' &&
+      inicial.produto === 'p-dinheiro' && inicial.custo === '40,00' &&
+      inicial.preco === '100,00' && inicial.taxa === '' && inicial.frete === '' &&
       inicial.desconto === '' && inicial.foto && inicial.visivel &&
       /Falta premissa/.test(inicial.resultado) && !/Sobram/.test(inicial.resultado),
       `custo ${inicial.custo} · preço ${inicial.preco} · taxa "${inicial.taxa}"`);
@@ -1277,7 +1277,7 @@ async function fase57(browser) {
       resultado: document.getElementById('v57Resultado').textContent,
     }));
     registrar('v5.7 botão Simular na lista escolhe a bolsa e mantém as premissas',
-      voltou.produto === 'p-dinheiro' && voltou.custo === '40' &&
+      voltou.produto === 'p-dinheiro' && voltou.custo === '40,00' &&
       voltou.taxa === '10' && /Sobram R\$ 45,00/.test(voltou.resultado),
       `produto ${voltou.produto} · taxa ${voltou.taxa}`);
 
@@ -1313,8 +1313,8 @@ async function fase57(browser) {
       guardado: !!localStorage.getItem('mafe_v57_simulador'),
     }));
     registrar('v5.7 premissas persistem após reabrir (preferência do backup 9)',
-      persistiu.custo === '40' && persistiu.preco === '100' &&
-      persistiu.taxa === '10' && persistiu.frete === '5' &&
+      persistiu.custo === '40,00' && persistiu.preco === '100,00' &&
+      persistiu.taxa === '10' && persistiu.frete === '5,00' &&
       persistiu.desconto === '0' && /Sobram R\$ 45,00/.test(persistiu.resultado) &&
       persistiu.preferencia && persistiu.guardado,
       JSON.stringify(persistiu).slice(0, 160));
@@ -2189,7 +2189,7 @@ async function fase60(browser) {
       document.getElementById('v60TrilhaInicio').textContent);
     registrar('v6.0 passo 8: 4 tipos de vídeo, sem aparecer, IA identificada e bolsa fiel',
       /Passo 8 de 8/.test(passo8) && /apresentação/i.test(passo8) &&
-      /retenção/i.test(passo8) && /curtida e compartilhamento/i.test(passo8) &&
+      /retenção/i.test(passo8) && /curtida, salvamento e compartilhamento/i.test(passo8) &&
       /até 10 segundos/.test(passo8) &&
       passo8.includes('Gostou? Então clica aqui no carrinho e garante já a sua.') &&
       /sem aparecer/i.test(passo8) && /tripé/.test(passo8) &&
@@ -2269,13 +2269,14 @@ async function fase60(browser) {
     await page.click('#v60TrilhaInicio [data-v60-feito="8"]');
     await page.waitForTimeout(600);
     const fim = await page.evaluate(() => ({
-      trilha: document.getElementById('v60TrilhaInicio').textContent,
+      trilha: (document.getElementById('v60TrilhaInicio') || {}).textContent || '',
+      secao: document.getElementById('comecando-do-zero').textContent,
       rotina: document.getElementById('v56Rotina').textContent,
       decisao: document.getElementById('v55Decisao').textContent,
       faseZero: window.RadarV60.emFaseZero(),
     }));
-    registrar('v6.0 trilha concluída e lembrete de 7 dias visível na Rotina, distinguível',
-      /Trilha concluída/.test(fim.trilha) && !fim.faseZero &&
+    registrar('v6.0 trilha concluída (v6.1: cartão some do Início) e lembrete de 7 dias na Rotina',
+      fim.trilha === '' && /Trilha concluída/.test(fim.secao) && !fim.faseZero &&
       /Lembretes depois desta semana/.test(fim.rotina) &&
       /Registrar números de 7 dias — Bolsa transversal teste/.test(fim.rotina) &&
       fim.rotina.includes('Vídeo ' + videoId) &&
@@ -2288,7 +2289,8 @@ async function fase60(browser) {
     const persistiu = await page.evaluate(async () => {
       const { payload } = await window.RadarV5.montarBackup();
       return {
-        trilha: document.getElementById('v60TrilhaInicio').textContent,
+        trilha: (document.getElementById('v60TrilhaInicio') || {}).textContent || '',
+        secao: document.getElementById('comecando-do-zero').textContent,
         formato: payload.backupFormat,
         temTrilha: !!payload.localData.mafe_v60_trilha,
         temCandidatos: !!payload.localData.mafe_v60_candidatos,
@@ -2298,8 +2300,9 @@ async function fase60(browser) {
       };
     });
     backupZero = persistiu.backup;
-    registrar('v6.0 trilha persiste ao recarregar e viaja no backup 9 com os candidatos',
-      /Trilha concluída/.test(persistiu.trilha) && persistiu.formato === 9 &&
+    registrar('v6.0 trilha persiste ao recarregar (cartão fora do Início) e viaja no backup 9',
+      persistiu.trilha === '' && /Trilha concluída/.test(persistiu.secao) &&
+      persistiu.formato === 9 &&
       persistiu.temTrilha && persistiu.temCandidatos &&
       persistiu.preferencia && persistiu.colecao,
       `formato ${persistiu.formato} · trilha ${persistiu.temTrilha} · candidatos ${persistiu.temCandidatos}`);
@@ -2571,7 +2574,7 @@ async function fase60Avatar(browser) {
       /ângulos e expressões/.test(trilha.texto) && /voz parecida/i.test(trilha.texto) &&
       /voz real dela/.test(trilha.texto) && /aprovação dela/.test(trilha.texto) &&
       /apresentação/i.test(trilha.texto) && /retenção/i.test(trilha.texto) &&
-      /curtida e compartilhamento/i.test(trilha.texto) &&
+      /curtida, salvamento e compartilhamento/i.test(trilha.texto) &&
       trilha.texto.includes('Gostou? Então clica aqui no carrinho e garante já a sua.') &&
       /sem aparecer/i.test(trilha.texto) && /identificar o uso de IA/.test(trilha.texto) &&
       /bolsa fiel à real/.test(trilha.texto) && !/tímid/i.test(trilha.texto) &&
@@ -2689,7 +2692,7 @@ async function fase60Avatar(browser) {
     registrar('v6.0 avatar: objetivos em linguagem simples e 3 formatos no assistente',
       /Apresentar a bolsa/.test(passoObjetivo) &&
       /Prender atenção e responder dúvida/.test(passoObjetivo) &&
-      /Curtida e compartilhamento/.test(passoObjetivo) &&
+      /Curtida, salvamento e compartilhamento/.test(passoObjetivo) &&
       /🛍️ Vender/.test(passoObjetivo) &&
       /Avatar com IA/.test(passoObjetivo) && /Sem aparecer/.test(passoObjetivo) &&
       /Ela aparecendo/.test(passoObjetivo),
@@ -2761,7 +2764,7 @@ async function fase60Avatar(browser) {
     registrar('v6.0 avatar: Meus vídeos mostra objetivo simples e formato de cada vídeo',
       /objetivo: 👜 Apresentar a bolsa/.test(meusVideos) &&
       /formato: 🤖 Avatar com IA/.test(meusVideos) &&
-      /objetivo: ❤️ Curtida e compartilhamento/.test(meusVideos) &&
+      /objetivo: ❤️ Curtida, salvamento e compartilhamento/.test(meusVideos) &&
       /formato: 🙌 Sem aparecer/.test(meusVideos) &&
       /Gerar cliques \(objetivo antigo\)/.test(meusVideos) &&
       /Vendendo/.test(meusVideos),
@@ -2773,7 +2776,7 @@ async function fase60Avatar(browser) {
     registrar('v6.0 avatar: ranking de objetivos com rótulos novos e antigos, sem quebrar',
       /Objetivos do vídeo/.test(resultados) &&
       /Apresentar a bolsa/.test(resultados) &&
-      /Curtida e compartilhamento/.test(resultados) &&
+      /Curtida, salvamento e compartilhamento/.test(resultados) &&
       /Gerar cliques \(objetivo antigo\)/.test(resultados) &&
       /Ser salvo \(objetivo antigo\)/.test(resultados) &&
       /ainda sem dados suficientes para comparar/.test(resultados),
@@ -2851,6 +2854,528 @@ async function fase60Avatar(browser) {
   } finally { await desk.context.close().catch(() => {}); }
 }
 
+async function fase61(browser) {
+  // ===== v6.1 correções menores + avatar explícito (390px e 1280px) =====
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.evaluate(() => {
+      const agora = new Date();
+      const produto = (id, nome, preco, precoStatus) => ({
+        id, nome, modelo: 'Transversal', categoria: 'bolsa feminina',
+        preco, precoStatus, custo: 80, custoStatus: 'confirmado', estoque: 5,
+        publico: '', contextos: 'trabalho', prioridade: 1,
+        atributos: {}, objecoes: {}, observacoes: '',
+        criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(), versao: 1,
+      });
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        produto('p61', 'Bolsa Teste', 199.9, 'confirmado'),
+        produto('p61b', 'Bolsa Sem Preco', 150, 'pendente'),
+      ]));
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        'M-61': {
+          identificacao: { produto: 'Bolsa Teste', link: '', plataforma: 'TikTok Shop',
+            publicadoEm: agora.toISOString(), status: 'Publicado' },
+          planejamento: { objetivo: 'Vendas', gancho: 'Olha o que cabe.' },
+          producao: { formatoProducao: 'avatar-ia' },
+          videoId: 'M-61', uid: 'uid-m61', criadoEm: agora.toISOString(),
+          atualizadoEm: agora.toISOString(), versao: 1, origem: 'teste-v61',
+        },
+      }));
+      localStorage.setItem('mafe_v5_observacoes', JSON.stringify([{
+        id: 'obs-61', video: 'M-61', periodo: '24 h',
+        coletadoEm: agora.toISOString(), registradoEm: agora.toISOString(),
+        metricas: { Views: 1000, Clicks: 50, Orders: 2, Receita: 949.4 },
+      }]));
+      localStorage.setItem('mafe_v60_trilha', JSON.stringify({
+        passos: { 1: { feito: true }, 2: { feito: true } },
+        checklist: {}, orcamento: 300,
+      }));
+      localStorage.setItem('mafe_v57_simulador', JSON.stringify({
+        produtoId: 'p61', produtoNome: 'Bolsa Teste', custo: 80, preco: 199.9,
+        taxaPct: 12.5, frete: 5, descontoPct: 0, margemAlvoPct: 30,
+      }));
+      localStorage.removeItem('mafe_v53_rascunho');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1300);
+
+    // 1) Cartão da trilha no Início mesmo com estoque, dados e venda.
+    const cartao = await page.evaluate(() => ({
+      texto: (document.getElementById('v60TrilhaInicio') || {}).textContent || '',
+      temAcao: !!document.querySelector('#v60TrilhaInicio [data-v60-feito="3"]'),
+      faseZero: window.RadarV60.emFaseZero(),
+      placeholder: document.getElementById('v52Busca').placeholder,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.1 cartão da trilha no Início com dados e venda (passo 3 de 8 + ação)',
+      /Começando do zero/.test(cartao.texto) && /Passo 3 de 8/.test(cartao.texto) &&
+      cartao.temAcao && cartao.faseZero === false &&
+      cartao.rolagem <= cartao.largura + 2,
+      cartao.texto.replace(/\s+/g, ' ').trim().slice(0, 140));
+    registrar('v6.1 placeholder da busca curto para tela estreita',
+      cartao.placeholder === 'Buscar ferramenta…' &&
+      cartao.placeholder.length <= 20, cartao.placeholder);
+    fs.mkdirSync(saida, { recursive: true });
+    await page.screenshot({ path: path.join(saida, 'v61-celular-inicio.png') });
+
+    // 2) Busca: forte primeiro, fracos cortados.
+    const buscas = {};
+    for (const q of ['começando', 'amostra', 'fornecedor', 'backup', 'roteiro']) {
+      buscas[q] = await page.evaluate((termo) => {
+        const b = document.getElementById('v52Busca');
+        b.value = termo;
+        b.dispatchEvent(new Event('input', { bubbles: true }));
+        return [...document.querySelectorAll('#v52Resultados .v52-abrir')]
+          .map(x => x.textContent.replace(/\s+/g, ' ').trim());
+      }, q);
+    }
+    registrar('v6.1 busca forte sem lista de fracos (começando/amostra/fornecedor → trilha)',
+      ['começando', 'amostra', 'fornecedor'].every(q =>
+        buscas[q].length === 1 && /Começando do zero/.test(buscas[q][0])) &&
+      buscas.backup.length === 1 && /Backup e memória/.test(buscas.backup[0]) &&
+      buscas.roteiro.length >= 2 &&
+      buscas.roteiro.every(r => /roteiro/i.test(r)),
+      JSON.stringify(buscas).slice(0, 220));
+
+    // 3) Moeda sempre 2 casas: relatório, WhatsApp e lista de produtos.
+    const moeda = await page.evaluate(() => ({
+      relatorio: window.RadarV53.textoRelatorio(),
+      whatsapp: window.RadarV58.textoWhatsApp(),
+      lista: document.getElementById('v5pLista').textContent,
+    }));
+    registrar('v6.1 moeda com 2 casas em relatório, WhatsApp e produtos (R$ 949,40)',
+      /Receita registrada: R\$ 949,40/.test(moeda.relatorio) &&
+      /R\$ 949,40/.test(moeda.whatsapp) &&
+      !/R\$ 949,4(?!\d)/.test(moeda.relatorio + moeda.whatsapp) &&
+      /R\$ 199,90/.test(moeda.lista),
+      (moeda.relatorio.match(/Receita registrada:.*/) || [''])[0]);
+
+    // 3b) Campos de edição com vírgula: produto, simulador, orçamento.
+    await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await page.waitForTimeout(600);
+    await page.evaluate(() =>
+      document.querySelector('[data-v5p-editar="p61"]').click());
+    await page.waitForTimeout(500);
+    const campos = await page.evaluate(() => ({
+      preco: document.getElementById('v5pPreco').value,
+      custo: document.getElementById('v5pCusto').value,
+      teclado: document.getElementById('v5pPreco').inputMode,
+      simPreco: document.getElementById('v57Preco').value,
+      simTaxa: document.getElementById('v57Taxa').value,
+      orcamento: (document.querySelector('#comecando-do-zero [data-v60-orcamento]') || {}).value,
+    }));
+    registrar('v6.1 campos de edição mostram vírgula (199,90 · 80,00 · taxa 12,5 · orçamento 300,00)',
+      campos.preco === '199,90' && campos.custo === '80,00' &&
+      campos.teclado === 'decimal' && campos.simPreco === '199,90' &&
+      campos.simTaxa === '12,5' && campos.orcamento === '300,00',
+      JSON.stringify(campos));
+    // Parser: salvar sem mexer mantém; digitar 1.234,56 salva exato.
+    await page.evaluate(() => document.getElementById('v5pSalvar').click());
+    await page.waitForTimeout(500);
+    const manteve = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v5_produtos'))
+        .find(p => p.id === 'p61').preco);
+    await page.evaluate(() =>
+      document.querySelector('[data-v5p-editar="p61"]').click());
+    await page.waitForTimeout(500);
+    await page.click('#v5pPreco');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('1.234,56');
+    await page.evaluate(() => document.getElementById('v5pSalvar').click());
+    await page.waitForTimeout(500);
+    const digitado = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v5_produtos'))
+        .find(p => p.id === 'p61').preco);
+    registrar('v6.1 parser aceita de volta: 199,90 mantém 199.9 e 1.234,56 salva 1234.56',
+      manteve === 199.9 && digitado === 1234.56,
+      `manteve ${manteve} · digitado ${digitado}`);
+    // Volta o preço para o restante do teste.
+    await page.evaluate(() => {
+      const ps = JSON.parse(localStorage.getItem('mafe_v5_produtos'));
+      ps.find(p => p.id === 'p61').preco = 199.9;
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify(ps));
+    });
+
+    // Métricas rápido: receita digitada 1.234,56 com teclado numérico.
+    await page.evaluate(() => window.RadarV54.abrirMetricas('M-61', '24 horas'));
+    await page.waitForTimeout(400);
+    await page.fill('#v54mViews', '1200');
+    await page.click('#v54mReceita');
+    await page.keyboard.type('1.234,56');
+    const receitaCampo = await page.evaluate(() => ({
+      tipo: document.getElementById('v54mReceita').type,
+      teclado: document.getElementById('v54mReceita').inputMode,
+    }));
+    await page.evaluate(() =>
+      document.querySelector('[data-v54-acao="salvar-metricas"]').click());
+    await page.waitForTimeout(600);
+    const receitaSalva = await page.evaluate(() => {
+      const obs = JSON.parse(localStorage.getItem('mafe_v5_observacoes'));
+      return obs[obs.length - 1].metricas.Receita;
+    });
+    registrar('v6.1 receita nas métricas: campo texto decimal, 1.234,56 salva 1234.56',
+      receitaCampo.tipo === 'text' && receitaCampo.teclado === 'decimal' &&
+      receitaSalva === 1234.56,
+      `campo ${receitaCampo.tipo}/${receitaCampo.teclado} · salvo ${receitaSalva}`);
+
+    // 4) Abertura: "custa R$" só com preço confirmado.
+    await page.evaluate(() => window.RadarV52.irParaVista('criar'));
+    await page.waitForTimeout(500);
+    const abertura = await page.evaluate(() => {
+      window.RadarV53.definirRascunho({ passo: 2, produto: 'Bolsa Teste',
+        objetivo: 'Vendas', formato: 'avatar-ia', checklist: {}, conferir: {} });
+      const comPreco = [...document.querySelectorAll('#assistente-criar [data-v53-gancho]')]
+        .map(b => b.dataset.v53Gancho);
+      window.RadarV53.definirRascunho({ passo: 2, produto: 'Bolsa Sem Preco',
+        objetivo: 'Vendas', formato: 'avatar-ia', checklist: {}, conferir: {} });
+      const semPreco = [...document.querySelectorAll('#assistente-criar [data-v53-gancho]')]
+        .map(b => b.dataset.v53Gancho);
+      return { comPreco, semPreco };
+    });
+    registrar('v6.1 abertura "custa R$ 199,90" com preço confirmado; sem preço, sem afirmação',
+      abertura.comPreco.some(g => g === 'Essa Bolsa Teste custa R$ 199,90. Vem ver.') &&
+      !abertura.comPreco.some(g => /tem R\$/.test(g)) &&
+      !abertura.semPreco.some(g => /R\$|custa/.test(g)),
+      abertura.comPreco.join(' | ').slice(0, 180));
+
+    // Avatar explícito: Produzir com formato avatar + ajuda Criar vídeo.
+    const explicito = await page.evaluate(() => {
+      window.RadarV53.definirRascunho({ passo: 4, produto: 'Bolsa Teste',
+        objetivo: 'Vendas', formato: 'avatar-ia', checklist: {}, conferir: {} });
+      const produzir = document.querySelector(
+        '#assistente-criar [data-v61-avatar-explicacao]');
+      const textoProduzir = produzir ? produzir.textContent : '';
+      window.RadarV53.definirRascunho({ passo: 4, produto: 'Bolsa Teste',
+        objetivo: 'Vendas', formato: 'sem-aparecer', checklist: {}, conferir: {} });
+      const semAvatar = !!document.querySelector(
+        '#assistente-criar [data-v61-avatar-explicacao]');
+      return { textoProduzir, semAvatar };
+    });
+    await page.evaluate(() => {
+      const b = document.querySelector('#v52ViewHeader [data-v56-ajuda="abrir"]');
+      if (b) b.click();
+    });
+    await page.waitForTimeout(500);
+    const ajuda = await page.evaluate(() => {
+      const caixa = document.querySelector('#v56AjudaTexto [data-v61-avatar-explicacao]');
+      return {
+        titulo: document.getElementById('v56AjudaTitulo').textContent,
+        texto: caixa ? caixa.textContent : '',
+        textoCompleto: document.getElementById('v56AjudaTexto').textContent,
+      };
+    });
+    await page.evaluate(() => {
+      const b = document.querySelector('[data-v56-ajuda="fechar"]');
+      if (b) b.click();
+    });
+    const trilhaExplicita = await page.evaluate(() => {
+      const passos = [...document.querySelectorAll(
+        '#comecando-do-zero [data-v61-avatar-explicacao]')]
+        .map(el => el.textContent);
+      return passos;
+    });
+    const tudoExplicito = explicito.textoProduzir + ajuda.texto +
+      trilhaExplicita.join(' ');
+    const objetivosOk = (t) =>
+      /Apresentar a bolsa/.test(t) &&
+      /Prender atenção e responder dúvida/.test(t) &&
+      /Curtida, salvamento e compartilhamento/.test(t) &&
+      /curtir, salvar para não perder, mandar para uma amiga e comentar/.test(t) &&
+      /Vender/.test(t) &&
+      t.includes('Gostou? Então clica aqui no carrinho e garante já a sua.');
+    registrar('v6.1 avatar explícito nos 3 lugares, sem promessa de geração interna',
+      /gerado fora do Radar/.test(explicito.textoProduzir) &&
+      /não gera o vídeo aqui dentro/.test(explicito.textoProduzir) &&
+      /foto real da bolsa/.test(explicito.textoProduzir) &&
+      explicito.semAvatar === false &&
+      /Criar vídeo/.test(ajuda.titulo) &&
+      /gerado fora do Radar/.test(ajuda.texto) &&
+      trilhaExplicita.length === 2 &&
+      trilhaExplicita.every(t => /fora do Radar/.test(t) && objetivosOk(t)) &&
+      objetivosOk(ajuda.textoCompleto) &&
+      /avaliação honesta da compra\/produto/.test(trilhaExplicita[1]) &&
+      /curtida, salvamento e compartilhamento/.test(explicito.textoProduzir) &&
+      !/As opções de objetivo/.test(explicito.textoProduzir) &&
+      /roteiro, do registro e dos números/.test(tudoExplicito) &&
+      !/gera sozinho|geração automática|em breve.*gerar|tímid|vergonha/i
+        .test(tudoExplicito),
+      `trilha ${trilhaExplicita.length} blocos · ajuda "${ajuda.titulo}"`);
+
+    // Salvamentos no objetivo de engajamento, sem objetivo novo.
+    const salvamento = await page.evaluate(() => {
+      const obj = window.RadarV53.objetivos
+        .find(o => /salvamento/i.test(o.titulo));
+      window.RadarV53.definirRascunho({ passo: 3, produto: 'Bolsa Teste',
+        objetivo: 'Curtidas / identificação', formato: 'avatar-ia',
+        checklist: {}, conferir: {} });
+      const roteiro = (document.getElementById('v53Roteiro') || {}).value || '';
+      window.RadarV53.definirRascunho({ passo: 6, produto: 'Bolsa Teste',
+        objetivo: 'Curtidas / identificação', formato: 'avatar-ia',
+        checklist: {}, conferir: {} });
+      const legenda = (document.getElementById('v53Legenda') || {}).value || '';
+      return {
+        titulo: obj ? obj.titulo : '', id: obj ? obj.id : '',
+        texto: obj ? obj.texto : '',
+        totalObjetivos: window.RadarV53.objetivos.length,
+        rotulo: window.RadarV53.rotuloObjetivo('Curtidas / identificação'),
+        roteiro, legenda,
+      };
+    });
+    registrar('v6.1 salvamento no objetivo: rótulo novo, valor interno igual, fecho pede salvar',
+      salvamento.titulo === '❤️ Curtida, salvamento e compartilhamento' &&
+      salvamento.id === 'Curtidas / identificação' &&
+      salvamento.totalObjetivos === 4 &&
+      /curtir, salvar para não perder, mandar para uma amiga e comentar/.test(salvamento.texto) &&
+      salvamento.rotulo === salvamento.titulo &&
+      /salvar para não perder/.test(salvamento.roteiro) &&
+      /comenta aqui o que você achou/.test(salvamento.roteiro) &&
+      /Salva para não perder/.test(salvamento.legenda) &&
+      /comenta aqui o que você achou/.test(salvamento.legenda) &&
+      !salvamento.legenda.includes('clica aqui no carrinho'),
+      `${salvamento.titulo} · id ${salvamento.id} · ${salvamento.totalObjetivos} objetivos`);
+
+    // Pedido de comentário: dúvida convida a comentar; Vender intacto.
+    const comentarios = await page.evaluate(() => {
+      const pegar = (objetivo) => {
+        window.RadarV53.definirRascunho({ passo: 3, produto: 'Bolsa Teste',
+          objetivo, formato: 'avatar-ia', checklist: {}, conferir: {} });
+        const roteiro = (document.getElementById('v53Roteiro') || {}).value || '';
+        window.RadarV53.definirRascunho({ passo: 6, produto: 'Bolsa Teste',
+          objetivo, formato: 'avatar-ia', checklist: {}, conferir: {} });
+        const legenda = (document.getElementById('v53Legenda') || {}).value || '';
+        return { roteiro, legenda };
+      };
+      return {
+        duvida: pegar('Comentários / conversa'),
+        vender: pegar('Vendas'),
+        apresentar: pegar('Visualizações / alcance'),
+      };
+    });
+    registrar('v6.1 pedido de comentário nos fechos; Vender e Apresentar sem poluir',
+      /comenta aqui a sua próxima dúvida/.test(comentarios.duvida.roteiro) &&
+      /Comenta aqui a sua próxima dúvida/.test(comentarios.duvida.legenda) &&
+      comentarios.vender.legenda
+        .includes('Gostou? Então clica aqui no carrinho e garante já a sua.') &&
+      !/comenta aqui|Salva para/.test(comentarios.vender.legenda) &&
+      !/comenta aqui|Salva para/.test(comentarios.apresentar.legenda),
+      comentarios.duvida.legenda.split('\n')[2] || '');
+
+    // Avaliação da compra: texto presente em Resultados e copiável.
+    await page.evaluate(() => window.RadarV52.irParaVista('resultados'));
+    await page.waitForTimeout(600);
+    const avaliacao = await page.evaluate(() => {
+      const caixa = document.getElementById('v61Avaliacao');
+      return {
+        presente: !!caixa,
+        texto: caixa
+          ? caixa.querySelector('[data-v61-avaliacao-texto]').textContent : '',
+        previa2: caixa
+          ? caixa.querySelector('[data-v61-avaliacao2-texto]').textContent : '',
+        beneficio: caixa ? caixa.querySelector('#v61Beneficio').value : 'sem campo',
+        lembrete: caixa ? caixa.textContent : '',
+        funcao: window.RadarV58.textoAvaliacao(),
+        funcao2Vazia: window.RadarV58.textoAvaliacaoBeneficio(''),
+      };
+    });
+    await page.evaluate(() =>
+      document.querySelector('[data-v58-acao="avaliacao"]').click());
+    await page.waitForTimeout(600);
+    const copiouAvaliacao = await page.evaluate(() => {
+      const aviso = (document.getElementById('v61AvaliacaoAviso') || {}).textContent || '';
+      const dialogo = document.getElementById('uiDialog');
+      const textoDialogo = dialogo && dialogo.open
+        ? document.getElementById('uiDialogText').value : '';
+      const fechar = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(b => b.textContent === 'Fechar');
+      if (fechar && dialogo.open) fechar.click();
+      return { aviso, textoDialogo };
+    });
+    registrar('v6.1 avaliação opção 1: copiável, honesta, sem promessa de brinde/desconto',
+      avaliacao.presente &&
+      /avaliação honesta do produto lá na plataforma/.test(avaliacao.texto) &&
+      avaliacao.texto === avaliacao.funcao &&
+      !/brinde|desconto|cupom|ganhe|5 estrelas|avaliação positiva/i
+        .test(avaliacao.funcao) &&
+      (/copiado/i.test(copiouAvaliacao.aviso) ||
+        copiouAvaliacao.textoDialogo === avaliacao.funcao),
+      avaliacao.texto.replace(/\n/g, ' ').slice(0, 150));
+
+    // Opção 2: benefício vazio por padrão não promete nem copia;
+    // preenchido, pede avaliação honesta e avisa das regras.
+    await page.evaluate(() =>
+      document.querySelector('[data-v58-acao="avaliacao-beneficio"]').click());
+    await page.waitForTimeout(400);
+    const vazioBloqueia = await page.evaluate(() =>
+      (document.getElementById('v61AvaliacaoAviso') || {}).textContent || '');
+    await page.fill('#v61Beneficio', 'cupom de 10% na próxima compra');
+    await page.waitForTimeout(400);
+    const opcao2 = await page.evaluate(() => ({
+      previa: document.querySelector('[data-v61-avaliacao2-texto]').textContent,
+      funcao: window.RadarV58
+        .textoAvaliacaoBeneficio('cupom de 10% na próxima compra'),
+    }));
+    await page.evaluate(() =>
+      document.querySelector('[data-v58-acao="avaliacao-beneficio"]').click());
+    await page.waitForTimeout(600);
+    const copiou2 = await page.evaluate(() => {
+      const aviso = (document.getElementById('v61AvaliacaoAviso') || {}).textContent || '';
+      const dialogo = document.getElementById('uiDialog');
+      const textoDialogo = dialogo && dialogo.open
+        ? document.getElementById('uiDialogText').value : '';
+      const fechar = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(b => b.textContent === 'Fechar');
+      if (fechar && dialogo.open) fechar.click();
+      return { aviso, textoDialogo };
+    });
+    registrar('v6.1 avaliação opção 2: benefício vazio não promete; preenchido pede honesta, com aviso de regras',
+      avaliacao.beneficio === '' && avaliacao.funcao2Vazia === '' &&
+      /nenhuma promessa é feita/.test(avaliacao.previa2) &&
+      /Preencha o que você quer oferecer/.test(vazioBloqueia) &&
+      /avaliação honesta/.test(opcao2.previa) &&
+      opcao2.previa.includes('cupom de 10% na próxima compra') &&
+      opcao2.previa === opcao2.funcao &&
+      !/5 estrelas|avaliação positiva|nota máxima/i.test(opcao2.funcao) &&
+      /confira as regras da plataforma no dia/.test(avaliacao.lembrete) &&
+      /pode ser proibido e prejudicar a loja/.test(avaliacao.lembrete) &&
+      /Se a plataforma proibir, use a opção 1/.test(avaliacao.lembrete) &&
+      (/copiado/i.test(copiou2.aviso) || copiou2.textoDialogo === opcao2.funcao),
+      opcao2.previa.replace(/\n/g, ' ').slice(0, 170));
+
+    // 5) Contador de backup estável: backup → navegar/buscar/copiar/recarregar.
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    const pendentes0 = await page.evaluate(async () => {
+      await window.RadarV5.exportarBackup();
+      return window.RadarV5.alteracoesPendentes().total;
+    });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      ['criar', 'videos', 'resultados', 'produtos', 'inicio'].forEach(v =>
+        window.RadarV52.irParaVista(v));
+      const b = document.getElementById('v52Busca');
+      b.value = 'amostra';
+      b.dispatchEvent(new Event('input', { bubbles: true }));
+      const fav = document.querySelector('#v52Resultados [data-v52-fav]');
+      if (fav) fav.click();
+      const copiar = document.querySelector('[data-v58-acao="copiar-endereco"]');
+      if (copiar) copiar.click();
+    });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => {
+      const fechar = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(b => b.textContent === 'Fechar');
+      if (fechar && document.getElementById('uiDialog').open) fechar.click();
+    });
+    const pendentes1 = await page.evaluate(() =>
+      window.RadarV5.alteracoesPendentes().total);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1300);
+    const pendentes2 = await page.evaluate(() =>
+      window.RadarV5.alteracoesPendentes().total);
+    const pendentes3 = await page.evaluate(() => {
+      const ps = JSON.parse(localStorage.getItem('mafe_v5_produtos'));
+      ps.find(p => p.id === 'p61').preco = 189.9;
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify(ps));
+      return window.RadarV5.alteracoesPendentes().total;
+    });
+    registrar('v6.1 contador de backup estável após navegar/copiar/recarregar; sobe só com edição real',
+      pendentes0 === 0 && pendentes1 === 0 && pendentes2 === 0 && pendentes3 > 0,
+      `backup ${pendentes0} · navegar/copiar ${pendentes1} · recarregar ${pendentes2} · edição real ${pendentes3}`);
+
+    // 1b) Trilha concluída: cartão some do Início, seção continua em Produtos.
+    await page.evaluate(() => {
+      const passos = {};
+      for (let n = 1; n <= 8; n++) passos[n] = { feito: true };
+      localStorage.setItem('mafe_v60_trilha',
+        JSON.stringify({ passos, checklist: {}, orcamento: 300 }));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1300);
+    const concluida = await page.evaluate(() => ({
+      cartao: !!document.getElementById('v60TrilhaInicio'),
+      secao: document.getElementById('comecando-do-zero').textContent,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.1 trilha concluída: cartão some do Início, seção completa continua',
+      concluida.cartao === false && /Trilha concluída/.test(concluida.secao) &&
+      concluida.rolagem <= concluida.largura + 2,
+      `cartão ${concluida.cartao} · conteúdo ${concluida.rolagem}px × tela ${concluida.largura}px`);
+    registrar('v6.1 celular 390px: zero erros e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  // Computador 1280px: faixas do Avançado sem cortar + captura.
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 800 }, colorScheme: 'light',
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await desk.page.evaluate(() => {
+      localStorage.setItem('mafe_v60_trilha', JSON.stringify({
+        passos: { 1: { feito: true } }, checklist: {}, orcamento: 300,
+      }));
+    });
+    await desk.page.reload({ waitUntil: 'load' });
+    await desk.page.waitForTimeout(1300);
+    fs.mkdirSync(saida, { recursive: true });
+    await desk.page.screenshot({ path: path.join(saida, 'v61-computador-inicio.png') });
+    const faixas = await desk.page.evaluate(() => {
+      document.querySelector('[data-v52-modo="avancado"]').click();
+      return new Promise(resolve => setTimeout(() => {
+        const abas = document.querySelector('.area-tabs');
+        const botoes = [...abas.querySelectorAll('.area-tab')];
+        const acoes = document.querySelector('.content-toolbar .actions');
+        const info = {
+          abasVisiveis: botoes.filter(b => b.offsetParent !== null).length,
+          abasTotal: botoes.length,
+          abasQuebra: getComputedStyle(abas).flexWrap,
+          abasRolagemInterna: abas.scrollWidth - abas.clientWidth,
+          acoesQuebra: acoes ? getComputedStyle(acoes).flexWrap : '',
+          rolagem: Math.max(document.documentElement.scrollWidth,
+            (document.querySelector('.main') || document.body).scrollWidth),
+          largura: window.innerWidth,
+        };
+        document.querySelector('[data-v52-modo="simples"]').click();
+        setTimeout(() => resolve(info), 400);
+      }, 600));
+    });
+    registrar('v6.1 faixas do Avançado quebram de linha sem cortar itens (1280px)',
+      faixas.abasVisiveis === faixas.abasTotal && faixas.abasTotal >= 6 &&
+      faixas.abasQuebra === 'wrap' && faixas.abasRolagemInterna <= 2 &&
+      faixas.acoesQuebra === 'wrap' &&
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      `${faixas.abasVisiveis}/${faixas.abasTotal} abas · quebra ${faixas.abasQuebra} · rolagem interna ${faixas.abasRolagemInterna}px`);
+    // Faixas também no celular avançado (390px), sem rolagem escondida.
+    await desk.page.setViewportSize({ width: 390, height: 844 });
+    await desk.page.waitForTimeout(500);
+    const faixasCel = await desk.page.evaluate(() => {
+      document.querySelector('[data-v52-modo="avancado"]').click();
+      return new Promise(resolve => setTimeout(() => {
+        const abas = document.querySelector('.area-tabs');
+        const acoes = document.querySelector('.content-toolbar .actions');
+        resolve({
+          abasQuebra: getComputedStyle(abas).flexWrap,
+          abasRolagemInterna: abas.scrollWidth - abas.clientWidth,
+          acoesQuebra: acoes ? getComputedStyle(acoes).flexWrap : '',
+          acoesRolagemInterna: acoes ? acoes.scrollWidth - acoes.clientWidth : 0,
+        });
+      }, 600));
+    });
+    registrar('v6.1 faixas do Avançado quebram de linha sem cortar itens (390px)',
+      faixasCel.abasQuebra === 'wrap' && faixasCel.abasRolagemInterna <= 2 &&
+      faixasCel.acoesQuebra === 'wrap' && faixasCel.acoesRolagemInterna <= 2,
+      JSON.stringify(faixasCel));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
 async function cabecalhoCelular(browser) {
   const { context, page, erros } = await abrirPagina(browser, {
     viewport: { width: 390, height: 844 },
@@ -2922,6 +3447,7 @@ async function cabecalhoCelular(browser) {
       await fase59(browser);
       await fase60(browser);
       await fase60Avatar(browser);
+      await fase61(browser);
     }
     const escuro = await conferirTela(browser, 'Desktop 1280px escuro',
       { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, 'desktop-escuro.png');
