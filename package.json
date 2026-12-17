@@ -13,5 +13,5 @@
     "test:sem-navegador": "node ferramentas/testes/rodar-todos.js --sem-navegador",
     "verificar-videos": "node ferramentas/verificar-videos.js"
   },
-  "version": "6.0.0"
+  "version": "6.1.0"
 }
