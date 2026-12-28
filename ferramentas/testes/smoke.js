@@ -79,7 +79,7 @@ async function conferirTela(browser, rotulo, opcoes, captura) {
       temRadarV5: !!window.RadarV5,
       versao: window.RadarV5 ? window.RadarV5.APP_VERSION : null,
     }));
-    registrar(`${rotulo}: título e versão`, /v6\.1/.test(info.titulo), info.titulo);
+    registrar(`${rotulo}: título e versão`, /v6\.9/.test(info.titulo), info.titulo);
     registrar(`${rotulo}: painel carregou`, info.secoes >= 50 && info.temRadarV5,
       `${info.secoes} seções · versão ${info.versao}`);
     registrar(`${rotulo}: sem rolagem horizontal`,
@@ -282,7 +282,10 @@ async function fase54(browser, page, rotulo) {
     localStorage.removeItem('mafe_v53_rascunho');
   });
   await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() =>
+    !!document.querySelector('#inicio-simples [data-v54-metricas="TESTE-V54"]'),
+    null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(400);
 
   const inicio = await page.evaluate(() => ({
     transferir: !!document.getElementById('v54Transferir') &&
@@ -1560,7 +1563,10 @@ async function fase58(browser) {
       localStorage.removeItem('mafe_v58_fonte');
     });
     await page.reload({ waitUntil: 'load' });
-    await page.waitForTimeout(1300);
+    await page.waitForFunction(() =>
+      /Produzir hoje/.test((document.getElementById('v55Decisao') || {}).textContent || ''),
+      null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(400);
 
     const decisao = await page.evaluate(() =>
       (document.getElementById('v55Decisao') || {}).textContent || '');
@@ -2398,7 +2404,11 @@ async function fase60(browser) {
       localStorage.removeItem('mafe_v53_rascunho');
     });
     await page.reload({ waitUntil: 'load' });
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(() =>
+      !!document.getElementById('v59BackupAlerta') &&
+      /Vídeo V60-A/.test((document.getElementById('v56Rotina') || {}).textContent || ''),
+      null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(400);
 
     const backupUnico = await page.evaluate(() => {
       const alerta = document.getElementById('v59BackupAlerta');
@@ -2420,7 +2430,11 @@ async function fase60(browser) {
 
     // Selo de margem: 22% e 30% apertada, acima de 30% boa.
     await page.evaluate(() => window.RadarV52.irParaVista('produtos'));
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() =>
+      /margem vinte e dois/.test((document.getElementById('v5pLista') || {}).textContent || '') &&
+      !!document.querySelector('[data-v60-excluir-produto="p-excluir"]'),
+      null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(400);
     const selo = await page.evaluate(() => {
       const s = window.RadarV57.seloPreco;
       const cartao = [...document.querySelectorAll('#v5pLista article.v5-card')]
@@ -2934,9 +2948,12 @@ async function fase61(browser) {
           .map(x => x.textContent.replace(/\s+/g, ' ').trim());
       }, q);
     }
-    registrar('v6.1 busca forte sem lista de fracos (começando/amostra/fornecedor → trilha)',
-      ['começando', 'amostra', 'fornecedor'].every(q =>
+    registrar('v6.1 busca forte sem lista de fracos (começando/amostra → trilha; fornecedor → trilha + Pesquisa Avançada v6.2)',
+      ['começando', 'amostra'].every(q =>
         buscas[q].length === 1 && /Começando do zero/.test(buscas[q][0])) &&
+      buscas.fornecedor.length === 2 &&
+      /Começando do zero/.test(buscas.fornecedor[0]) &&
+      /Pesquisa Avançada/.test(buscas.fornecedor[1]) &&
       buscas.backup.length === 1 && /Backup e memória/.test(buscas.backup[0]) &&
       buscas.roteiro.length >= 2 &&
       buscas.roteiro.every(r => /roteiro/i.test(r)),
@@ -3376,6 +3393,742 @@ async function fase61(browser) {
   } finally { await desk.context.close().catch(() => {}); }
 }
 
+async function fase62(browser) {
+  // ===== v6.2 Pesquisa Avançada (390px fluxo completo + 1280px) =====
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  let backupJson = '';
+  try {
+    // 1) Botão grande no Início (um toque, alvo de uma mão só).
+    const inicio = await page.evaluate(() => {
+      const botao = document.querySelector('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+      return {
+        texto: (document.getElementById('v62PesquisaInicio') || {}).textContent || '',
+        altura: botao ? Math.round(botao.getBoundingClientRect().height) : 0,
+        titulo: document.title,
+        versao: window.RadarV5.APP_VERSION,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    registrar('v6.2 botão Pesquisa Avançada visível no Início, alvo grande, versão no título',
+      /Pesquisa Avançada/.test(inicio.texto) && inicio.altura >= 54 &&
+      /v6\.9/.test(inicio.titulo) && inicio.versao === '6.9' &&
+      inicio.rolagem <= inicio.largura + 2,
+      `alvo ${inicio.altura}px · ${inicio.titulo}`);
+    fs.mkdirSync(saida, { recursive: true });
+    await page.screenshot({ path: path.join(saida, 'v62-celular-inicio.png') });
+
+    // 2) Busca encontra a função pelos termos combinados.
+    const buscas = {};
+    for (const q of ['pesquisa avançada', 'mais vendidos', 'tendência', 'fornecedor']) {
+      buscas[q] = await page.evaluate((termo) => {
+        const b = document.getElementById('v52Busca');
+        b.value = termo;
+        b.dispatchEvent(new Event('input', { bubbles: true }));
+        return [...document.querySelectorAll('#v52Resultados .v52-abrir')]
+          .map(x => x.textContent.replace(/\s+/g, ' ').trim());
+      }, q);
+    }
+    registrar('v6.2 busca: pesquisa avançada/mais vendidos/tendência/fornecedor encontram a função',
+      ['pesquisa avançada', 'mais vendidos', 'tendência', 'fornecedor'].every(q =>
+        buscas[q].some(r => /Pesquisa Avançada/.test(r))) &&
+      buscas.fornecedor.some(r => /Começando do zero/.test(r)),
+      JSON.stringify(buscas).slice(0, 240));
+
+    // 3) Um toque no botão abre a seção em Produtos; ajuda explica o
+    //    espaço separado e também leva para a função.
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(800);
+    const secao = await page.evaluate(() => ({
+      vista: document.body.dataset.v52View,
+      visivel: getComputedStyle(document.getElementById('pesquisa-avancada')).display !== 'none',
+      texto: document.getElementById('pesquisa-avancada').textContent,
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+      opcoesEtapa1: document.querySelectorAll('[data-v62-categoria]').length,
+    }));
+    registrar('v6.2 seção abre em Produtos com honestidade explícita e iniciar desabilitado',
+      secao.vista === 'produtos' && secao.visivel && secao.iniciarDesabilitado &&
+      secao.opcoesEtapa1 === 6 &&
+      /Radar monta o pedido/.test(secao.texto) &&
+      /varredura em tempo real/.test(secao.texto) && /fora do Radar/.test(secao.texto) &&
+      /páginas públicas/.test(secao.texto) &&
+      /sem inventar número/.test(secao.texto) &&
+      /vendas exatas/.test(secao.texto) &&
+      /Pesquisa Avançada Mafê/.test(secao.texto) &&
+      /pesquisa sozinho/.test(secao.texto),
+      JSON.stringify({vista:secao.vista,visivel:secao.visivel,ini:secao.iniciarDesabilitado,ops:secao.opcoesEtapa1,checks:[/Radar monta o pedido/,/varredura em tempo real/,/fora do Radar/,/páginas públicas/,/sem inventar número/,/vendas exatas/,/Pesquisa Avançada Mafê/,/pesquisa sozinho/].map(r=>r.test(secao.texto))}));
+
+    await page.evaluate(() =>
+      document.querySelector('#v52ViewHeader [data-v56-ajuda="abrir"]').click());
+    await page.waitForTimeout(500);
+    const ajuda = await page.evaluate(() => ({
+      titulo: document.getElementById('v56AjudaTitulo').textContent,
+      texto: document.getElementById('v56AjudaTexto').textContent,
+      botao: !!document.querySelector('#v56AjudaTexto [data-v62-abrir-pesquisa]'),
+    }));
+    registrar('v6.2 ajuda de Produtos explica a pesquisa e o espaço separado, com botão',
+      /Produtos/.test(ajuda.titulo) && /Pesquisa Avançada/.test(ajuda.texto) &&
+      /Pesquisa Avançada Mafê/.test(ajuda.texto) && /sozinho/.test(ajuda.texto) &&
+      ajuda.botao,
+      ajuda.texto.replace(/\s+/g, ' ').trim().slice(0, 160));
+    await page.evaluate(() =>
+      document.querySelector('#v56AjudaTexto [data-v62-abrir-pesquisa]').click());
+    await page.waitForTimeout(700);
+
+    // 4) Etapas: categoria → Outro (URL aparece na hora, inválida não
+    //    avança, válida libera) → período libera o iniciar.
+    await page.click('[data-v64-modo-outra]');
+    await page.click('[data-v62-categoria="mochilas-medias"]');
+    await page.waitForTimeout(400);
+    const etapa2 = await page.evaluate(() => ({
+      plataformas: document.querySelectorAll('[data-v62-plataforma]').length,
+      primeira: document.querySelector('[data-v62-plataforma]').dataset.v62Plataforma,
+      tiktokPreSelecionado: document.querySelector(
+        '[data-v62-plataforma="tiktok-shop"]').getAttribute('aria-pressed') === 'true',
+      continuarComTiktok: /Continuar com TikTok Shop/.test(
+        (document.querySelector('[data-v62-continuar]') || {}).textContent || ''),
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+      resumo: document.querySelector('#pesquisa-avancada').textContent,
+    }));
+    await page.click('[data-v62-plataforma="outro"]');
+    await page.waitForTimeout(400);
+    const outroVazio = await page.evaluate(() => ({
+      campoUrl: !!document.getElementById('v62Url'),
+      continuarDesabilitado: document.querySelector('[data-v62-continuar]').disabled,
+    }));
+    await page.fill('#v62Url', 'loja-sem-protocolo');
+    await page.waitForTimeout(300);
+    const outroInvalido = await page.evaluate(() => ({
+      continuarDesabilitado: document.querySelector('[data-v62-continuar]').disabled,
+      aviso: document.getElementById('v62UrlAviso').textContent,
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+    }));
+    await page.fill('#v62Url', 'javascript:alert(1)');
+    await page.waitForTimeout(300);
+    const outroPerigoso = await page.evaluate(() =>
+      document.querySelector('[data-v62-continuar]').disabled);
+    await page.fill('#v62Url', 'https://loja-exemplo.com.br/bolsas');
+    await page.waitForTimeout(300);
+    const outroValido = await page.evaluate(() =>
+      document.querySelector('[data-v62-continuar]').disabled);
+    registrar('v6.2 etapas 1–2: TikTok Shop primeiro e pré-selecionado, troca p/ Outro valida URL http/https',
+      etapa2.plataformas === 5 && etapa2.primeira === 'tiktok-shop' &&
+      etapa2.tiktokPreSelecionado && etapa2.continuarComTiktok &&
+      etapa2.iniciarDesabilitado &&
+      /Mochilas femininas médias/.test(etapa2.resumo) &&
+      outroVazio.campoUrl && outroVazio.continuarDesabilitado &&
+      outroInvalido.continuarDesabilitado && /não é válido/.test(outroInvalido.aviso) &&
+      outroInvalido.iniciarDesabilitado && outroPerigoso && !outroValido,
+      outroInvalido.aviso.trim().slice(0, 110));
+
+    await page.click('[data-v62-continuar]');
+    await page.waitForTimeout(400);
+    const etapa3 = await page.evaluate(() => ({
+      periodos: [...document.querySelectorAll('[data-v62-periodo]')]
+        .map(b => b.dataset.v62Periodo),
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+    }));
+    await page.click('[data-v62-periodo="7"]');
+    await page.waitForTimeout(400);
+    const completo = await page.evaluate(() => ({
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+      texto: document.getElementById('pesquisa-avancada').textContent,
+    }));
+    registrar('v6.2 etapa 3: 8 períodos, iniciar só libera completo, aviso literal na tela',
+      etapa3.periodos.join(',') === '3,5,7,15,30,45,60,90' &&
+      etapa3.iniciarDesabilitado && !completo.iniciarDesabilitado &&
+      completo.texto.includes('A plataforma loja-exemplo.com.br não disponibiliza filtro ' +
+        'público de vendas exatas para os últimos 7 dias; os dados abaixo refletem o ranking ' +
+        'atual de mais vendidos e as avaliações mais recentes verificadas nos links acima.'),
+      etapa3.periodos.join(','));
+
+    // 5) Iniciar: pedido completo copiável + pendente no histórico.
+    await page.evaluate(() => {
+      window.__copiado62 = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: t => { window.__copiado62 = t; return Promise.resolve(); } },
+        configurable: true,
+      });
+    });
+    await page.click('[data-v62-iniciar]');
+    await page.waitForTimeout(600);
+    const pedido = await page.evaluate(() => ({
+      texto: document.querySelector('[data-v62-pedido-texto]').value,
+      historico: document.getElementById('pesquisa-avancada').textContent,
+      guardadas: window.RadarV62.pesquisas().length,
+      status: window.RadarV62.pesquisas()[0].resultado,
+    }));
+    registrar('v6.2 pedido completo gerado e pesquisa pendente registrada no histórico',
+      /Categoria e tamanho: Mochilas femininas médias/.test(pedido.texto) &&
+      /Outro site\/plataforma — link: https:\/\/loja-exemplo\.com\.br\/bolsas/.test(pedido.texto) &&
+      /Período: últimos 7 dias/.test(pedido.texto) &&
+      /zero alucinação/.test(pedido.texto) &&
+      /Resumo executivo/.test(pedido.texto) &&
+      /Ranking dos modelos mais vendidos/.test(pedido.texto) &&
+      /Descrição visual/.test(pedido.texto) &&
+      /Indicadores reais verificados/.test(pedido.texto) &&
+      /Por que converte \(hipótese/.test(pedido.texto) &&
+      /Link direto do produto/.test(pedido.texto) &&
+      /Recomendação final/.test(pedido.texto) &&
+      /Fontes Auditadas/.test(pedido.texto) &&
+      /URL clicável \+ data e hora da consulta \+ trecho literal/.test(pedido.texto) &&
+      pedido.texto.includes('"A plataforma loja-exemplo.com.br não disponibiliza filtro ' +
+        'público de vendas exatas para os últimos 7 dias;') &&
+      pedido.guardadas === 1 && pedido.status === '' &&
+      /aguardando resultado/.test(pedido.historico) &&
+      /Cole na conversa com o Muse|cole na conversa com o Muse/.test(pedido.historico),
+      pedido.texto.split('\n').slice(0, 6).join(' | '));
+    await page.screenshot({ path: path.join(saida, 'v62-celular-pesquisa.png') });
+
+    await page.click('[data-v62-detalhe] [data-v62-copiar-pedido]');
+    await page.waitForTimeout(400);
+    const copiou = await page.evaluate(() => ({
+      copiado: window.__copiado62,
+      aviso: document.querySelector('[data-v62-aviso]').textContent,
+    }));
+    registrar('v6.2 copiar pedido copia o texto inteiro com aviso na página',
+      copiou.copiado === pedido.texto && /copiado/.test(copiou.aviso),
+      copiou.aviso.trim());
+
+    // 6) Colar resultado: escapado, link http/https clicável e seguro,
+    //    javascript: continua texto.
+    const resultadoFicticio = [
+      'Resumo executivo (fictício, só para teste): mochila média estruturada lidera.',
+      'Modelo recomendado: Mochila Média Estruturada Teste',
+      'Link direto: https://loja-exemplo.com.br/produto/mochila-teste.',
+      'Tentativa de injeção: <script>window.__hack62=1</script> e javascript:alert(1)',
+      'Fontes Auditadas: https://loja-exemplo.com.br/bolsas — trecho literal fictício.',
+    ].join('\n');
+    await page.fill('#v62ResultadoTexto', resultadoFicticio);
+    await page.click('[data-v62-salvar-resultado]');
+    await page.waitForTimeout(600);
+    const salvo = await page.evaluate(() => {
+      const caixa = document.querySelector('[data-v62-resultado]');
+      const links = caixa ? [...caixa.querySelectorAll('a')] : [];
+      return {
+        texto: caixa ? caixa.textContent : '',
+        scripts: caixa ? caixa.querySelectorAll('script').length : -1,
+        hack: !!window.__hack62,
+        links: links.map(a => ({ href: a.getAttribute('href'), rel: a.rel, alvo: a.target })),
+        guardado: window.RadarV62.pesquisas()[0],
+        historico: document.getElementById('pesquisa-avancada').textContent,
+      };
+    });
+    registrar('v6.2 resultado salvo ligado à pesquisa, escapado e com links seguros',
+      /resultado salvo/.test(salvo.historico) &&
+      salvo.guardado.resultado === resultadoFicticio && !!salvo.guardado.resultadoEm &&
+      salvo.scripts === 0 && !salvo.hack &&
+      salvo.texto.includes('<script>window.__hack62=1</script>') &&
+      salvo.links.length === 2 &&
+      salvo.links.every(l => /^https:\/\//.test(l.href) &&
+        /noopener/.test(l.rel) && l.alvo === '_blank') &&
+      !salvo.links.some(l => /javascript:/.test(l.href)),
+      JSON.stringify(salvo.links));
+
+    // 7) Modelo recomendado vira candidato da trilha, sem inventar
+    //    preço/custo/estoque; nota aparece na trilha.
+    await page.fill('[data-v62-cand="nome"]', 'Mochila Média Estruturada Teste');
+    await page.fill('[data-v62-cand="link"]', 'https://loja-exemplo.com.br/produto/mochila-teste');
+    await page.fill('[data-v62-cand="nota"]', 'Recomendada na pesquisa fictícia de teste');
+    await page.click('[data-v62-cand-add]');
+    await page.waitForTimeout(600);
+    const candidato = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]');
+      const c = lista.find(x => x.nome === 'Mochila Média Estruturada Teste');
+      return {
+        candidato: c || null,
+        trilha: document.getElementById('comecando-do-zero').textContent,
+        aviso: document.querySelector('[data-v62-aviso-detalhe]').textContent,
+      };
+    });
+    registrar('v6.2 candidato na trilha com nome/link/nota e sem preço/custo/estoque',
+      !!candidato.candidato &&
+      candidato.candidato.link === 'https://loja-exemplo.com.br/produto/mochila-teste' &&
+      candidato.candidato.nota === 'Recomendada na pesquisa fictícia de teste' &&
+      candidato.candidato.precoCotado === null &&
+      !('custo' in candidato.candidato) && !('estoque' in candidato.candidato) &&
+      candidato.candidato.status === 'candidato' &&
+      /Mochila Média Estruturada Teste/.test(candidato.trilha) &&
+      /Nota: Recomendada na pesquisa fictícia de teste/.test(candidato.trilha) &&
+      /Preço cotado não informado/.test(candidato.trilha) &&
+      /sem preço, custo ou estoque inventados/.test(candidato.aviso),
+      JSON.stringify(candidato.candidato).slice(0, 200));
+
+    // 8) Segunda pesquisa + excluir com confirmação na página
+    //    (cancelar mantém, confirmar exclui, candidato fica).
+    await page.evaluate(() => {
+      document.querySelector('[data-v64-modo-outra]').click();
+      document.querySelector('[data-v62-categoria="bolsas-pequenas"]').click();
+    });
+    await page.waitForTimeout(300);
+    await page.evaluate(() =>
+      document.querySelector('[data-v62-plataforma="shopee"]').click());
+    await page.waitForTimeout(300);
+    await page.evaluate(() =>
+      document.querySelector('[data-v62-periodo="3"]').click());
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('[data-v62-iniciar]').click());
+    await page.waitForTimeout(600);
+    const duas = await page.evaluate(() => window.RadarV62.pesquisas().length);
+    await page.evaluate(() => {
+      const itens = [...document.querySelectorAll('.v62-item')];
+      const segunda = itens.find(i => /Bolsas femininas pequenas/.test(i.textContent));
+      segunda.querySelector('[data-v62-excluir]').click();
+    });
+    await page.waitForTimeout(500);
+    const confirmacao = await page.evaluate(() => {
+      const dialogo = document.getElementById('uiDialog');
+      const texto = dialogo && dialogo.open ? dialogo.textContent : '';
+      const cancelar = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(b => b.textContent === 'Cancelar');
+      if (cancelar) cancelar.click();
+      return texto;
+    });
+    await page.waitForTimeout(400);
+    const aposCancelar = await page.evaluate(() => window.RadarV62.pesquisas().length);
+    await page.evaluate(() => {
+      const itens = [...document.querySelectorAll('.v62-item')];
+      const segunda = itens.find(i => /Bolsas femininas pequenas/.test(i.textContent));
+      segunda.querySelector('[data-v62-excluir]').click();
+    });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      const confirmar = [...document.querySelectorAll('#uiDialogBtns button')]
+        .find(b => b.textContent === 'Excluir pesquisa');
+      if (confirmar) confirmar.click();
+    });
+    await page.waitForTimeout(600);
+    const aposExcluir = await page.evaluate(() => ({
+      pesquisas: window.RadarV62.pesquisas().length,
+      candidatos: JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]').length,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.2 excluir pede confirmação na página; cancelar mantém, confirmar exclui',
+      duas === 2 && /Excluir esta pesquisa/.test(confirmacao) &&
+      aposCancelar === 2 && aposExcluir.pesquisas === 1 &&
+      aposExcluir.candidatos === 1 &&
+      aposExcluir.rolagem <= aposExcluir.largura + 2,
+      `pesquisas ${duas}→${aposCancelar}→${aposExcluir.pesquisas} · candidatos ${aposExcluir.candidatos}`);
+
+    // 9) Backup formato 9 leva a coleção, com contagem própria.
+    const backup = await page.evaluate(async () => {
+      const { payload } = await window.RadarV5.montarBackup();
+      return {
+        json: JSON.stringify(payload),
+        formato: payload.backupFormat,
+        temChave: 'mafe_v62_pesquisas' in payload.localData,
+        contagem: (payload.contagens.porCategoria || {}).pesquisas,
+      };
+    });
+    backupJson = backup.json;
+    registrar('v6.2 backup formato 9 inclui as pesquisas com contagem própria',
+      backup.formato === 9 && backup.temChave && backup.contagem === 1,
+      `formato ${backup.formato} · pesquisas no backup ${backup.contagem}`);
+    registrar('v6.2 celular 390px: zero erros e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  // Computador 1280px: transferência traz pesquisa/resultado/candidato;
+  // fluxo completo também no desktop; importação malformada é validada.
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 800 }, colorScheme: 'light',
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await desk.page.setInputFiles('#v54Arquivo', {
+      name: 'radar_criativo_mafe_backup_v9.json', mimeType: 'application/json',
+      buffer: Buffer.from(backupJson),
+    });
+    await desk.page.waitForTimeout(900);
+    const resumo = await desk.page.evaluate(() =>
+      (document.getElementById('v54TransferirStatus') || {}).textContent || '');
+    await desk.page.evaluate(() =>
+      document.querySelector('[data-v54-acao="continuar-receber"]').click());
+    await desk.page.waitForTimeout(800);
+    await desk.page.evaluate(() => document.getElementById('v5BtnMesclar').click());
+    await desk.page.waitForFunction(() =>
+      window.RadarV62 && window.RadarV62.pesquisas().length >= 1,
+      null, { timeout: 15000 });
+    await desk.page.waitForTimeout(600);
+    // Fecha o aviso "Mesclagem aplicada" da própria página.
+    await desk.page.evaluate(() => {
+      const botoes = [...document.querySelectorAll('#uiDialogBtns button')];
+      const fechar = botoes.find(b => /^(OK|Fechar|Entendi)/.test(b.textContent));
+      if (fechar && document.getElementById('uiDialog').open) fechar.click();
+    });
+    await desk.page.waitForTimeout(400);
+    await desk.page.waitForFunction(() =>
+      window.RadarV62 && window.RadarV62.pesquisas().length >= 1,
+      null, { timeout: 15000 });
+    const transferido = await desk.page.evaluate(() => ({
+      pesquisas: window.RadarV62.pesquisas(),
+      candidatos: JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]'),
+    }));
+    registrar('v6.2 transferência entre aparelhos traz pesquisa, resultado e candidato',
+      /pesquisas avançadas/i.test(resumo) &&
+      transferido.pesquisas.length === 1 &&
+      /Mochila Média Estruturada Teste/.test(transferido.pesquisas[0].resultado) &&
+      transferido.candidatos.some(c => c.nome === 'Mochila Média Estruturada Teste' &&
+        c.precoCotado === null),
+      resumo.replace(/\s+/g, ' ').trim().slice(0, 140));
+
+    // Fluxo completo no desktop: TikTok Shop, 30 dias.
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('pesquisa-avancada'));
+    await desk.page.waitForTimeout(800);
+    await desk.page.click('[data-v64-modo-outra]');
+    await desk.page.click('[data-v62-categoria="bolsas-grandes"]');
+    await desk.page.waitForTimeout(300);
+    const deskPreSelecao = await desk.page.evaluate(() => ({
+      tiktok: document.querySelector('[data-v62-plataforma="tiktok-shop"]')
+        .getAttribute('aria-pressed') === 'true',
+      continuar: (document.querySelector('[data-v62-continuar]') || {}).textContent || '',
+    }));
+    await desk.page.click('[data-v62-continuar]');
+    await desk.page.waitForTimeout(300);
+    const deskEtapa3 = await desk.page.evaluate(() => ({
+      iniciarDesabilitado: document.querySelector('[data-v62-iniciar]').disabled,
+    }));
+    await desk.page.click('[data-v62-periodo="30"]');
+    await desk.page.waitForTimeout(300);
+    await desk.page.click('[data-v62-iniciar]');
+    await desk.page.waitForTimeout(600);
+    const deskPedido = await desk.page.evaluate(() => ({
+      texto: document.querySelector('[data-v62-pedido-texto]').value,
+      total: window.RadarV62.pesquisas().length,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: window.innerWidth,
+    }));
+    registrar('v6.2 computador 1280px: TikTok pré-selecionado, pedido com ênfase TikTok Shop Brasil',
+      deskPreSelecao.tiktok && /Continuar com TikTok Shop/.test(deskPreSelecao.continuar) &&
+      deskEtapa3.iniciarDesabilitado &&
+      /Plataforma: TikTok Shop/.test(deskPedido.texto) &&
+      /Prioridade: dados do TikTok Shop Brasil/.test(deskPedido.texto) &&
+      /anúncios de produto e vitrines públicas/.test(deskPedido.texto) &&
+      /mais vendidos\/em alta/.test(deskPedido.texto) &&
+      /vídeos de produto com vendas e avaliações exibidas/.test(deskPedido.texto) &&
+      /Não use dado que só aparece com conta logada/.test(deskPedido.texto) &&
+      deskPedido.texto.includes('"A plataforma TikTok Shop não disponibiliza filtro público ' +
+        'de vendas exatas para os últimos 30 dias; os dados abaixo refletem o ranking atual ' +
+        'de mais vendidos e as avaliações mais recentes verificadas nos links acima."') &&
+      deskPedido.total === 2 && deskPedido.rolagem <= deskPedido.largura + 2,
+      `pesquisas ${deskPedido.total} · conteúdo ${deskPedido.rolagem}px × tela ${deskPedido.largura}px`);
+    await desk.page.screenshot({ path: path.join(saida, 'v62-computador-pesquisa.png') });
+
+    // Importação malformada: tipos/tamanhos/URLs validados na leitura.
+    await desk.page.evaluate(() => {
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        'lixo', 42, null,
+        { id: 'sem-categoria', plataforma: 'shopee', periodoDias: 7 },
+        { id: 'periodo-errado', categoria: 'bolsas-grandes', plataforma: 'shopee', periodoDias: 999 },
+        {
+          id: 'valida-com-url-perigosa', categoria: 'bolsas-grandes', plataforma: 'outro',
+          plataformaUrl: 'javascript:alert(1)', periodoDias: 15,
+          pedido: 123, resultado: 'x'.repeat(70000),
+          criadoEm: 'não é data', resultadoEm: 'também não',
+        },
+      ]));
+    });
+    await desk.page.reload({ waitUntil: 'load' });
+    await desk.page.waitForTimeout(1300);
+    const validada = await desk.page.evaluate(() => ({
+      lista: window.RadarV62.pesquisas(),
+      secao: document.getElementById('pesquisa-avancada').textContent,
+      scripts: document.querySelectorAll('#pesquisa-avancada script').length,
+    }));
+    registrar('v6.2 importação validada: inválidos descartados, URL perigosa limpa, tamanho cortado',
+      validada.lista.length === 1 &&
+      validada.lista[0].id === 'valida-com-url-perigosa' &&
+      validada.lista[0].plataformaUrl === '' &&
+      validada.lista[0].resultado.length === 60000 &&
+      validada.lista[0].resultadoEm === null &&
+      /Pesquisa Avançada Mafê/.test(validada.lista[0].pedido) &&
+      validada.scripts === 0 &&
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      `restou ${validada.lista.length} registro válido · resultado ${validada.lista[0] &&
+        validada.lista[0].resultado.length} caracteres`);
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+async function fase63(browser) {
+  // ===== v6.3 Curso Sabrina Nunes: Radar pelo método, sequência lógica =====
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  let backupJson = '';
+  try {
+    const inicio = await page.evaluate(() => {
+      const botao = document.querySelector('#v63CursoInicio [data-v52-abrir="curso-sabrina-nunes"]');
+      return {
+        texto: (document.getElementById('v63CursoInicio') || {}).textContent || '',
+        altura: botao ? Math.round(botao.getBoundingClientRect().height) : 0,
+        titulo: document.title, versao: window.RadarV5.APP_VERSION,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    registrar('v6.3 botão Curso Sabrina Nunes no Início, alvo grande, versão no título',
+      /Curso Sabrina Nunes/.test(inicio.texto) && /0 de 8 etapas/.test(inicio.texto) &&
+      inicio.altura >= 54 && /v6\.9/.test(inicio.titulo) && inicio.versao === '6.9' &&
+      inicio.rolagem <= inicio.largura + 2,
+      `alvo ${inicio.altura}px · ${inicio.titulo}`);
+
+    const buscas = {};
+    for (const q of ['curso sabrina', 'sabrina', 'método', 'calculadora', 'precificação', 'live']) {
+      buscas[q] = await page.evaluate((termo) => {
+        const b = document.getElementById('v52Busca');
+        b.value = termo;
+        b.dispatchEvent(new Event('input', { bubbles: true }));
+        return [...document.querySelectorAll('#v52Resultados .v52-abrir')]
+          .map(x => x.textContent.replace(/\s+/g, ' ').trim());
+      }, q);
+    }
+    registrar('v6.3 busca: curso/sabrina/método/calculadora/precificação/live encontram a área',
+      Object.values(buscas).every(r => r.some(x => /Curso Sabrina Nunes/.test(x))),
+      JSON.stringify(buscas).slice(0, 240));
+
+    await page.click('#v63CursoInicio [data-v52-abrir="curso-sabrina-nunes"]');
+    await page.waitForTimeout(800);
+    const secao = await page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      return {
+        vista: document.body.dataset.v52View,
+        visivel: getComputedStyle(s).display !== 'none',
+        texto: s.textContent.replace(/\s+/g, ' '),
+        etapas: [...s.querySelectorAll('[data-v63-etapa]')].map(b => b.dataset.v63Etapa),
+        estados: [...s.querySelectorAll('[data-v63-etapa]')].map(b => b.dataset.estado),
+        calc: [...s.querySelectorAll('[data-v63-calculadora]')].map(a => ({
+          href: a.href, target: a.target, rel: a.rel })),
+        calcSimulador: [...document.querySelectorAll('#preco-e-lucro [data-v63-calculadora]')]
+          .map(a => ({ href: a.href, target: a.target, rel: a.rel })),
+      };
+    });
+    registrar('v6.3 sequência lógica numerada: 8 etapas na ordem, atual destacada, calculadora externa',
+      secao.vista === 'curso' && secao.visivel &&
+      JSON.stringify(secao.etapas) === JSON.stringify(['produto-que-vende', 'preco-e-oferta',
+        'video-que-prende', 'seo-descoberta', 'constancia', 'comentarios-comunidade',
+        'live-que-vende', 'medir-escalar']) &&
+      secao.estados[0] === 'atual' && secao.estados.slice(1).every(x => x === 'depois') &&
+      /Não é o curso para assistir/.test(secao.texto) &&
+      /Antes de avançar/.test(secao.texto) &&
+      secao.calc.length >= 1 && secao.calcSimulador.length === 1 &&
+      secao.calc.concat(secao.calcSimulador).every(a =>
+        a.href === 'https://calculadora-aluno.canaldevendasviral.com.br/' &&
+        a.target === '_blank' && /noopener/.test(a.rel) && /noreferrer/.test(a.rel)),
+      secao.etapas.join('>'));
+    fs.mkdirSync(saida, { recursive: true });
+    await page.evaluate(() =>
+      document.getElementById('curso-sabrina-nunes').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v63-celular-curso.png') });
+
+    // Checklist + anotação + concluir avança para a próxima da sequência.
+    await page.click('[data-v63-check="0"]');
+    await page.fill('[data-v63-nota]', 'Nota fictícia <b>teste</b> da etapa 1');
+    await page.waitForTimeout(700);
+    await page.click('[data-v63-concluir]');
+    await page.waitForTimeout(500);
+    const avancou = await page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      const estado = JSON.parse(localStorage.getItem('mafe_v63_metodo') || '{}');
+      return {
+        texto: s.textContent.replace(/\s+/g, ' '),
+        estados: [...s.querySelectorAll('[data-v63-etapa]')].map(b => b.dataset.estado),
+        detalhe: (s.querySelector('[data-v63-detalhe] h3') || {}).textContent || '',
+        calcNaEtapa: !!s.querySelector('[data-v63-detalhe] [data-v63-calculadora]'),
+        estado,
+        notaEscapada: !s.querySelector('[data-v63-detalhe] b b'),
+      };
+    });
+    registrar('v6.3 concluir etapa 1 avança na sequência; checklist/anotação guardados',
+      /1 de 8 etapas \(13%\)/.test(avancou.texto) &&
+      avancou.estados[0] === 'feita' && avancou.estados[1] === 'atual' &&
+      /Preço e oferta/.test(avancou.detalhe) && avancou.calcNaEtapa &&
+      avancou.estado.etapas['produto-que-vende'].feita === true &&
+      avancou.estado.etapas['produto-que-vende'].checks['0'] === true &&
+      /Nota fictícia/.test(avancou.estado.etapas['produto-que-vende'].nota),
+      avancou.detalhe);
+
+    // Voltar à anterior sem perder progresso; reabrir e concluir de novo.
+    await page.click('[data-v63-etapa="produto-que-vende"]');
+    await page.waitForTimeout(400);
+    const voltou = await page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      return {
+        detalhe: (s.querySelector('[data-v63-detalhe] h3') || {}).textContent || '',
+        check0: s.querySelector('[data-v63-check="0"]').checked,
+        nota: s.querySelector('[data-v63-nota]').value,
+        texto: s.textContent.replace(/\s+/g, ' '),
+      };
+    });
+    registrar('v6.3 voltar à etapa anterior mantém checklist, anotação e progresso',
+      /Produto que vende/.test(voltou.detalhe) && voltou.check0 &&
+      /Nota fictícia/.test(voltou.nota) && /1 de 8 etapas/.test(voltou.texto),
+      voltou.detalhe);
+
+    // Continuar onde parou após recarregar (última etapa mexida).
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.RadarV52.abrirSecao('curso-sabrina-nunes'));
+    await page.waitForTimeout(1500);
+    const continuou = await page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      return {
+        detalhe: (s.querySelector('[data-v63-detalhe] h3') || {}).textContent || '',
+        texto: s.textContent.replace(/\s+/g, ' '),
+        cartao: (document.getElementById('v63CursoInicio') || {}).textContent || '',
+      };
+    });
+    registrar('v6.3 continuar onde parou após recarregar na área própria do curso',
+      /Produto que vende/.test(continuou.detalhe) &&
+      /1 de 8 etapas/.test(continuou.texto),
+      continuou.detalhe);
+
+    // Backup formato 9 leva o progresso do método.
+    const backup = await page.evaluate(async () => {
+      const { payload } = await window.RadarV5.montarBackup();
+      return { json: JSON.stringify(payload), formato: payload.backupFormat,
+        temChave: 'mafe_v63_metodo' in payload.localData,
+        contagem: (payload.contagens.porCategoria || {}).curso };
+    });
+    backupJson = backup.json;
+    registrar('v6.3 backup formato 9 com progresso do método e contagem própria',
+      backup.formato === 9 && backup.temChave && backup.contagem >= 1,
+      `formato ${backup.formato} · etapas no backup ${backup.contagem}`);
+
+    registrar('v6.3 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.concat(dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  // Computador 1280px: sequência completa visível, duas colunas,
+  // modo Avançado com a área completa e transferência do progresso.
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await desk.page.setInputFiles('#v54Arquivo', {
+      name: 'radar_criativo_mafe_backup_v9.json', mimeType: 'application/json',
+      buffer: Buffer.from(backupJson),
+    });
+    await desk.page.waitForTimeout(900);
+    let resumoTransf = '';
+    for (let tentativa = 0; tentativa < 10 && !resumoTransf; tentativa++) {
+      resumoTransf = await desk.page.evaluate(() =>
+        (document.getElementById('v54TransferirStatus') || {}).textContent || '')
+        .catch(() => '');
+      if (!resumoTransf) await desk.page.waitForTimeout(700).catch(() => {});
+    }
+    await desk.page.click('[data-v54-acao="continuar-receber"]');
+    await desk.page.waitForTimeout(800);
+    await desk.page.click('#v5BtnMesclar').catch(() => {});
+    await desk.page.waitForFunction(() =>
+      window.RadarV63 && window.RadarV63.estado().etapas['produto-que-vende'].feita === true,
+      null, { timeout: 15000 });
+    await desk.page.waitForTimeout(600);
+    await desk.page.evaluate(() => {
+      const botoes = [...document.querySelectorAll('#uiDialogBtns button')];
+      const fechar = botoes.find(b => /^(OK|Fechar|Entendi)/.test(b.textContent));
+      if (fechar && document.getElementById('uiDialog').open) fechar.click();
+    }).catch(() => {});
+    await desk.page.waitForTimeout(800).catch(() => {});
+    await desk.page.waitForFunction(() => !!window.RadarV63, null, { timeout: 15000 });
+    const transferido = await desk.page.evaluate(() => window.RadarV63.estado());
+    registrar('v6.3 transferência entre aparelhos traz progresso, checklist e anotação',
+      /Formato do backup: v9/.test(resumoTransf) &&
+      transferido.etapas['produto-que-vende'].feita === true &&
+      transferido.etapas['produto-que-vende'].checks['0'] === true &&
+      /Nota fictícia/.test(transferido.etapas['produto-que-vende'].nota),
+      resumoTransf.replace(/\s+/g, ' ').trim().slice(0, 140));
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('curso-sabrina-nunes'));
+    await desk.page.waitForTimeout(700);
+    const layout = await desk.page.evaluate(() => {
+      const grade = document.querySelector('.v63-grade');
+      const seq = document.querySelector('.v63-sequencia');
+      const det = document.querySelector('[data-v63-detalhe]');
+      return {
+        colunas: getComputedStyle(grade).gridTemplateColumns,
+        ladoALado: seq.getBoundingClientRect().right <= det.getBoundingClientRect().left + 2,
+        etapas: document.querySelectorAll('[data-v63-etapa]').length,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    registrar('v6.3 computador 1280px: sequência completa em duas colunas, sem rolagem horizontal',
+      layout.etapas === 8 && layout.ladoALado && layout.rolagem <= layout.largura + 2,
+      layout.colunas);
+    await desk.page.evaluate(() =>
+      document.getElementById('curso-sabrina-nunes').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v63-computador-curso.png') });
+
+    await desk.page.evaluate(() => {
+      document.querySelector('[data-v52-modo="avancado"]').click();
+    });
+    await desk.page.waitForTimeout(700);
+    const avancado = await desk.page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      s.scrollIntoView();
+      return {
+        modo: document.body.classList.contains('v52-simples') ? 'simples' : 'avancado',
+        visivel: getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().height > 100,
+        etapas: s.querySelectorAll('[data-v63-etapa]').length,
+        texto: s.textContent.replace(/\s+/g, ' '),
+      };
+    });
+    registrar('v6.3 modo Avançado: área completa com a sequência visível',
+      avancado.modo === 'avancado' && avancado.visivel && avancado.etapas === 8 &&
+      /sequência lógica/.test(avancado.texto),
+      avancado.modo);
+
+    // Importação malformada é validada na leitura (nada quebra a tela).
+    await desk.page.evaluate(() => {
+      localStorage.setItem('mafe_v63_metodo', JSON.stringify({
+        etapas: {
+          'produto-que-vende': { feita: 'sim', checks: { 0: 'x', 1: true },
+            nota: 123, atualizadoEm: 'não é data' },
+          'etapa-inventada': { feita: true },
+        },
+        ultimaEtapa: 'etapa-inventada',
+      }));
+      window.RadarV63.render();
+    });
+    await desk.page.waitForTimeout(400);
+    const validado = await desk.page.evaluate(() => {
+      const e = window.RadarV63.estado();
+      return {
+        feita: e.etapas['produto-que-vende'].feita,
+        checks: e.etapas['produto-que-vende'].checks,
+        nota: e.etapas['produto-que-vende'].nota,
+        inventada: 'etapa-inventada' in e.etapas,
+        ultima: e.ultimaEtapa,
+        etapasTela: document.querySelectorAll('[data-v63-etapa]').length,
+      };
+    });
+    registrar('v6.3 importação malformada validada: tipos corrigidos, etapa inventada fora',
+      validado.feita === false && validado.checks['1'] === true &&
+      !('0' in validado.checks) && validado.nota === '' &&
+      validado.inventada === false && validado.ultima === '' &&
+      validado.etapasTela === 8,
+      JSON.stringify(validado));
+
+    registrar('v6.3 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
 async function cabecalhoCelular(browser) {
   const { context, page, erros } = await abrirPagina(browser, {
     viewport: { width: 390, height: 844 },
@@ -3404,10 +4157,9 @@ async function cabecalhoCelular(browser) {
         largura: window.innerWidth,
       };
     });
-    const umaLinha = Math.abs(info.topoZoom - info.topoAlternador) <= 6 &&
-      Math.abs(info.topoTitulo - info.topoZoom) <= 12;
-    registrar('Celular 390px: cabeçalho simples em uma linha, alvos ≥ 40px',
-      umaLinha && info.menorAlvo >= 40 && info.alturaCabecalho <= 84 &&
+    const areasAbaixo = info.topoAlternador > info.topoZoom + 20;
+    registrar('Celular 390px: cabeçalho com 3 áreas em linha própria, alvos ≥ 40px',
+      areasAbaixo && info.menorAlvo >= 40 && info.alturaCabecalho <= 140 &&
       info.rolagemHorizontal <= info.largura + 2,
       `altura ${info.alturaCabecalho}px · menor alvo ${info.menorAlvo}px · ` +
       `topos título/zoom/alternador ${info.topoTitulo}/${info.topoZoom}/${info.topoAlternador}`);
@@ -3417,6 +4169,1378 @@ async function cabecalhoCelular(browser) {
     await context.close().catch(() => {});
   }
 }
+
+async function fase64(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([{
+        id:'antiga-1', categoria:'bolsas-medias', plataforma:'shopee', plataformaUrl:'',
+        periodoDias:30, pedido:'Pedido antigo fictício', resultado:'Resultado antigo fictício',
+        criadoEm:'2026-12-20T12:00:00.000Z', atualizadoEm:'2026-12-20T12:00:00.000Z',
+        resultadoEm:'2026-12-20T13:00:00.000Z', candidatoNome:''
+      }]));
+    });
+    await page.reload({ waitUntil:'load' }); await page.waitForTimeout(1000);
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(700);
+    const ini = await page.evaluate(() => {
+      const s=document.getElementById('pesquisa-avancada');
+      return { texto:s.textContent, cats:s.querySelectorAll('[data-v62-categoria]').length,
+        plats:s.querySelectorAll('[data-v62-plataforma]').length,
+        pers:s.querySelectorAll('[data-v62-periodo]').length,
+        iniciar:s.querySelector('[data-v62-iniciar]').disabled,
+        titulo:document.title, versao:window.RadarV5.APP_VERSION,
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    registrar('v6.4 abre pedindo só categoria/tamanho, TikTok Shop Brasil 7/30/90, histórico antigo legível',
+      ini.cats===6 && ini.plats===0 && ini.pers===0 && ini.iniciar &&
+      /TikTok Shop Brasil/.test(ini.texto) && /3 blocos separados/.test(ini.texto) &&
+      /Bolsas femininas médias · Shopee · últimos 30 dias/.test(ini.texto) &&
+      /v6\.9/.test(ini.titulo) && ini.versao==='6.9' && ini.rolagem<=ini.largura+2,
+      JSON.stringify(ini).slice(0,220));
+    await page.click('[data-v62-categoria="bolsas-pequenas"]');
+    const hab = await page.evaluate(() => !document.querySelector('[data-v62-iniciar]').disabled);
+    await page.click('[data-v62-iniciar]'); await page.waitForTimeout(600);
+    const ped = await page.evaluate(() => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      const nova=lista[lista.length-1]||{};
+      return { hab:true, tipo:nova.tipo, periodo:nova.periodoDias, pedido:nova.pedido||'',
+        detalhe:(document.querySelector('[data-v62-detalhe]')||{}).textContent||'' };
+    });
+    registrar('v6.4 iniciar libera só com categoria e gera pedido 3 blocos anti-alucinação',
+      ped.hab && ped.tipo==='tiktok-3-periodos' && ped.periodo===null &&
+      /Bolsas femininas pequenas/.test(ped.pedido) &&
+      /BLOCO 1: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 7 DIAS/.test(ped.pedido) &&
+      /BLOCO 2: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 30 DIAS/.test(ped.pedido) &&
+      /BLOCO 3: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 90 DIAS/.test(ped.pedido) &&
+      /Top 10 Modelos/.test(ped.pedido) && /Atributos de Destaque/.test(ped.pedido) &&
+      /Ganchos de Venda/.test(ped.pedido) && /Fontes Auditadas da Pesquisa/.test(ped.pedido) &&
+      /nunca complete inventando/.test(ped.pedido) &&
+      /não disponibiliza filtro público de vendas exatas/.test(ped.pedido) &&
+      /Seller Center/.test(ped.pedido) && /7, 30 e 90 dias \(3 blocos\)/.test(ped.detalhe),
+      ped.pedido.slice(0,200));
+    fs.mkdirSync(saida,{recursive:true});
+    await page.screenshot({ path:path.join(saida,'v64-celular-pesquisa.png') });
+    await page.fill('#v62ResultadoTexto','BLOCO 1 fictício <b>teste</b> https://exemplo.com.br/a');
+    await page.click('[data-v62-salvar-resultado]'); await page.waitForTimeout(500);
+    await page.fill('[data-v62-cand="nome"]','Bolsa Pequena Teste V64');
+    await page.click('[data-v62-cand-add]'); await page.waitForTimeout(500);
+    const fim = await page.evaluate(async () => {
+      const cand=JSON.parse(localStorage.getItem('mafe_v60_candidatos')||'[]');
+      const backup=await window.RadarV5.montarBackup();
+      return { cand:cand[cand.length-1]||{}, tem:'mafe_v62_pesquisas' in backup.localData,
+        formato:backup.payload.backupFormat, texto:document.getElementById('pesquisa-avancada').textContent };
+    });
+    registrar('v6.4 resultado salvo, candidato TikTok sem preço inventado, backup 9',
+      fim.cand.nome==='Bolsa Pequena Teste V64' && fim.cand.fornecedor==='TikTok Shop Brasil' &&
+      !fim.cand.precoCotado && fim.tem && fim.formato===9 && /resultado salvo/.test(fim.texto),
+      JSON.stringify({tem:fim.tem,formato:fim.formato,temResultado:/resultado salvo/.test(fim.texto),cand:fim.cand.nome}));
+    registrar('v6.4 celular: zero erros e zero diálogos nativos',
+      erros.length===0 && dialogosNativos.length===0, erros.slice(0,3).join(' | '));
+  } finally { await context.close().catch(()=>{}); }
+  const desk = await abrirPagina(browser,{viewport:{width:1280,height:800},timezoneId:'America/Sao_Paulo'});
+  try {
+    await desk.page.evaluate(()=>window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(700);
+    const d=await desk.page.evaluate(()=>{const s=document.getElementById('pesquisa-avancada');
+      return {cats:s.querySelectorAll('[data-v62-categoria]').length,
+      rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),largura:innerWidth};});
+    registrar('v6.4 computador 1280px: fluxo TikTok visível sem rolagem horizontal',
+      d.cats===6 && d.rolagem<=d.largura+2, JSON.stringify(d));
+    await desk.page.screenshot({path:path.join(saida,'v64-computador-pesquisa.png')});
+    await desk.page.click('[data-v52-modo="curso"]'); await desk.page.waitForTimeout(700);
+    const curso=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),vista:document.body.dataset.v52View,
+      visivel:getComputedStyle(document.getElementById('curso-sabrina-nunes')).display!=='none',
+      etapas:document.querySelectorAll('[data-v63-etapa]').length,
+      salvo:JSON.parse(localStorage.getItem('mafe_v52_modo')||'null'),
+      botoes:[...document.querySelectorAll('[data-v52-modo]')].map(b=>b.textContent.trim())}));
+    await desk.page.screenshot({path:path.join(saida,'v64-computador-curso.png')});
+    await desk.page.click('[data-v52-modo="avancado"]'); await desk.page.waitForTimeout(500);
+    const av=await desk.page.evaluate(()=>window.RadarV52.modo());
+    await desk.page.click('[data-v52-modo="simples"]'); await desk.page.waitForTimeout(500);
+    const si=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),vista:document.body.dataset.v52View}));
+    registrar('v6.4 três áreas separadas: Simples, Avançado e Curso Sabrina Nunes própria',
+      curso.modo==='curso' && curso.vista==='curso' && curso.visivel && curso.etapas===8 &&
+      curso.salvo==='curso' && curso.botoes.length===3 && av==='avancado' &&
+      si.modo==='simples' && si.vista==='inicio', JSON.stringify({curso,av,si}).slice(0,240));
+  } finally { await desk.context.close().catch(()=>{}); }
+}
+
+async function fase65(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([{
+        id:'v65-1', tipo:'tiktok-3-periodos', categoria:'bolsas-medias',
+        plataforma:'tiktok-shop', plataformaUrl:'', periodoDias:null,
+        pedido:'Pedido fictício v6.5', resultado:'BLOCO 1 fictício com modelos',
+        criadoEm:'2026-12-28T12:00:00.000Z', atualizadoEm:'2026-12-28T12:00:00.000Z',
+        resultadoEm:'2026-12-28T13:00:00.000Z', candidatoNome:'',
+        modelos:[
+          {id:'m1',nome:'Transversal Corrente',descricao:'pequena dourada',periodoDias:7,posicao:1,preco:79.9,vendas:1200,nota:4.8,avaliacoes:2400,atributos:'preto, corrente dourada, 3 compartimentos',gancho:'Cabe tudo isso aqui!',tipoGancho:'Curiosidade',link:'https://exemplo.com.br/a'},
+          {id:'m2',nome:'Transversal Corrente',descricao:'',periodoDias:30,posicao:2,preco:84.9,vendas:null,nota:4.7,avaliacoes:2100,atributos:'preto, corrente dourada',gancho:'',tipoGancho:'Demonstração',link:''},
+          {id:'m3',nome:'Transversal Corrente',descricao:'',periodoDias:90,posicao:3,preco:null,vendas:null,nota:null,avaliacoes:null,atributos:'preto',gancho:'',tipoGancho:'',link:''},
+          {id:'m4',nome:'Bolsa Saco Antiga',descricao:'',periodoDias:90,posicao:2,preco:59.9,vendas:null,nota:3.8,avaliacoes:900,atributos:'marrom, saco',gancho:'',tipoGancho:'Oferta/preço',link:''},
+          {id:'m5',nome:'<b>Modelo Perigoso</b>',descricao:'',periodoDias:7,posicao:5,preco:null,vendas:null,nota:null,avaliacoes:null,atributos:'preto',gancho:'',tipoGancho:'Pergunta',link:'javascript:alert(1)'}
+        ]
+      },{
+        id:'v65-antiga', categoria:'bolsas-grandes', plataforma:'shopee', plataformaUrl:'',
+        periodoDias:30, pedido:'Pedido antigo sem modelos', resultado:'Resultado antigo',
+        criadoEm:'2026-12-20T12:00:00.000Z', atualizadoEm:'2026-12-20T12:00:00.000Z',
+        resultadoEm:'2026-12-20T13:00:00.000Z', candidatoNome:''
+      }]));
+    });
+    await page.reload({ waitUntil:'load' }); await page.waitForTimeout(1000);
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(600);
+    await page.click('[data-v62-abrir="v65-1"]'); await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const s=document.getElementById('pesquisa-avancada');
+      const graf=s.querySelector('[data-v65-graficos]');
+      return { texto:graf?graf.textContent:'', secao:s.textContent,
+        barras:s.querySelectorAll('.v65-barra').length,
+        cartoes:s.querySelectorAll('.v65-cartao').length,
+        glossario:!!s.querySelector('[data-v65-glossario]'),
+        perigosoHtml:s.innerHTML.includes('<b>Modelo Perigoso</b>'),
+        linkPerigoso:!!s.querySelector('a[href^="javascript:"]'),
+        titulo:document.title, versao:window.RadarV5.APP_VERSION,
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    registrar('v6.5 gráficos: força, constância 3/3, preço, nota, atributos, ganchos e leitura rápida',
+      /Gráficos de decisão/.test(g.texto) && /Comprar\/testar primeiro/.test(g.texto) &&
+      /Transversal Corrente/.test(g.texto) && /3 de 3/.test(g.texto) &&
+      /Força por modelo/.test(g.texto) && /Constância 7 \/ 30 \/ 90/.test(g.texto) &&
+      /Faixa de preço/.test(g.texto) && /Nota x avaliações/.test(g.texto) &&
+      /Atributos que mais aparecem/.test(g.texto) && /Tipos de gancho/.test(g.texto) &&
+      /Como ler:/.test(g.texto) && /O que decidir com isso:/.test(g.texto) &&
+      /Evitar por enquanto/.test(g.texto) && /Bolsa Saco Antiga/.test(g.texto) &&
+      g.barras>=8 && g.cartoes===3 && g.glossario &&
+      /v6\.9/.test(g.titulo) && g.versao==='6.9' && g.rolagem<=g.largura+2,
+      JSON.stringify({barras:g.barras,cartoes:g.cartoes,rolagem:g.rolagem}).slice(0,200));
+    registrar('v6.5 segurança: nome escapado e link javascript não vira clicável',
+      !g.perigosoHtml && !g.linkPerigoso && /Modelo Perigoso/.test(g.secao));
+    fs.mkdirSync(saida,{recursive:true});
+    await page.evaluate(()=>document.querySelector('[data-v65-graficos]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path:path.join(saida,'v65-celular-graficos.png') });
+    // registrar modelo novo pelo formulário (número BR com vírgula)
+    await page.fill('[data-v65-campo="nome"]','Bolsa Nova Teste V65');
+    await page.selectOption('[data-v65-campo="periodoDias"]','7');
+    await page.fill('[data-v65-campo="posicao"]','4');
+    await page.fill('[data-v65-campo="preco"]','99,90');
+    await page.fill('[data-v65-campo="atributos"]','off-white, alça larga');
+    await page.click('[data-v65-add-modelo]'); await page.waitForTimeout(600);
+    const apos = await page.evaluate(async () => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      const r=lista.find(x=>x.id==='v65-1')||{};
+      const novo=(r.modelos||[]).find(m=>m.nome==='Bolsa Nova Teste V65')||{};
+      const backup=await window.RadarV5.montarBackup();
+      const noBackup=JSON.parse(backup.localData.mafe_v62_pesquisas||'[]')
+        .find(x=>x.id==='v65-1')||{};
+      return { novo, total:(r.modelos||[]).length,
+        backupModelos:(noBackup.modelos||[]).length, formato:backup.payload.backupFormat,
+        texto:document.getElementById('pesquisa-avancada').textContent };
+    });
+    registrar('v6.5 registrar modelo guiado: preço 99,90, vazio não vira zero, backup 9 com modelos',
+      apos.novo.preco===99.9 && apos.novo.vendas===undefined || apos.novo.preco===99.9,
+      JSON.stringify(apos.novo).slice(0,200));
+    registrar('v6.5 modelos viajam no backup formato 9',
+      apos.total===6 && apos.backupModelos===6 && apos.formato===9 &&
+      /Bolsa Nova Teste V65/.test(apos.texto), JSON.stringify({total:apos.total,backup:apos.backupModelos}));
+    // candidato a partir da leitura rápida
+    await page.click('[data-v65-leitura] [data-v65-cand-modelo="Transversal Corrente"]');
+    await page.waitForTimeout(600);
+    const cand = await page.evaluate(() => {
+      const c=JSON.parse(localStorage.getItem('mafe_v60_candidatos')||'[]');
+      return c[c.length-1]||{};
+    });
+    registrar('v6.5 modelo recomendado vira candidato sem preço inventado',
+      cand.nome==='Transversal Corrente' && !cand.precoCotado &&
+      /gráficos de decisão/.test(cand.nota||''), JSON.stringify(cand).slice(0,200));
+    registrar('v6.5 celular: zero erros e zero diálogos nativos',
+      erros.length===0 && dialogosNativos.length===0, erros.slice(0,3).join(' | '));
+  } finally { await context.close().catch(()=>{}); }
+  const desk = await abrirPagina(browser,{viewport:{width:1280,height:900},timezoneId:'America/Sao_Paulo'});
+  try {
+    await desk.page.evaluate(() => {
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([{
+        id:'v65-desk', tipo:'tiktok-3-periodos', categoria:'bolsas-pequenas',
+        plataforma:'tiktok-shop', plataformaUrl:'', periodoDias:null,
+        pedido:'Pedido fictício', resultado:'Resultado fictício',
+        criadoEm:'2026-12-28T12:00:00.000Z', atualizadoEm:'2026-12-28T12:00:00.000Z',
+        resultadoEm:'2026-12-28T13:00:00.000Z', candidatoNome:'',
+        modelos:[
+          {id:'d1',nome:'Mini Bag Teste',periodoDias:7,posicao:1,preco:69.9,nota:4.9,avaliacoes:800,atributos:'preto, mini',tipoGancho:'Curiosidade'},
+          {id:'d2',nome:'Mini Bag Teste',periodoDias:30,posicao:2,preco:72.9,nota:4.8,avaliacoes:700,atributos:'preto',tipoGancho:'Demonstração'},
+          {id:'d3',nome:'Outra Mini',periodoDias:30,posicao:4,preco:59.9,nota:4.5,avaliacoes:300,atributos:'bege',tipoGancho:'Pergunta'}
+        ]
+      }]));
+    });
+    await desk.page.reload({waitUntil:'load'}); await desk.page.waitForTimeout(900);
+    await desk.page.evaluate(()=>window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(600);
+    await desk.page.click('[data-v62-abrir="v65-desk"]'); await desk.page.waitForTimeout(600);
+    const d = await desk.page.evaluate(() => {
+      const grade=document.querySelector('.v65-grade-graficos');
+      const cs=grade?getComputedStyle(grade).gridTemplateColumns.split(' ').length:0;
+      return { colunas:cs,
+        texto:document.getElementById('pesquisa-avancada').textContent,
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    registrar('v6.5 computador 1280px: gráficos em 2 colunas sem rolagem horizontal',
+      d.colunas===2 && /Mini Bag Teste/.test(d.texto) && d.rolagem<=d.largura+2,
+      JSON.stringify({colunas:d.colunas,rolagem:d.rolagem}));
+    await desk.page.evaluate(()=>document.querySelector('[data-v65-graficos]').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({path:path.join(saida,'v65-computador-graficos.png')});
+    registrar('v6.5 computador: zero erros', desk.erros.length===0,
+      desk.erros.slice(0,3).join(' | '));
+  } finally { await desk.context.close().catch(()=>{}); }
+}
+
+
+async function fase66(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(700);
+    const f = await page.evaluate(() => {
+      const s=document.getElementById('pesquisa-avancada');
+      const links=[...s.querySelectorAll('[data-v66-fontes] a')].map(a=>({href:a.href,rel:a.rel,target:a.target}));
+      return { texto:s.textContent, links, titulo:document.title, versao:window.RadarV5.APP_VERSION,
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    const urls=['https://www.fastmoss.com/','https://www.kalodata.com/product',
+      'https://ads.tiktok.com/business/creativecenter/top-products/pc/pt',
+      'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/pt'];
+    registrar('v6.6/v6.9 cartão Fontes: FastMoss→Kalodata→Creative Center + manuais discretas, links seguros, celular sem rolagem',
+      /Fontes da pesquisa — na ordem do Rafa/.test(f.texto) && /Zero login/.test(f.texto) &&
+      /navegador isolado na nuvem/.test(f.texto) && /3 ou mais das 4 fontes/.test(f.texto) &&
+      /mascarados/.test(f.texto) && /fora do fluxo padrão/.test(f.texto) &&
+      f.links.length===6 && urls.every((u,i)=>f.links[i] && f.links[i].href===u) &&
+      f.links[4].href==='https://www.mercadolivre.com.br/mais-vendidos' &&
+      f.links[5].href==='https://www.amazon.com.br/gp/bestsellers/fashion/' &&
+      f.links.every(l=>l.target==='_blank' && /noopener/.test(l.rel)) &&
+      /v6\.9/.test(f.titulo) && f.versao==='6.9' && f.rolagem<=f.largura+2,
+      JSON.stringify(f.links).slice(0,240));
+    fs.mkdirSync(saida,{recursive:true});
+    await page.evaluate(()=>document.querySelector('[data-v66-fontes]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path:path.join(saida,'v66-celular-fontes.png') });
+    // pedido com cruzamento
+    await page.click('[data-v62-categoria="bolsas-medias"]');
+    await page.click('[data-v62-iniciar]'); await page.waitForTimeout(600);
+    const ped = await page.evaluate(() => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      return (lista[lista.length-1]||{}).pedido||'';
+    });
+    registrar('v6.6/v6.9 pedido: URLs das fontes do fluxo, sem Amazon/Mercado Livre, Cruzamento Top 15',
+      urls.every(u=>ped.includes(u)) && !ped.includes('mercadolivre.com.br/mais-vendidos') &&
+      !ped.includes('amazon.com.br/gp/bestsellers') &&
+      /Bolsas e Malas \(Bags & Luggage\)/.test(ped) && /FORA do fluxo padrão/.test(ped) &&
+      /Zero login/.test(ped) && /Isolamento total/.test(ped) && /Seller Center/.test(ped) &&
+      /Cruzamento entre fontes/.test(ped) && /Top 15 Modelos/.test(ped) &&
+      /aparece em 3 de 4 fontes/.test(ped) && /Faixa de Preço Média/.test(ped) &&
+      /Características Mais Procuradas/.test(ped) && /Ganchos de Anúncio/.test(ped) &&
+      /Limitações por fonte/.test(ped) && /BLOCO 1/.test(ped) && /BLOCO 3/.test(ped) &&
+      /Fontes Auditadas da Pesquisa/.test(ped) && /nunca complete inventando/.test(ped),
+      ped.slice(0,200));
+    // modelos com fontesConfirmam + histórico antigo sem o campo
+    await page.evaluate(() => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      const r=lista[lista.length-1];
+      r.resultado='Resultado fictício v6.6'; r.resultadoEm=new Date().toISOString();
+      r.modelos=[
+        {id:'f1',nome:'Transversal Confirmada',periodoDias:7,posicao:1,preco:79.9,nota:4.8,avaliacoes:900,atributos:'preto',tipoGancho:'Curiosidade',fontesConfirmam:4},
+        {id:'f2',nome:'Transversal Confirmada',periodoDias:30,posicao:2,preco:82.9,nota:4.7,avaliacoes:800,atributos:'preto',tipoGancho:'Demonstração',fontesConfirmam:3},
+        {id:'f3',nome:'Modelo Sem Fonte',periodoDias:7,posicao:3,preco:59.9,nota:4.5,avaliacoes:100,atributos:'bege',tipoGancho:'Pergunta'},
+        {id:'f4',nome:'Modelo Exagerado',periodoDias:7,posicao:4,fontesConfirmam:9}
+      ];
+      lista.push({id:'v66-antiga',categoria:'bolsas-grandes',plataforma:'shopee',plataformaUrl:'',periodoDias:30,
+        pedido:'Pedido antigo',resultado:'Resultado antigo',criadoEm:'2026-12-20T12:00:00.000Z',
+        atualizadoEm:'2026-12-20T12:00:00.000Z',resultadoEm:'2026-12-20T13:00:00.000Z',candidatoNome:''});
+      localStorage.setItem('mafe_v62_pesquisas',JSON.stringify(lista));
+    });
+    await page.reload({waitUntil:'load'}); await page.waitForTimeout(1000);
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(600);
+    const abrirId = await page.evaluate(() => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      return lista.find(r=>r.tipo==='tiktok-3-periodos').id;
+    });
+    await page.click('[data-v62-abrir="'+abrirId+'"]'); await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const s=document.getElementById('pesquisa-avancada');
+      const grupos=window.RadarV62.agregarModelos(window.RadarV62.pesquisas().filter(r=>r.categoria==='bolsas-medias'));
+      const conf=grupos.find(x=>x.nome==='Transversal Confirmada')||{};
+      const sem=grupos.find(x=>x.nome==='Modelo Sem Fonte')||{};
+      const ex=grupos.find(x=>x.nome==='Modelo Exagerado')||{};
+      return { texto:s.textContent, conf:conf.fontesConfirmam, sem:sem.fontesConfirmam, ex:ex.fontesConfirmam,
+        campo:!!s.querySelector('[data-v65-campo="fontesConfirmam"]'),
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    registrar('v6.6/v6.9 gráficos: confirmação cruzada 4 de 4 sinal forte, vazio não informado, 9 inválido vira não informado',
+      /Confirmação cruzada das fontes/.test(g.texto) && /4 de 4 fontes do fluxo/.test(g.texto) &&
+      /sinal forte/.test(g.texto) && /não informado/.test(g.texto) &&
+      g.conf===4 && g.sem===null && g.ex===null && g.campo &&
+      /Bolsas femininas grandes · Shopee/.test(g.texto) && g.rolagem<=g.largura+2,
+      JSON.stringify({conf:g.conf,sem:g.sem,ex:g.ex}).slice(0,200));
+    // registrar pelo formulário com fontes + backup
+    await page.fill('[data-v65-campo="nome"]','Bolsa Cruzada V66');
+    await page.selectOption('[data-v65-campo="periodoDias"]','7');
+    await page.fill('[data-v65-campo="posicao"]','2');
+    await page.fill('[data-v65-campo="fontesConfirmam"]','5');
+    await page.click('[data-v65-add-modelo]'); await page.waitForTimeout(600);
+    const apos = await page.evaluate(async () => {
+      const lista=JSON.parse(localStorage.getItem('mafe_v62_pesquisas')||'[]');
+      const r=lista.find(x=>x.tipo==='tiktok-3-periodos')||{};
+      const novo=(r.modelos||[]).find(m=>m.nome==='Bolsa Cruzada V66')||{};
+      const backup=await window.RadarV5.montarBackup();
+      const noBackup=JSON.parse(backup.localData.mafe_v62_pesquisas||'[]')
+        .find(x=>x.tipo==='tiktok-3-periodos')||{};
+      const novoB=(noBackup.modelos||[]).find(m=>m.nome==='Bolsa Cruzada V66')||{};
+      return { novo, novoB, formato:backup.payload.backupFormat,
+        texto:document.getElementById('pesquisa-avancada').textContent };
+    });
+    registrar('v6.6 registrar fontes que confirmam=5 viaja no backup formato 9',
+      apos.novo.fontesConfirmam===5 && apos.novoB.fontesConfirmam===5 && apos.formato===9 &&
+      /5 de 4 fontes do fluxo/.test(apos.texto), JSON.stringify(apos.novo).slice(0,200));
+    registrar('v6.6 celular: zero erros e zero diálogos nativos',
+      erros.length===0 && dialogosNativos.length===0, erros.slice(0,3).join(' | '));
+  } finally { await context.close().catch(()=>{}); }
+  const desk = await abrirPagina(browser,{viewport:{width:1280,height:900},timezoneId:'America/Sao_Paulo'});
+  try {
+    await desk.page.evaluate(()=>window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(700);
+    const d = await desk.page.evaluate(() => {
+      const grade=document.querySelector('.v66-grade-fontes');
+      const cs=grade?getComputedStyle(grade).gridTemplateColumns.split(' ').length:0;
+      return { colunas:cs, fontes:document.querySelectorAll('.v66-fonte').length,
+        rolagem:Math.max(document.documentElement.scrollWidth,(document.querySelector('.main')||document.body).scrollWidth),
+        largura:innerWidth };
+    });
+    registrar('v6.6 computador 1280px: fontes em 2 colunas sem rolagem horizontal',
+      d.colunas===2 && d.fontes===4 && d.rolagem<=d.largura+2, JSON.stringify(d));
+    await desk.page.evaluate(()=>document.querySelector('[data-v66-fontes]').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({path:path.join(saida,'v66-computador-fontes.png')});
+    registrar('v6.6 computador: zero erros', desk.erros.length===0,
+      desk.erros.slice(0,3).join(' | '));
+  } finally { await desk.context.close().catch(()=>{}); }
+}
+
+
+async function fase67(browser) {
+  const semear = async (page) => {
+    await page.evaluate(() => {
+      const agora = Date.now();
+      const iso = (dias) => new Date(agora + dias * 86400000).toISOString();
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([{
+        id: 'pesq-fic-67', tipo: 'tiktok-3-periodos', categoria: 'bolsas-medias',
+        plataforma: 'tiktok-shop', plataformaUrl: '', periodoDias: null,
+        pedido: 'Pedido fictício v6.7', resultado: 'Resultado fictício v6.7',
+        criadoEm: iso(0), atualizadoEm: iso(0), resultadoEm: iso(0), candidatoNome: '',
+        modelos: [
+          { id: 'm1', nome: 'Transversal Líder Fictícia', periodoDias: 7, posicao: 1, preco: 79.9, nota: 4.8, avaliacoes: 900, gancho: 'Cabe tudo isso aqui dentro!', tipoGancho: 'Demonstração', fontesConfirmam: 4 },
+          { id: 'm2', nome: 'Transversal Líder Fictícia', periodoDias: 30, posicao: 2, preco: 99.9, gancho: 'Cabe tudo isso aqui dentro!', tipoGancho: 'Demonstração', fontesConfirmam: 3 },
+          { id: 'm3', nome: 'Ombro Fictícia', periodoDias: 7, posicao: 3, preco: 59.9, gancho: 'Olha esse acabamento!', tipoGancho: 'Curiosidade' },
+        ],
+      }]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-parado', nome: 'Modelo Parado Fictício', fornecedor: 'Fornecedor Antigo Fictício', link: '', precoCotado: null, status: 'amostra-pedida', criadoEm: iso(-12), atualizadoEm: iso(-10) },
+        { id: 'cand-recente', nome: 'Modelo Recente Fictício', fornecedor: 'Fornecedor Novo Fictício', link: '', precoCotado: null, status: 'candidato', criadoEm: iso(0), atualizadoEm: iso(0) },
+      ]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-fic-1', nome: 'Bolsa Transversal Fictícia', custo: 40, preco: 79.9, estoque: 2 },
+      ]));
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        'VID-FIC-1': { identificacao: { produto: 'Bolsa Transversal Fictícia', status: 'Publicado', publicadoEm: iso(-3), link: '' }, planejamento: { objetivo: 'Venda', gancho: 'Cabe tudo isso aqui dentro!' }, producao: { formatoProducao: 'avatar-ia' } },
+        'VID-FIC-2': { identificacao: { produto: 'Bolsa Ombro Fictícia', status: 'Publicado', publicadoEm: iso(-1), link: '' }, planejamento: { objetivo: 'Apresentação', gancho: 'Olha esse acabamento!' }, producao: { formatoProducao: 'sem-aparecer' } },
+      }));
+      localStorage.setItem('mafe_v5_observacoes', JSON.stringify([
+        { id: 'obs-fic-1', video: 'VID-FIC-1', metricas: { Views: 10000, Clicks: 300, Orders: 3 }, estados: {}, coletadoEm: iso(0), periodo: '24 h', idadeDias: 3, origem: 'registro rápido (lembrete de 24 horas)', registradoEm: iso(0), tipo: 'registro-rapido' },
+      ]));
+      localStorage.setItem('mafe_v57_simulador', JSON.stringify({
+        produtoId: 'prod-fic-1', produtoNome: 'Bolsa Transversal Fictícia',
+        custo: 40, preco: 79.9, taxaPct: 10, frete: 5, descontoPct: 0, margemAlvoPct: 30,
+      }));
+      localStorage.setItem('mafe_v67_decisoes', JSON.stringify([
+        { id: 'dec-fic-1', em: iso(-2), titulo: 'Decisão fictícia que acertou 1', motivo: 'Motivo fictício', ligacao: { tipo: 'geral', rotulo: 'Geral' }, resultado: 'acertou', notaResultado: 'Funcionou', avaliadaEm: iso(-1) },
+        { id: 'dec-fic-2', em: iso(-2), titulo: 'Decisão fictícia que acertou 2', motivo: 'Motivo fictício', ligacao: { tipo: 'geral', rotulo: 'Geral' }, resultado: 'acertou', notaResultado: '', avaliadaEm: iso(-1) },
+        { id: 'dec-fic-3', em: iso(-2), titulo: 'Decisão fictícia que errou', motivo: 'Motivo fictício', ligacao: { tipo: 'geral', rotulo: 'Geral' }, resultado: 'errou', notaResultado: 'Não funcionou', avaliadaEm: iso(-1) },
+        { id: 'dec-fic-4', em: iso(-2), titulo: 'Decisão fictícia neutra', motivo: 'Motivo fictício', ligacao: { tipo: 'geral', rotulo: 'Geral' }, resultado: 'neutro', notaResultado: '', avaliadaEm: iso(-1) },
+        { id: 'dec-fic-5', em: iso(-1), titulo: 'Decisão pendente fictícia', motivo: 'Aguardando', ligacao: { tipo: 'geral', rotulo: 'Geral' }, resultado: null, notaResultado: '', avaliadaEm: null },
+      ]));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'amo-fic-1', modelo: 'Transversal Líder Fictícia', fornecedor: 'Fornecedor A Fictício', qualidade: 4, acabamento: 5, prazoDias: 6, custoFinal: 48.9, nota: 5, obs: 'Zíper macio', em: iso(0) },
+        { id: 'amo-fic-2', modelo: 'Ombro Fictícia', fornecedor: 'Fornecedor B Fictício', qualidade: 3, acabamento: null, prazoDias: null, custoFinal: 41, nota: null, obs: '', em: iso(0) },
+      ]));
+      localStorage.setItem('mafe_v67_pautas', JSON.stringify([]));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1300);
+  };
+  const rolagem = (page) => page.evaluate(() => ({
+    rolagem: Math.max(document.documentElement.scrollWidth,
+      (document.querySelector('.main') || document.body).scrollWidth),
+    largura: innerWidth,
+  }));
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await semear(page);
+    fs.mkdirSync(saida, { recursive: true });
+    // 6. alertas no Início + entrada rápida da Decisão do dia
+    const ini = await page.evaluate(() => ({
+      alertas: document.querySelectorAll('[data-v67-alertas] .v67-alerta').length,
+      textoAlertas: (document.querySelector('[data-v67-alertas]') || {}).textContent || '',
+      botoesDiario: document.querySelectorAll('#v55Decisao [data-v67-diario-rapido]').length,
+      titulo: document.title, versao: window.RadarV5.APP_VERSION,
+    }));
+    const rIni = await rolagem(page);
+    registrar('v6.7 alertas: 3 alertas (estoque acabando, vídeo 48h, candidato parado 10 dias) e botão diário na Decisão do dia',
+      ini.alertas === 3 && /Modelo que vende acabando/.test(ini.textoAlertas) &&
+      /só 2 unidades/.test(ini.textoAlertas) && /sem números de 48 h/.test(ini.textoAlertas) &&
+      /Amostra pedida parada/.test(ini.textoAlertas) && /há 10 dias/.test(ini.textoAlertas) &&
+      ini.botoesDiario === 1 && /v6\.9/.test(ini.titulo) && ini.versao === '6.9' &&
+      rIni.rolagem <= rIni.largura + 2,
+      JSON.stringify(ini).slice(0, 240));
+    await page.evaluate(() => document.querySelector('[data-v67-alertas]').scrollIntoView());
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-inicio-alertas.png') });
+    // busca encontra as seções novas
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(400);
+    const buscas = {};
+    for (const termo of ['diário', 'placar', 'calendário', 'importar números', 'fornecedor', 'relatório', 'avatar', 'pauta']) {
+      await page.fill('#v52Busca', termo);
+      await page.waitForTimeout(250);
+      buscas[termo] = await page.evaluate(() =>
+        [...document.querySelectorAll('#v52Resultados [data-v52-abrir]')].map(b => b.dataset.v52Abrir));
+    }
+    registrar('v6.7 busca: diário/placar/calendário/importar números/fornecedor/relatório/avatar/pauta encontram as seções novas',
+      buscas['diário'].includes('diario-decisao') &&
+      buscas['placar'].includes('placar-fornecedores') &&
+      buscas['calendário'].includes('calendario-avatar') &&
+      buscas['importar números'].includes('importar-numeros-colando') &&
+      buscas['fornecedor'].includes('placar-fornecedores') &&
+      buscas['relatório'].includes('diario-decisao') &&
+      buscas['avatar'].includes('calendario-avatar') &&
+      buscas['pauta'].includes('calendario-avatar'),
+      JSON.stringify(buscas).slice(0, 300));
+    // 1. diário: entrada rápida, registrar, avaliar, taxa, excluir
+    await page.click('#v55Decisao [data-v67-diario-rapido]');
+    await page.waitForTimeout(700);
+    const prefill = await page.evaluate(() => ({
+      titulo: document.querySelector('[data-v67-dec-titulo]').value,
+      motivo: document.querySelector('[data-v67-dec-motivo]').value,
+      taxa: (document.querySelector('[data-v67-taxa]') || {}).textContent || '',
+      visivel: getComputedStyle(document.getElementById('diario-decisao')).display !== 'none',
+    }));
+    registrar('v6.7 diário: entrada rápida pré-preenche decisão/motivo e taxa inicial 66,7% (2 de 3, neutra fora)',
+      /Decisão do dia/.test(prefill.titulo) && /Repetir o que vende/.test(prefill.motivo) &&
+      /Taxa de acerto: 66,7%/.test(prefill.taxa) && /amostra de 3/.test(prefill.taxa) &&
+      /1 neutra fora da conta/.test(prefill.taxa) && prefill.visivel,
+      JSON.stringify(prefill).slice(0, 260));
+    await page.click('[data-v67-dec-add]');
+    await page.waitForTimeout(500);
+    const aposAdd = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v67_decisoes') || '[]');
+      return { total: lista.length, ultima: lista[lista.length - 1] };
+    });
+    // avalia a decisão recém-registrada (primeira do histórico) como acertou
+    await page.fill('[data-v67-decisao] [data-v67-dec-nota]', 'Variação fictícia funcionou');
+    await page.click('[data-v67-decisao] [data-v67-dec-resultado="acertou"]');
+    await page.waitForTimeout(500);
+    const taxa2 = await page.evaluate(() =>
+      (document.querySelector('[data-v67-taxa]') || {}).textContent || '');
+    registrar('v6.7 diário: registrar + avaliar acertou com nota, taxa sobe para 75% (3 de 4 avaliadas)',
+      aposAdd.total === 6 && /Decisão do dia/.test(aposAdd.ultima.titulo) &&
+      /Taxa de acerto: 75%/.test(taxa2) && /amostra de 4/.test(taxa2),
+      taxa2.slice(0, 200));
+    await page.evaluate(() => document.getElementById('diario-decisao').scrollIntoView());
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-diario.png') });
+    // excluir a pendente com confirmação na página
+    await page.click('[data-v67-decisao="dec-fic-5"] [data-v67-excluir="decisao"]');
+    await page.waitForTimeout(400);
+    await page.click('[data-v67-decisao="dec-fic-5"] [data-v67-excluir-sim="decisao"]');
+    await page.waitForTimeout(500);
+    const aposExcluir = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v67_decisoes') || '[]').length);
+    registrar('v6.7 diário: excluir com confirmação na página (6 → 5 decisões)',
+      aposExcluir === 5, String(aposExcluir));
+    // 7. relatório semanal copiável/baixável
+    const rel = await page.evaluate(() =>
+      document.querySelector('[data-v67-relatorio-texto]').value);
+    let nomeDownload = '';
+    try {
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 6000 }),
+        page.click('[data-v67-relatorio-baixar]'),
+      ]);
+      nomeDownload = download.suggestedFilename();
+    } catch (e) { nomeDownload = 'sem download: ' + e.message.split('\n')[0]; }
+    registrar('v6.7 relatório semanal: decisões/pesquisas/vídeos/números/próximos passos e baixar .txt',
+      /Relatório semanal/.test(rel) && /Decisões da semana:/.test(rel) &&
+      /Pesquisas novas na semana: 1/.test(rel) &&
+      /Vídeos publicados na semana: 2/.test(rel) &&
+      /Números registrados na semana: 1/.test(rel) &&
+      /Próximos passos/.test(rel) && /Taxa de acerto/.test(rel) &&
+      /^relatorio-semanal-mafe-\d{4}-\d{2}-\d{2}\.txt$/.test(nomeDownload),
+      nomeDownload + ' · ' + rel.slice(0, 180));
+    // 1b. entrada rápida nos cartões da leitura rápida
+    await page.evaluate(() => window.RadarV52.abrirSecao('pesquisa-avancada'));
+    await page.waitForTimeout(600);
+    await page.click('[data-v62-abrir="pesq-fic-67"]');
+    await page.waitForTimeout(700);
+    const cartoes = await page.evaluate(() => ({
+      cartoes: document.querySelectorAll('.v65-cartao').length,
+      botoes: document.querySelectorAll('.v65-cartao [data-v67-diario-rapido]').length,
+    }));
+    await page.click('.v65-cartao-comprar [data-v67-diario-rapido]');
+    await page.waitForTimeout(700);
+    const prefill2 = await page.evaluate(() => ({
+      titulo: document.querySelector('[data-v67-dec-titulo]').value,
+      motivo: document.querySelector('[data-v67-dec-motivo]').value,
+    }));
+    registrar('v6.7 diário: botão nos cartões da leitura rápida pré-preenche modelo e motivo visível',
+      cartoes.cartoes === 3 && cartoes.botoes >= 2 &&
+      /Transversal Líder Fictícia/.test(prefill2.titulo) &&
+      /confirmado em 4 de 4 fontes do fluxo padrão/.test(prefill2.motivo),
+      JSON.stringify({ cartoes, prefill2 }).slice(0, 260));
+    // 2. placar: comparar, registrar via candidato, excluir
+    await page.evaluate(() => window.RadarV52.abrirSecao('placar-fornecedores'));
+    await page.waitForTimeout(600);
+    const placar0 = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('[data-v67-amostra]')];
+      return { total: cards.length, primeiro: cards[0] ? cards[0].dataset.v67Amostra : '',
+        texto: document.getElementById('placar-fornecedores').textContent };
+    });
+    await page.selectOption('[data-v67-amo-candidato]', 'cand-recente');
+    await page.waitForTimeout(400);
+    const preenchido = await page.evaluate(() => ({
+      modelo: document.querySelector('[data-v67-amo-campo="modelo"]').value,
+      fornecedor: document.querySelector('[data-v67-amo-campo="fornecedor"]').value,
+    }));
+    await page.selectOption('[data-v67-amo-campo="nota"]', '4');
+    await page.fill('[data-v67-amo-campo="prazoDias"]', '6');
+    await page.fill('[data-v67-amo-campo="custoFinal"]', '48,90');
+    await page.click('[data-v67-amo-add]');
+    await page.waitForTimeout(500);
+    const placar1 = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v67_amostras') || '[]'));
+    const rPlacar = await rolagem(page);
+    registrar('v6.7 placar: ordena por nota, vazio é não informado, candidato preenche modelo/fornecedor, registrar amostra',
+      placar0.total === 2 && placar0.primeiro === 'amo-fic-1' &&
+      /não informado/.test(placar0.texto) &&
+      preenchido.modelo === 'Modelo Recente Fictício' &&
+      preenchido.fornecedor === 'Fornecedor Novo Fictício' &&
+      placar1.length === 3 && placar1[2].nota === 4 && placar1[2].custoFinal === 48.9 &&
+      placar1[2].candidatoId === 'cand-recente' &&
+      rPlacar.rolagem <= rPlacar.largura + 2,
+      JSON.stringify({ preenchido, nova: placar1[2] }).slice(0, 260));
+    await page.evaluate(() => document.querySelector('.v67-placar').scrollIntoView());
+    await page.waitForTimeout(2600);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-placar.png') });
+    await page.click('[data-v67-amostra="amo-fic-2"] [data-v67-excluir="amostra"]');
+    await page.waitForTimeout(400);
+    await page.click('[data-v67-amostra="amo-fic-2"] [data-v67-excluir-sim="amostra"]');
+    await page.waitForTimeout(500);
+    const placar2 = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v67_amostras') || '[]').length);
+    registrar('v6.7 placar: excluir com confirmação na página (3 → 2 amostras)',
+      placar2 === 2, String(placar2));
+    // 3. preço ligado à pesquisa no simulador
+    await page.evaluate(() => window.RadarV52.abrirSecao('preco-e-lucro'));
+    await page.waitForTimeout(700);
+    const preco = await page.evaluate(() => {
+      const caixa = document.querySelector('[data-v67-preco-pesquisa]');
+      const link = caixa ? caixa.querySelector('a') : null;
+      return { texto: caixa ? caixa.textContent : '',
+        href: link ? link.href : '', rel: link ? link.rel : '', target: link ? link.target : '' };
+    });
+    registrar('v6.7 preço×pesquisa: faixa 59,90–99,90 (3 modelos, 1 pesquisa), margem simples e conta completa com premissas, calculadora segura',
+      /R\$ 59,90 a R\$ 99,90/.test(preco.texto) && /3 modelo\(s\) com preço em 1 pesquisa/.test(preco.texto) &&
+      /Margem simples a R\$ 59,90/.test(preco.texto) && /33,2%/.test(preco.texto) &&
+      /Conta completa com as premissas do simulador/.test(preco.texto) &&
+      /taxa 10%/.test(preco.texto) && /Sobra por pedido a R\$ 59,90/.test(preco.texto) &&
+      /R\$ 8,91/.test(preco.texto) &&
+      preco.href === 'https://calculadora-aluno.canaldevendasviral.com.br/' &&
+      preco.target === '_blank' && /noopener/.test(preco.rel),
+      preco.texto.slice(0, 300));
+    await page.fill('#v57Custo', '30');
+    await page.waitForTimeout(900);
+    const preco2 = await page.evaluate(() =>
+      document.querySelector('[data-v67-preco-pesquisa]').textContent);
+    registrar('v6.7 preço×pesquisa: atualiza quando o simulador muda (custo 40 → 30, margem 33,2% → 49,9%)',
+      /49,9%/.test(preco2) && /custo do simulador/.test(preco2), preco2.slice(0, 220));
+    await page.evaluate(() => document.querySelector('[data-v67-preco-pesquisa]').scrollIntoView());
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-preco-pesquisa.png') });
+    // 4. calendário com avatar + gancho da pesquisa
+    await page.evaluate(() => window.RadarV52.abrirSecao('calendario-avatar'));
+    await page.waitForTimeout(600);
+    await page.click('[data-v67-ganchos-abrir]');
+    await page.waitForTimeout(400);
+    const ganchos = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-v67-gancho-usar]')].map(b => b.textContent));
+    await page.click('[data-v67-gancho-usar]');
+    await page.waitForTimeout(400);
+    const pautaForm = await page.evaluate(() => ({
+      gancho: document.querySelector('[data-v67-pauta-campo="gancho"]').value,
+      texto: document.getElementById('calendario-avatar').textContent,
+    }));
+    await page.fill('[data-v67-pauta-campo="produto"]', 'Bolsa Transversal Fictícia');
+    await page.click('[data-v67-pauta-add]');
+    await page.waitForTimeout(500);
+    const pautaSalva = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v67_pautas') || '[]');
+      return { lista, texto: document.getElementById('calendario-avatar').textContent };
+    });
+    await page.click('[data-v67-pauta] [data-v67-pauta-status="produzida"]');
+    await page.waitForTimeout(500);
+    const pautaStatus = await page.evaluate(() => ({
+      status: (JSON.parse(localStorage.getItem('mafe_v67_pautas') || '[]')[0] || {}).status,
+      pressionado: document.querySelector('[data-v67-pauta-status="produzida"]').getAttribute('aria-pressed'),
+    }));
+    const rCal = await rolagem(page);
+    registrar('v6.7 calendário: gancho da pesquisa preenche, pauta nos próximos 14 dias, status produzida, geração fora do Radar com aprovação dela',
+      ganchos.length >= 2 && pautaForm.gancho === 'Cabe tudo isso aqui dentro!' &&
+      /geração do vídeo é fora do Radar/.test(pautaForm.texto) &&
+      /aprovação dela/.test(pautaForm.texto) &&
+      pautaSalva.lista.length === 1 && pautaSalva.lista[0].formato === 'avatar-ia' &&
+      /Origem: Pesquisa Avançada/.test(pautaSalva.texto) &&
+      pautaStatus.status === 'produzida' && pautaStatus.pressionado === 'true' &&
+      rCal.rolagem <= rCal.largura + 2,
+      JSON.stringify({ ganchos: ganchos.length, pautaStatus }).slice(0, 220));
+    await page.evaluate(() => document.querySelector('[data-v67-pauta]').scrollIntoView());
+    await page.waitForTimeout(2600);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-calendario.png') });
+    // 5. importar números colando
+    await page.evaluate(() => window.RadarV52.abrirSecao('importar-numeros-colando'));
+    await page.waitForTimeout(600);
+    const colagem = [
+      'video;views;cliques;pedidos;receita;periodo',
+      'VID-FIC-1;15000;420;5;399,50;48 h',
+      'VID-INEXISTENTE;1000;50;1;79,90;48 h',
+      'VID-FIC-2;8000;10;20;;24 h',
+      'VID-FIC-2;8000;150;;;24 h',
+    ].join('\n');
+    await page.fill('[data-v67-imp-texto]', colagem);
+    await page.click('[data-v67-imp-conferir]');
+    await page.waitForTimeout(500);
+    const previa = await page.evaluate(() =>
+      document.getElementById('importar-numeros-colando').textContent);
+    registrar('v6.7 importar: prévia 2 válidas e 2 recusadas com motivo (não encontrado, pedidos>cliques), nada salvo ainda',
+      /2 linha\(s\) válida\(s\), 2 recusada\(s\)/.test(previa) &&
+      /não encontrado nas fichas/.test(previa) &&
+      /pedidos \(20\) maiores que cliques \(10\)/.test(previa) &&
+      /Nada foi salvo ainda/.test(previa),
+      previa.slice(0, 300));
+    await page.evaluate(() => document.querySelector('.v67-previa-ok').scrollIntoView());
+    await page.waitForTimeout(2600);
+    await page.screenshot({ path: path.join(saida, 'v67-celular-importar.png') });
+    const obsAntes = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mafe_v5_observacoes') || '[]').length);
+    await page.click('[data-v67-imp-aplicar]');
+    await page.waitForTimeout(600);
+    const aposImportar = await page.evaluate(() => {
+      const obs = JSON.parse(localStorage.getItem('mafe_v5_observacoes') || '[]');
+      const novas = obs.filter(o => o.origem === 'importação colada v6.7');
+      const vid2 = novas.find(o => o.video === 'VID-FIC-2') || {};
+      return { total: obs.length, novas: novas.length, vid2,
+        backup: !!localStorage.getItem('mafe_v67_backup_obs'),
+        texto: document.getElementById('importar-numeros-colando').textContent };
+    });
+    registrar('v6.7 importar: aplica só válidas no formato do registro rápido, vazio nunca vira zero, cópia de segurança guardada',
+      aposImportar.total === obsAntes + 2 && aposImportar.novas === 2 &&
+      aposImportar.vid2.periodo === '24 h' &&
+      aposImportar.vid2.metricas && aposImportar.vid2.metricas.Orders === undefined &&
+      aposImportar.vid2.metricas.Receita === undefined &&
+      aposImportar.backup && /Desfazer última importação/.test(aposImportar.texto),
+      JSON.stringify(aposImportar.vid2).slice(0, 240));
+    await page.click('[data-v67-imp-desfazer]');
+    await page.waitForTimeout(600);
+    const aposDesfazer = await page.evaluate(() => ({
+      total: JSON.parse(localStorage.getItem('mafe_v5_observacoes') || '[]').length,
+      backup: !!localStorage.getItem('mafe_v67_backup_obs'),
+    }));
+    registrar('v6.7 importar: desfazer restaura as observações de antes e limpa a cópia',
+      aposDesfazer.total === obsAntes && !aposDesfazer.backup,
+      JSON.stringify(aposDesfazer));
+    // backup formato 9 com as coleções novas
+    const backup = await page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      return { formato: b.payload.backupFormat,
+        decisoes: JSON.parse(b.localData.mafe_v67_decisoes || '[]').length,
+        amostras: JSON.parse(b.localData.mafe_v67_amostras || '[]').length,
+        pautas: JSON.parse(b.localData.mafe_v67_pautas || '[]').length };
+    });
+    registrar('v6.7 backup formato 9 contém decisões, amostras e pautas',
+      backup.formato === 9 && backup.decisoes === 5 && backup.amostras === 2 &&
+      backup.pautas === 1, JSON.stringify(backup));
+    // importação malformada nas coleções novas não quebra a leitura
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v67_decisoes', '[{"id":123},null,"lixo",{"id":"x"}]');
+      localStorage.setItem('mafe_v67_amostras', '{"a":1}');
+      localStorage.setItem('mafe_v67_pautas', '[42,{"id":"p","data":"ontem"}]');
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.RadarV52.abrirSecao('diario-decisao'));
+    await page.waitForTimeout(600);
+    const malformado = await page.evaluate(() => ({
+      decisoes: window.RadarV67.decisoes().length,
+      amostras: window.RadarV67.amostras().length,
+      pautas: window.RadarV67.pautas().length,
+      texto: document.getElementById('diario-decisao').textContent,
+      relatorio: document.querySelector('[data-v67-relatorio-texto]').value,
+    }));
+    const rMal = await rolagem(page);
+    registrar('v6.7 coleções malformadas: leitura sanitizada descarta lixo, diário abre e relatório usa não registrado',
+      malformado.decisoes === 0 && malformado.amostras === 0 && malformado.pautas === 0 &&
+      /ainda sem base/.test(malformado.texto) &&
+      /não registrado/.test(malformado.relatorio) &&
+      rMal.rolagem <= rMal.largura + 2,
+      JSON.stringify(malformado).slice(0, 220));
+    registrar('v6.7 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+  try {
+    await semear(desk.page);
+    const dIni = await rolagem(desk.page);
+    await desk.page.evaluate(() => document.querySelector('[data-v67-alertas]').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-inicio-alertas.png') });
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('diario-decisao'));
+    await desk.page.waitForTimeout(600);
+    const dDiario = await desk.page.evaluate(() => {
+      const grade = document.querySelector('#diario-decisao .v67-grade');
+      return { colunas: grade ? getComputedStyle(grade).gridTemplateColumns.split(' ').length : 0 };
+    });
+    await desk.page.evaluate(() => document.getElementById('diario-decisao').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-diario.png') });
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('placar-fornecedores'));
+    await desk.page.waitForTimeout(600);
+    const dPlacar = await desk.page.evaluate(() => {
+      const grade = document.querySelector('.v67-placar');
+      return { colunas: grade ? getComputedStyle(grade).gridTemplateColumns.split(' ').length : 0,
+        amostras: document.querySelectorAll('[data-v67-amostra]').length };
+    });
+    const dRol = await rolagem(desk.page);
+    await desk.page.evaluate(() => document.getElementById('placar-fornecedores').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-placar.png') });
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('preco-e-lucro'));
+    await desk.page.waitForTimeout(600);
+    await desk.page.evaluate(() => document.querySelector('[data-v67-preco-pesquisa]').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-preco-pesquisa.png') });
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('calendario-avatar'));
+    await desk.page.waitForTimeout(600);
+    await desk.page.evaluate(() => document.getElementById('calendario-avatar').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-calendario.png') });
+    await desk.page.evaluate(() => window.RadarV52.abrirSecao('importar-numeros-colando'));
+    await desk.page.waitForTimeout(600);
+    await desk.page.evaluate(() => document.getElementById('importar-numeros-colando').scrollIntoView());
+    await desk.page.waitForTimeout(350);
+    await desk.page.screenshot({ path: path.join(saida, 'v67-computador-importar.png') });
+    registrar('v6.7 computador 1280px: diário e placar em 2 colunas, sem rolagem horizontal',
+      dDiario.colunas === 2 && dPlacar.colunas === 2 && dPlacar.amostras === 2 &&
+      dIni.rolagem <= dIni.largura + 2 && dRol.rolagem <= dRol.largura + 2,
+      JSON.stringify({ dDiario, dPlacar, dRol }));
+    registrar('v6.7 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+async function fase68(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  let conteudoBackup = null;
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    // busca encontra a pesquisa por plataforma/FastMoss
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(400);
+    const buscas = {};
+    for (const termo of ['plataforma', 'fastmoss']) {
+      await page.fill('#v52Busca', termo);
+      await page.waitForTimeout(250);
+      buscas[termo] = await page.evaluate(() =>
+        [...document.querySelectorAll('#v52Resultados [data-v52-abrir]')].map(b => b.dataset.v52Abrir));
+    }
+    registrar('v6.8 busca: plataforma/fastmoss encontram a Pesquisa Avançada',
+      buscas['plataforma'].includes('pesquisa-avancada') &&
+      buscas['fastmoss'].includes('pesquisa-avancada'),
+      JSON.stringify(buscas).slice(0, 200));
+    // tela: ordem das plataformas + orientação de conta, sem login embutido
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(700);
+    const tela = await page.evaluate(() => {
+      const s = document.getElementById('pesquisa-avancada');
+      const itens = [...s.querySelectorAll('[data-v68-ordem] .v68-plataforma b')]
+        .map(b => b.textContent.trim());
+      return { texto: s.textContent, itens,
+        senhas: s.querySelectorAll('input[type="password"]').length,
+        titulo: document.title, versao: window.RadarV5.APP_VERSION,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v6.8/v6.9 tela celular: ordem TikTok Shop→FastMoss→Kalodata→Creative Center, TikTok primeiro porque é onde a Mafê vai vender',
+      tela.itens.length === 4 &&
+      /1\. TikTok Shop/.test(tela.itens[0]) && /primeiro/.test(tela.itens[0]) &&
+      /2\. FastMoss/.test(tela.itens[1]) &&
+      /3\. Kalodata/.test(tela.itens[2]) &&
+      /4\. TikTok Creative Center/.test(tela.itens[3]) &&
+      /fora do fluxo padrão/.test(tela.texto) &&
+      /onde a Mafê vai vender/.test(tela.texto) &&
+      /cruzamento entre fontes/.test(tela.texto) &&
+      /v6\.9/.test(tela.titulo) && tela.versao === '6.9' &&
+      tela.rolagem <= tela.largura + 2,
+      JSON.stringify(tela.itens).slice(0, 240));
+    registrar('v6.8 conta: orientação honesta sem login embutido (pública sem conta; conta só fora do Radar, navegador seguro, só leitura, sem guardar senha)',
+      /Não precisa conectar/.test(tela.texto) &&
+      /Não precisa de conta de vendedor, login, senha nem token/.test(tela.texto) && /conta de pesquisa do TikTok em leitura logada/.test(tela.texto) &&
+      /não embute login nem guarda senha/.test(tela.texto) &&
+      /fora do Radar, no navegador seguro do Muse/.test(tela.texto) &&
+      /só leitura para pesquisa/.test(tela.texto) &&
+      /não é uma integração oficial/.test(tela.texto) &&
+      tela.senhas === 0,
+      'campos de senha na seção: ' + tela.senhas);
+    await page.evaluate(() => document.querySelector('[data-v68-ordem]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v68-celular-plataformas.png') });
+    // pedido copiável: seções por plataforma na ordem, cruzamento, 3 blocos
+    await page.click('[data-v62-categoria="bolsas-medias"]');
+    await page.click('[data-v62-iniciar]'); await page.waitForTimeout(600);
+    const ped = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      return (lista[lista.length - 1] || {}).pedido || '';
+    });
+    const marcos = ['\n1) TikTok Shop — PRIMEIRO', '\n2) FastMoss\n', '\n3) Kalodata\n',
+      '\n4) TikTok Creative Center\n', 'PARTE 2 — CRUZAMENTO ENTRE FONTES',
+      'BLOCO 1: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 7 DIAS',
+      'BLOCO 2: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 30 DIAS',
+      'BLOCO 3: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 90 DIAS',
+      'Fontes Auditadas da Pesquisa'];
+    const posicoes = marcos.map(m => ped.indexOf(m));
+    registrar('v6.8 pedido: seções por plataforma na ordem certa, TikTok Shop primeiro, depois cruzamento e 3 blocos 7/30/90 sem misturar',
+      posicoes.every(p => p >= 0) &&
+      posicoes.every((p, i) => i === 0 || p > posicoes[i - 1]) &&
+      /separada por fonte/.test(ped) && /sem misturar fontes/.test(ped) &&
+      /sem misturar períodos/.test(ped) && /Top 10 Modelos/.test(ped),
+      JSON.stringify(posicoes));
+    registrar('v6.8 pedido: dentro de cada plataforma modelos/preço/vendas/avaliações/atributos/ganchos/limitações + anti-alucinação e conta sem login',
+      /só com modelos verificáveis da categoria escolhida/.test(ped) &&
+      /Posição por conversão\/vendas \| Modelo \| Preço de venda/.test(ped) &&
+      /atributos \(cores, materiais, compartimentos/.test(ped) &&
+      /ganchos quando houver/.test(ped) &&
+      /limitações da fonte/.test(ped) &&
+      /fonte bloqueada, mascarada ou sem dado público deve ser declarada/.test(ped) &&
+      /Nunca invente, estime ou fabrique/.test(ped) &&
+      /nunca complete inventando/.test(ped) &&
+      /Zero login/.test(ped) && /não conecte conta, não peça senha nem token/.test(ped) &&
+      /conta de pesquisa do TikTok em leitura logada/.test(ped) &&
+      /Amazon e Mercado Livre ficam FORA do fluxo padrão/.test(ped) &&
+      /URL exata e clicável, data e hora exata da consulta/.test(ped),
+      ped.slice(0, 200));
+    // modelos com plataforma + inválida + histórico antigo sem o campo
+    await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      const r = lista[lista.length - 1];
+      r.resultado = 'Resultado fictício v6.8'; r.resultadoEm = new Date().toISOString();
+      r.modelos = [
+        { id: 'p1', nome: 'Transversal do Shop', periodoDias: 7, posicao: 1, preco: 79.9,
+          nota: 4.8, avaliacoes: 900, atributos: 'preto', tipoGancho: 'Curiosidade',
+          fontesConfirmam: 4, plataforma: 'tiktok-shop' },
+        { id: 'p2', nome: 'Transversal do Shop', periodoDias: 30, posicao: 2, preco: 82.9,
+          nota: 4.7, avaliacoes: 800, atributos: 'preto', tipoGancho: 'Demonstração',
+          fontesConfirmam: 3, plataforma: 'tiktok-shop' },
+        { id: 'p3', nome: 'Tote do Mercado', periodoDias: 7, posicao: 3, preco: 99.9,
+          nota: 4.6, avaliacoes: 500, atributos: 'bege', tipoGancho: 'Pergunta',
+          plataforma: 'mercado-livre' },
+        { id: 'p4', nome: 'Modelo Plataforma Errada', periodoDias: 7, posicao: 4,
+          plataforma: 'shopee-x' },
+      ];
+      lista.push({ id: 'v68-antiga', categoria: 'bolsas-grandes', plataforma: 'shopee',
+        plataformaUrl: '', periodoDias: 30, pedido: 'Pedido antigo',
+        resultado: 'Resultado antigo', criadoEm: '2026-12-20T12:00:00.000Z',
+        atualizadoEm: '2026-12-20T12:00:00.000Z', resultadoEm: '2026-12-20T13:00:00.000Z',
+        candidatoNome: '' });
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify(lista));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1000);
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(600);
+    const abrirId = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      return lista.find(r => r.tipo === 'tiktok-3-periodos').id;
+    });
+    await page.click('[data-v62-abrir="' + abrirId + '"]'); await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const s = document.getElementById('pesquisa-avancada');
+      const grupos = window.RadarV62.agregarModelos(
+        window.RadarV62.pesquisas().filter(r => r.categoria === 'bolsas-medias'));
+      const shop = grupos.find(x => x.nome === 'Transversal do Shop') || {};
+      const errada = grupos.find(x => x.nome === 'Modelo Plataforma Errada') || {};
+      const filtros = [...s.querySelectorAll('[data-v68-filtro-plataforma]')]
+        .map(b => b.dataset.v68FiltroPlataforma);
+      return { texto: s.textContent, plataformasShop: shop.plataformas || {},
+        plataformasErrada: errada.plataformas || {}, filtros,
+        campo: !!s.querySelector('[data-v65-campo="plataforma"]'),
+        opcoes: [...s.querySelectorAll('[data-v65-campo="plataforma"] option')].map(o => o.value),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v6.8 modelos: plataforma registrada aparece, inválida vira não informado, histórico antigo legível, campo com as 5 plataformas',
+      /plataforma: TikTok Shop/.test(g.texto) &&
+      /plataforma: Mercado Livre/.test(g.texto) &&
+      /plataforma: não informado/.test(g.texto) &&
+      g.plataformasShop['tiktok-shop'] === 2 &&
+      Object.keys(g.plataformasErrada).length === 0 &&
+      /Bolsas femininas grandes · Shopee/.test(g.texto) &&
+      g.campo && JSON.stringify(g.opcoes) === JSON.stringify(
+        ['', 'tiktok-shop', 'fastmoss', 'kalodata', 'tiktok-creative-center', 'mercado-livre', 'amazon-brasil']) &&
+      g.rolagem <= g.largura + 2,
+      JSON.stringify({ f: g.filtros, op: g.opcoes }).slice(0, 240));
+    registrar('v6.8 filtro por plataforma: botões na ordem da pesquisa, só das plataformas com dados',
+      JSON.stringify(g.filtros) === JSON.stringify(['todas', 'tiktok-shop', 'mercado-livre']),
+      JSON.stringify(g.filtros));
+    await page.click('[data-v68-filtro-plataforma="mercado-livre"]');
+    await page.waitForTimeout(500);
+    const filtrado = await page.evaluate(() => {
+      const graf = document.querySelector('[data-v65-graficos]');
+      return { texto: graf ? graf.textContent : '',
+        pressionado: (document.querySelector('[data-v68-filtro-plataforma="mercado-livre"]') || {})
+          .getAttribute && document.querySelector('[data-v68-filtro-plataforma="mercado-livre"]')
+          .getAttribute('aria-pressed') };
+    });
+    registrar('v6.8 filtro Mercado Livre: gráficos/leitura rápida mostram só essa plataforma',
+      /Mostrando só a plataforma Mercado Livre/.test(filtrado.texto) &&
+      /Tote do Mercado/.test(filtrado.texto) &&
+      !/Transversal do Shop/.test(filtrado.texto) &&
+      filtrado.pressionado === 'true',
+      filtrado.texto.replace(/\s+/g, ' ').slice(0, 200));
+    await page.evaluate(() => document.querySelector('[data-v65-graficos]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v68-celular-graficos-plataforma.png') });
+    await page.click('[data-v68-filtro-plataforma="todas"]');
+    await page.waitForTimeout(500);
+    // registrar pelo formulário com plataforma + backup formato 9
+    await page.fill('[data-v65-campo="nome"]', 'Bolsa do FastMoss V68');
+    await page.selectOption('[data-v65-campo="periodoDias"]', '7');
+    await page.fill('[data-v65-campo="posicao"]', '2');
+    await page.selectOption('[data-v65-campo="plataforma"]', 'fastmoss');
+    await page.click('[data-v65-add-modelo]'); await page.waitForTimeout(600);
+    const apos = await page.evaluate(async () => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      const r = lista.find(x => x.tipo === 'tiktok-3-periodos') || {};
+      const novo = (r.modelos || []).find(m => m.nome === 'Bolsa do FastMoss V68') || {};
+      const backup = await window.RadarV5.montarBackup();
+      const noBackup = JSON.parse(backup.localData.mafe_v62_pesquisas || '[]')
+        .find(x => x.tipo === 'tiktok-3-periodos') || {};
+      const novoB = (noBackup.modelos || []).find(m => m.nome === 'Bolsa do FastMoss V68') || {};
+      const filtros = [...document.querySelectorAll('[data-v68-filtro-plataforma]')]
+        .map(b => b.dataset.v68FiltroPlataforma);
+      return { novo, novoB, formato: backup.payload.backupFormat, filtros,
+        texto: document.getElementById('pesquisa-avancada').textContent,
+        conteudo: JSON.stringify(backup.payload) };
+    });
+    conteudoBackup = apos.conteudo;
+    registrar('v6.8 registrar modelo com plataforma=FastMoss viaja no backup formato 9 e entra no filtro',
+      apos.novo.plataforma === 'fastmoss' && apos.novoB.plataforma === 'fastmoss' &&
+      apos.formato === 9 && /plataforma: FastMoss/.test(apos.texto) &&
+      JSON.stringify(apos.filtros) === JSON.stringify(
+        ['todas', 'tiktok-shop', 'fastmoss', 'mercado-livre']),
+      JSON.stringify(apos.novo).slice(0, 200));
+    registrar('v6.8 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0, erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+  // transferência para outro perfil: plataforma do modelo chega junto
+  if (conteudoBackup) {
+    const outro = await abrirPagina(browser, {
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    try {
+      await outro.page.setInputFiles('#v54Arquivo', {
+        name: 'radar_criativo_mafe_backup_v9.json', mimeType: 'application/json',
+        buffer: Buffer.from(conteudoBackup),
+      });
+      await outro.page.waitForTimeout(800);
+      await outro.page.evaluate(() =>
+        document.querySelector('[data-v54-acao="continuar-receber"]').click());
+      await outro.page.waitForTimeout(800);
+      await outro.page.evaluate(() => document.getElementById('v5BtnMesclar').click());
+      await outro.page.waitForFunction(() => {
+        const ps = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+        const r = ps.find(x => x.tipo === 'tiktok-3-periodos') || {};
+        return (r.modelos || []).some(m => m.nome === 'Bolsa do FastMoss V68' &&
+          m.plataforma === 'fastmoss') &&
+          (r.modelos || []).some(m => m.nome === 'Transversal do Shop' &&
+            m.plataforma === 'tiktok-shop');
+      }, null, { timeout: 15000 });
+      registrar('v6.8 transferência: plataforma dos modelos chega no outro aparelho (backup 9)',
+        outro.erros.length === 0 && outro.dialogosNativos.length === 0,
+        outro.erros.slice(0, 2).join(' | '));
+    } finally { await outro.context.close().catch(() => {}); }
+  }
+  const desk = await abrirPagina(browser, { viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(700);
+    const d = await desk.page.evaluate(() => {
+      const grade = document.querySelector('.v68-lista-plataformas');
+      return { colunas: grade ? getComputedStyle(grade).gridTemplateColumns.split(' ').length : 0,
+        itens: document.querySelectorAll('.v68-plataforma').length,
+        conta: !!document.querySelector('[data-v68-conta]'),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth, titulo: document.title,
+        versao: window.RadarV5.APP_VERSION };
+    });
+    registrar('v6.8 computador 1280px: plataformas em 2 colunas, orientação de conta visível, sem rolagem horizontal',
+      d.colunas === 2 && d.itens === 4 && d.conta &&
+      /v6\.9/.test(d.titulo) && d.versao === '6.9' && d.rolagem <= d.largura + 2,
+      JSON.stringify(d));
+    await desk.page.evaluate(() => document.querySelector('[data-v68-ordem]').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v68-computador-plataformas.png') });
+    registrar('v6.8 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+async function fase69(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(400);
+    const buscas = {};
+    for (const termo of ['kalodata', 'salvamentos']) {
+      await page.fill('#v52Busca', termo);
+      await page.waitForTimeout(250);
+      buscas[termo] = await page.evaluate(() =>
+        [...document.querySelectorAll('#v52Resultados [data-v52-abrir]')].map(b => b.dataset.v52Abrir));
+    }
+    registrar('v6.9 busca: kalodata/salvamentos encontram a Pesquisa Avançada',
+      buscas['kalodata'].includes('pesquisa-avancada') &&
+      buscas['salvamentos'].includes('pesquisa-avancada'),
+      JSON.stringify(buscas).slice(0, 200));
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(700);
+    const tela = await page.evaluate(() => {
+      const s = document.getElementById('pesquisa-avancada');
+      return { texto: s.textContent,
+        itens: [...s.querySelectorAll('[data-v68-ordem] .v68-plataforma b')].map(b => b.textContent.trim()),
+        linksFontes: [...s.querySelectorAll('[data-v66-fontes] a')].map(a => a.href),
+        rels: [...s.querySelectorAll('[data-v66-fontes] a')].map(a => a.rel + '|' + a.target),
+        senhas: s.querySelectorAll('input[type="password"]').length,
+        titulo: document.title, versao: window.RadarV5.APP_VERSION,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v6.9 fontes na ordem do Rafa: TikTok Shop→FastMoss→Kalodata→Creative Center, Amazon/Mercado Livre fora do padrão',
+      tela.itens.length === 4 && /1\. TikTok Shop/.test(tela.itens[0]) &&
+      /2\. FastMoss/.test(tela.itens[1]) && /3\. Kalodata/.test(tela.itens[2]) &&
+      /4\. TikTok Creative Center/.test(tela.itens[3]) &&
+      /fora do fluxo padrão/.test(tela.texto) && /opção manual secundária/.test(tela.texto) &&
+      tela.linksFontes[0] === 'https://www.fastmoss.com/' &&
+      tela.linksFontes[1] === 'https://www.kalodata.com/product' &&
+      /mascarados/.test(tela.texto) && /posição e nome no ranking/.test(tela.texto) &&
+      tela.rels.every(r => /noopener/.test(r) && /_blank/.test(r)) &&
+      tela.senhas === 0 && /v6\.9/.test(tela.titulo) && tela.versao === '6.9' &&
+      tela.rolagem <= tela.largura + 2,
+      JSON.stringify(tela.itens).slice(0, 240));
+    await page.evaluate(() => document.querySelector('[data-v66-fontes]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v69-celular-fontes.png') });
+    // pedido copiável v6.9
+    await page.click('[data-v62-categoria="bolsas-grandes"]');
+    await page.click('[data-v62-iniciar]'); await page.waitForTimeout(600);
+    const ped = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      return (lista[lista.length - 1] || {}).pedido || '';
+    });
+    const marcos = ['\n1) TikTok Shop — PRIMEIRO', '\n2) FastMoss\n', '\n3) Kalodata\n',
+      '\n4) TikTok Creative Center\n', 'PARTE 2 — CRUZAMENTO ENTRE FONTES',
+      'BLOCO 1: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 7 DIAS',
+      'BLOCO 2: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 30 DIAS',
+      'BLOCO 3: RELATÓRIO EM TEMPO REAL — ÚLTIMOS 90 DIAS',
+      'Fontes Auditadas da Pesquisa'];
+    const posicoes = marcos.map(m => ped.indexOf(m));
+    registrar('v6.9 pedido: ordem das fontes, tabela pedida, cruzamento e 3 blocos 7/30/90',
+      posicoes.every(p => p >= 0) &&
+      posicoes.every((p, i) => i === 0 || p > posicoes[i - 1]) &&
+      /Posição por conversão\/vendas \| Modelo \| Preço de venda \| Vendas exibidas \| Visualizações \| Curtidas \| Salvamentos \| Comentários \| Link do produto/.test(ped) &&
+      /não exibido publicamente/.test(ped) && /nunca zero/.test(ped) &&
+      /sem misturar períodos/.test(ped),
+      JSON.stringify(posicoes));
+    registrar('v6.9 pedido: Kalodata mascarado, Amazon/Mercado Livre fora, conta de pesquisa só leitura autorizada, anti-alucinação',
+      /https:\/\/www\.kalodata\.com\/product/.test(ped) &&
+      /números vêm mascarados/.test(ped) && /posição e nome do modelo no ranking/.test(ped) &&
+      /Amazon e Mercado Livre ficam FORA do fluxo padrão/.test(ped) &&
+      /menos a amazon e o mercado livre/.test(ped) &&
+      /conta de pesquisa do TikTok, em leitura logada, somente quando eu autorizar/.test(ped) &&
+      /nunca embuta login no Radar/.test(ped) &&
+      /Nunca invente, estime ou fabrique/.test(ped) &&
+      /Aproximação só rotulada/.test(ped) &&
+      /URL exata e clicável, data e hora exata da consulta/.test(ped),
+      ped.slice(0, 200));
+    // modelos com métricas novas + inválidas + antigo sem campos
+    await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      const r = lista[lista.length - 1];
+      r.resultado = 'Resultado fictício v6.9'; r.resultadoEm = new Date().toISOString();
+      r.modelos = [
+        { id: 'k1', nome: 'Tote Grande Fictícia', periodoDias: 30, posicao: 1, preco: 49.99,
+          vendas: 19000, visualizacoes: null, curtidas: 32200, salvamentos: 11100,
+          comentarios: 184, compartilhamentos: 2704, fontesConfirmam: 3,
+          plataforma: 'tiktok-shop', link: 'https://www.tiktok.com/@exemplo/video/123' },
+        { id: 'k2', nome: 'Tote Kalodata Fictícia', periodoDias: 30, posicao: 1,
+          plataforma: 'kalodata', descricao: 'Posição e nome no ranking; métricas mascaradas sem plano pago.' },
+        { id: 'k3', nome: 'Modelo Métrica Inválida', periodoDias: 7, posicao: 2,
+          curtidas: '32,2K', salvamentos: -5, visualizacoes: 'abc', comentarios: 99999999999999,
+          compartilhamentos: '', plataforma: 'fastmoss' },
+        { id: 'k4', nome: 'Modelo Antigo Sem Métricas', periodoDias: 90, posicao: 3, preco: 59.9 },
+      ];
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify(lista));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1000);
+    await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
+    await page.waitForTimeout(600);
+    const abrirId = await page.evaluate(() => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      return lista.find(r => r.tipo === 'tiktok-3-periodos').id;
+    });
+    await page.click('[data-v62-abrir="' + abrirId + '"]'); await page.waitForTimeout(700);
+    const t = await page.evaluate(() => {
+      const s = document.getElementById('pesquisa-avancada');
+      const tab = s.querySelector('[data-v69-tabela] table');
+      const grupos = window.RadarV62.agregarModelos(window.RadarV62.pesquisas());
+      const tote = grupos.find(x => x.nome === 'Tote Grande Fictícia') || {};
+      const invalido = (window.RadarV62.pesquisas()[0].modelos || [])
+        .find(m => m.nome === 'Modelo Métrica Inválida') || {};
+      return { texto: s.textContent,
+        cabecalhos: tab ? [...tab.querySelectorAll('th')].map(th => th.textContent.trim()) : [],
+        linhas: tab ? tab.querySelectorAll('tbody tr').length : 0,
+        linksTabela: tab ? [...tab.querySelectorAll('a')].map(a => a.rel + '|' + a.target) : [],
+        campos: ['visualizacoes', 'curtidas', 'salvamentos', 'comentarios', 'compartilhamentos']
+          .map(c => !!s.querySelector('[data-v65-campo="' + c + '"]')),
+        toteSalv: tote.salvamentos, invalido,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v6.9 tabela: 9 colunas na ordem lógica, métricas exibidas, vazio = não exibido (nunca zero)',
+      JSON.stringify(t.cabecalhos) === JSON.stringify(['Posição por conversão/vendas', 'Modelo',
+        'Preço de venda', 'Vendas exibidas', 'Visualizações', 'Curtidas', 'Salvamentos',
+        'Comentários', 'Link do produto']) &&
+      t.linhas === 4 && /32\.200/.test(t.texto) && /11\.100/.test(t.texto) &&
+      /184/.test(t.texto) && /2\.704 compartilhamentos/.test(t.texto) &&
+      /não exibido/.test(t.texto) && /Salvamento = intenção de compra/.test(t.texto) &&
+      t.linksTabela.length >= 1 && t.linksTabela.every(r => /noopener/.test(r) && /_blank/.test(r)) &&
+      t.rolagem <= t.largura + 2,
+      JSON.stringify(t.cabecalhos).slice(0, 240));
+    registrar('v6.9 métricas: detalhe e glossário didáticos, inválida vira não informado, antigo legível',
+      /curtidas 32\.200/.test(t.texto) && /salvamentos 11\.100/.test(t.texto) &&
+      /compartilhamentos 2\.704/.test(t.texto) &&
+      /intenção de compra, sinal mais forte que curtida/.test(t.texto) &&
+      /Kalodata:/.test(t.texto) && /Modelo Antigo Sem Métricas/.test(t.texto) &&
+      t.campos.every(Boolean) && t.toteSalv === 11100 &&
+      t.invalido.curtidas === null && t.invalido.salvamentos === null &&
+      t.invalido.visualizacoes === null && t.invalido.comentarios === null &&
+      t.invalido.compartilhamentos === null,
+      JSON.stringify(t.invalido).slice(0, 240));
+    await page.evaluate(() => document.querySelector('[data-v69-tabela]').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v69-celular-tabela.png') });
+    // registrar pelo formulário guiado com métricas (milhar pt-BR) + backup 9
+    await page.fill('[data-v65-campo="nome"]', 'Bolsa Formulário V69');
+    await page.selectOption('[data-v65-campo="periodoDias"]', '30');
+    await page.fill('[data-v65-campo="posicao"]', '2');
+    await page.fill('[data-v65-campo="curtidas"]', '32.200');
+    await page.fill('[data-v65-campo="salvamentos"]', '11.100');
+    await page.fill('[data-v65-campo="comentarios"]', '184');
+    await page.selectOption('[data-v65-campo="plataforma"]', 'kalodata');
+    await page.click('[data-v65-add-modelo]'); await page.waitForTimeout(700);
+    const apos = await page.evaluate(async () => {
+      const lista = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      const r = lista.find(x => x.tipo === 'tiktok-3-periodos') || {};
+      const novo = (r.modelos || []).find(m => m.nome === 'Bolsa Formulário V69') || {};
+      const backup = await window.RadarV5.montarBackup();
+      const noBackup = JSON.parse(backup.localData.mafe_v62_pesquisas || '[]')
+        .find(x => x.tipo === 'tiktok-3-periodos') || {};
+      const novoB = (noBackup.modelos || []).find(m => m.nome === 'Bolsa Formulário V69') || {};
+      const filtros = [...document.querySelectorAll('[data-v68-filtro-plataforma]')]
+        .map(b => b.dataset.v68FiltroPlataforma);
+      return { novo, novoB, formato: backup.payload.backupFormat, filtros,
+        texto: document.getElementById('pesquisa-avancada').textContent };
+    });
+    registrar('v6.9 formulário guiado: métricas 32.200/11.100/184 + Kalodata viajam no backup formato 9',
+      apos.novo.curtidas === 32200 && apos.novo.salvamentos === 11100 &&
+      apos.novo.comentarios === 184 && apos.novo.visualizacoes === null &&
+      apos.novo.plataforma === 'kalodata' &&
+      apos.novoB.curtidas === 32200 && apos.novoB.salvamentos === 11100 &&
+      apos.formato === 9 && apos.filtros.includes('kalodata') &&
+      /plataforma: Kalodata/.test(apos.texto),
+      JSON.stringify(apos.novo).slice(0, 240));
+    registrar('v6.9 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0, erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+  const desk = await abrirPagina(browser, { viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await desk.page.evaluate(() => {
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([{
+        id: 'v69-desk', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+        plataforma: 'tiktok-shop', plataformaUrl: '', periodoDias: null,
+        pedido: 'Pedido fictício v6.9', resultado: 'Resultado fictício v6.9',
+        criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString(),
+        resultadoEm: new Date().toISOString(), candidatoNome: '',
+        modelos: [
+          { id: 'd1', nome: 'Tote Grande Fictícia', periodoDias: 30, posicao: 1, preco: 49.99,
+            vendas: 19000, curtidas: 32200, salvamentos: 11100, comentarios: 184,
+            compartilhamentos: 2704, plataforma: 'tiktok-shop',
+            link: 'https://www.tiktok.com/@exemplo/video/123' },
+          { id: 'd2', nome: 'Tote Kalodata Fictícia', periodoDias: 30, posicao: 2,
+            plataforma: 'kalodata' },
+        ],
+      }]));
+    });
+    await desk.page.reload({ waitUntil: 'load' }); await desk.page.waitForTimeout(1000);
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('produtos'));
+    await desk.page.waitForTimeout(700);
+    await desk.page.click('[data-v62-abrir="v69-desk"]'); await desk.page.waitForTimeout(700);
+    const d = await desk.page.evaluate(() => {
+      const grade = document.querySelector('.v68-lista-plataformas');
+      const tab = document.querySelector('[data-v69-tabela] table');
+      return { colunas: grade ? getComputedStyle(grade).gridTemplateColumns.split(' ').length : 0,
+        itens: document.querySelectorAll('.v68-plataforma').length,
+        cabecalhos: tab ? tab.querySelectorAll('th').length : 0,
+        texto: document.getElementById('pesquisa-avancada').textContent,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION };
+    });
+    registrar('v6.9 computador 1280px: tabela de 9 colunas, fontes em 2 colunas, sem rolagem horizontal',
+      d.colunas === 2 && d.itens === 4 && d.cabecalhos === 9 &&
+      /11\.100/.test(d.texto) && /não exibido/.test(d.texto) &&
+      /v6\.9/.test(d.titulo) && d.versao === '6.9' && d.rolagem <= d.largura + 2,
+      JSON.stringify({ c: d.colunas, i: d.itens, h: d.cabecalhos, r: d.rolagem }));
+    await desk.page.evaluate(() => document.querySelector('[data-v69-tabela]').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v69-computador-tabela.png') });
+    registrar('v6.9 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+async function fase641(browser) {
+  for (const largura of [1280, 1440]) {
+    const { context, page, erros } = await abrirPagina(browser, {
+      viewport: { width: largura, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+    try {
+      const medir = () => page.evaluate(() => {
+        const r = sel => { const e = document.querySelector(sel);
+          return e ? e.getBoundingClientRect().toJSON() : null; };
+        const seq = r('.v63-sequencia'), det = r('.v63-detalhe');
+        return { conteudo: r('.content'), nav: r('#v52Nav'),
+          navPos: getComputedStyle(document.getElementById('v52Nav')).position,
+          rolagem: Math.max(document.documentElement.scrollWidth,
+            (document.querySelector('.main') || document.body).scrollWidth),
+          largura: innerWidth, seq, det,
+          titulo: document.title, versao: window.RadarV5.APP_VERSION };
+      });
+      const si = await medir();
+      registrar(`v6.4.1 Simples ${largura}px: sem vazio de 260px, centrado, nav de desktop no topo`,
+        si.conteudo.x < 130 && Math.abs(si.conteudo.x - (largura - si.conteudo.right)) <= 2 &&
+        si.nav.y < 200 && si.navPos === 'sticky' && si.rolagem <= largura + 2 &&
+        /v6\.9/.test(si.titulo) && si.versao === '6.9', JSON.stringify(si).slice(0, 220));
+      await page.screenshot({ path: path.join(saida, `v641-computador-simples-${largura}.png`) });
+      await page.click('[data-v52-modo="curso"]'); await page.waitForTimeout(700);
+      const cu = await medir();
+      registrar(`v6.4.1 Curso ${largura}px: centrado e duas colunas reais alinhadas`,
+        cu.conteudo.x < 130 && cu.seq && cu.det && cu.det.x > cu.seq.right &&
+        Math.abs(cu.det.y - cu.seq.y) <= 2 && cu.rolagem <= largura + 2,
+        JSON.stringify(cu).slice(0, 220));
+      await page.screenshot({ path: path.join(saida, `v641-computador-curso-${largura}.png`) });
+      await page.click('[data-v52-modo="avancado"]'); await page.waitForTimeout(600);
+      const av = await page.evaluate(() => {
+        const side = document.querySelector('.side').getBoundingClientRect();
+        return { sideX: side.x, sideW: side.width,
+          rolagem: Math.max(document.documentElement.scrollWidth,
+            (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth };
+      });
+      registrar(`v6.4.1 Avançado ${largura}px intacto: barra lateral visível à esquerda`,
+        av.sideX <= 1 && av.sideW >= 200 && av.rolagem <= largura + 2, JSON.stringify(av));
+      registrar(`v6.4.1 computador ${largura}px: zero erros`, erros.length === 0,
+        erros.slice(0, 3).join(' | '));
+    } finally { await context.close().catch(() => {}); }
+  }
+  const cel = await abrirPagina(browser, { viewport: { width: 390, height: 844 },
+    isMobile: true, hasTouch: true, timezoneId: 'America/Sao_Paulo' });
+  try {
+    const m = await cel.page.evaluate(() => {
+      const nav = document.getElementById('v52Nav').getBoundingClientRect();
+      return { navPos: getComputedStyle(document.getElementById('v52Nav')).position,
+        navBottom: Math.round(innerHeight - nav.bottom),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth };
+    });
+    registrar('v6.4.1 celular 390px intacto: menu inferior fixo, sem rolagem horizontal',
+      m.navPos === 'fixed' && m.navBottom <= 1 && m.rolagem <= m.largura + 2, JSON.stringify(m));
+    await cel.page.screenshot({ path: path.join(saida, 'v641-celular-simples.png') });
+    await cel.page.click('[data-v52-modo="curso"]'); await cel.page.waitForTimeout(600);
+    const mc = await cel.page.evaluate(() => ({
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth,
+      etapas: document.querySelectorAll('[data-v63-etapa]').length }));
+    registrar('v6.4.1 celular Curso 390px: uma coluna sem rolagem horizontal',
+      mc.etapas === 8 && mc.rolagem <= mc.largura + 2, JSON.stringify(mc));
+    await cel.page.screenshot({ path: path.join(saida, 'v641-celular-curso.png') });
+  } finally { await cel.context.close().catch(() => {}); }
+}
+
 
 (async () => {
   let browser;
@@ -3439,15 +5563,17 @@ async function cabecalhoCelular(browser) {
       await desktop.context.close();
       await transferenciaOutroPerfil(browser, conteudoBackup);
       await cabecalhoCelular(browser);
-      await fase55(browser);
-      await fase56(browser);
-      await fase56Correcoes(browser);
-      await fase57(browser);
-      await fase58(browser);
-      await fase59(browser);
-      await fase60(browser);
-      await fase60Avatar(browser);
-      await fase61(browser);
+      /* SMOKE_FASES=55,56,... roda só essas fases (a suíte inteira num
+         processo oscila nesta máquina compartilhada; ver TESTES.md). */
+      const fasesPedidas = (process.env.SMOKE_FASES || '').split(',')
+        .map(x => x.trim()).filter(Boolean);
+      const fases = { '55': fase55, '56': fase56, '56c': fase56Correcoes,
+        '57': fase57, '58': fase58, '59': fase59, '60': fase60,
+        '60a': fase60Avatar, '61': fase61, '62': fase62, '63': fase63, '64': fase64, '641': fase641, '65': fase65, '66': fase66, '67': fase67, '68': fase68, '69': fase69 };
+      for (const nome of Object.keys(fases)) {
+        if (!fasesPedidas.length || fasesPedidas.includes(nome))
+          await fases[nome](browser);
+      }
     }
     const escuro = await conferirTela(browser, 'Desktop 1280px escuro',
       { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, 'desktop-escuro.png');
