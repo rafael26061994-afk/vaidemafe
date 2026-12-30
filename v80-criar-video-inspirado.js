@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * v8.0.4 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
+ * v8.0.6 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
  * Vídeos campeões) + regressão das Funções 1/3 e do cabeçalho.
  * Dados 100% fictícios e identificados como EXEMPLO; nenhum acesso
  * ao TikTok nem a rede externa (só file:// local). Nenhum vídeo é
@@ -134,7 +134,7 @@ async function listaV80(page) {
   const pacote = JSON.parse(fs.readFileSync(
     path.join(raiz, 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  ok('v8.0.4 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
+  ok('v8.0.6 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
      'package.json/cache/MANUAL.md, com seção da Função 2',
     /<title>Radar Criativo Mafê v8\.0\.1/.test(html) &&
     /v8\.0\.1 \(etapa Função 2/.test(html) &&
@@ -142,8 +142,8 @@ async function listaV80(page) {
     /APP_VERSION='8\.0\.1'/.test(html) &&
     /Manual do Radar Criativo Mafê — v8\.0\.1/.test(html) &&
     /Criar vídeo inspirado \(v8\.0\.1, Função 2\)/.test(html) &&
-    /V8\.0\.1/.test(html) && pacote.version === '8.0.4' &&
-    sw.includes('radar-mafe-v8.0.4-1') &&
+    /V8\.0\.1/.test(html) && pacote.version === '8.0.6' &&
+    sw.includes('radar-mafe-v8.0.6-1') &&
     /Versão 8\.0\.1/.test(manual) &&
     /Criar vídeo inspirado \(v8\.0\.1, Função 2\)/.test(manual));
 
@@ -177,7 +177,7 @@ async function listaV80(page) {
             altura: Math.round(r.height), direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0, backup formato 9, cinco áreas e dois modos',
-      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.4' &&
+      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.6' &&
       base.formato === 9 && base.areas.length === 5 &&
       base.modos.length === 2,
       `${base.titulo} · ${base.areas.join(' | ')} · ${base.modos.join('/')}`);
@@ -689,8 +689,8 @@ async function listaV80(page) {
       payload80.localData['mafe_v80_videos_inspirados_v1'] || '[]');
     const colecao78 = JSON.parse(
       payload80.localData['mafe_v78_videos_campeoes_v1'] || '[]');
-    ok('backup v8.0.4 formato 9 com criações (3) e campeões (2)',
-      payload80.backupFormat === 9 && payload80.appVersion === '8.0.4' &&
+    ok('backup v8.0.6 formato 9 com criações (3) e campeões (2)',
+      payload80.backupFormat === 9 && payload80.appVersion === '8.0.6' &&
       colecao80.length === 3 && colecao78.length === 2,
       `formato ${payload80.backupFormat} · criações ${colecao80.length}` +
       ` · campeões ${colecao78.length}`);
@@ -755,7 +755,7 @@ async function listaV80(page) {
           campeoes: JSON.parse(info.localData[
             'mafe_v78_videos_campeoes_v1'] || '[]').length };
       }, backup80);
-      ok('backup da v8.0.4 lido pela v7.9.0 sem perda das coleções',
+      ok('backup da v8.0.6 lido pela v7.9.0 sem perda das coleções',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.criacoes === 3 && leitura.campeoes === 2,
         JSON.stringify(leitura));
@@ -773,7 +773,7 @@ async function listaV80(page) {
           integridade: info.integridade.estado,
           chaves: Object.keys(info.localData).length };
       }, backupAntigo);
-      ok('backup da v7.9.0 lido pela v8.0.4 (formato 9, íntegro)',
+      ok('backup da v7.9.0 lido pela v8.0.6 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.integridade === 'integro' &&
         leituraNova.versao === '7.9.0', JSON.stringify(leituraNova));

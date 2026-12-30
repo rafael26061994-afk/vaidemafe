@@ -11,7 +11,7 @@ const build = fs.readFileSync(path.join(root, 'ferramentas', 'build.js'), 'utf8'
 const inline = (html.match(/<script id="v81-professional-plus">([\s\S]*?)<\/script>/) || [])[1] || '';
 let total=0,failed=0;
 function check(name,ok){total++;if(!ok)failed++;console.log((ok?'OK ':'FAIL ')+name)}
-check('release version and service-worker cache are 8.0.4',pkg.version==='8.0.4'&&html.includes("const APP_VERSION='8.0.4'")&&sw.includes('radar-mafe-v8.0.4-1'));
+check('release version and service-worker cache are 8.0.6',pkg.version==='8.0.6'&&html.includes("const APP_VERSION='8.0.6'")&&sw.includes('radar-mafe-v8.0.6-1'));
 check('professional maintenance source matches the embedded script',inline.trim()===source);
 check('build command synchronizes and checks the offline HTML',build.includes('v81-profissional-plus.js')&&build.includes('--check')&&pkg.scripts.build&&pkg.scripts['build:check']);
 check('multiple supplier records have stable IDs and revisions',html.includes('function supplierRecords(entityId)')&&html.includes('recordId: previous ? previous.recordId : (record.recordId || id(\'supplier\'))')&&html.includes('map[entityId] = rows')&&html.includes('history.push(archived)')&&html.includes("quoteSource: value(form, 'quoteSource')"));
@@ -42,5 +42,5 @@ check('Claro/Escuro label is constrained to its 88px touch target',html.includes
 check('Today keeps 56px product targets and truncates long secondary copy on mobile',html.includes('min-height:56px;max-height:64px')&&html.includes('-webkit-line-clamp:1')&&html.includes('slice(0,5)'));
 check('both Muse response prompts use the shorter wording',!html.includes('Cole o JSON que o Muse devolveu')&&html.includes('Cole a resposta do Muse'));
 check('guided steps have active click hit targets and delegated navigation',html.includes('pointer-events:auto')&&html.includes("panel.addEventListener('click'")&&html.includes('data-v803-step-next'));
-console.log((total-failed)+'/'+total+' v8.0.4 checks passed.');
+console.log((total-failed)+'/'+total+' v8.0.6 checks passed.');
 process.exit(failed?1:0);

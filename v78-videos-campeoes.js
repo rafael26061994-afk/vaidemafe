@@ -164,7 +164,7 @@ function instrumentarNavegacao(page) {
             direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0 e backup formato 9',
-      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.4' &&
+      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.6' &&
       base.formato === 9, `${base.titulo} · formato ${base.formato}`);
     ok('cinco áreas e dois modos preservados',
       base.areas.length === 5 && base.modos.length === 2,
@@ -348,7 +348,7 @@ function instrumentarNavegacao(page) {
     const colecao = JSON.parse(
       payload78.localData['mafe_v78_videos_campeoes_v1'] || '[]');
     ok('backup v8.0 formato 9 com a coleção de vídeos campeões',
-      payload78.backupFormat === 9 && payload78.appVersion === '8.0.4' &&
+      payload78.backupFormat === 9 && payload78.appVersion === '8.0.6' &&
       colecao.length === 3,
       `formato ${payload78.backupFormat} · ${colecao.length} registros`);
 

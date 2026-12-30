@@ -36,7 +36,7 @@ const root=path.resolve(__dirname,'..','..');
    return {suppliers:records.length,supplierRevision:updatedA.revision,contentId:stableId,contentRevision:content[0].revision,events:events.length};
   });
   if(errors.length)throw new Error('Erros de JavaScript: '+errors.join(' | '));
-  console.log('Fluxos v8.0.4 aprovados: '+JSON.stringify(result));
+  console.log('Fluxos v8.0.6 aprovados: '+JSON.stringify(result));
   await context.close();
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack||e);process.exit(1)});

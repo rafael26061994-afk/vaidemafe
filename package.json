@@ -22,5 +22,5 @@
     "test:v803": "node ferramentas/testes/v803-regressoes.js && node ferramentas/testes/v803-profissional-plus.js",
     "test:v804": "node ferramentas/testes/v804-video-profissional.js"
   },
-  "version": "8.0.4"
+  "version": "8.0.6"
 }

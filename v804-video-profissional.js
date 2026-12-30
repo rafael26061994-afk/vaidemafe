@@ -8,8 +8,8 @@ const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const checks=[];
 function check(name,condition){checks.push({name,condition:!!condition});}
-check('aplicativo e pacote estão na versão 8.0.4',pkg.version==='8.0.4'&&html.includes("const APP_VERSION='8.0.4'"));
-check('cache offline foi atualizado',sw.includes('radar-mafe-v8.0.4-1'));
+check('aplicativo e pacote estão na versão 8.0.6',pkg.version==='8.0.6'&&html.includes("const APP_VERSION='8.0.6'"));
+check('cache offline foi atualizado',sw.includes('radar-mafe-v8.0.6-1'));
 check('ranking oferece objetivo separado para views, curtidas, compartilhamentos, salvamentos, comentários e conversão',
   ['visualizacoes','curtidas','compartilhamentos','salvamentos','comentarios','vendas'].every(x=>html.includes('<option value="'+x+'">')));
 check('objetivo de vendas ordena por pedidos atribuídos',html.includes("vendas:'pedidosAtribuidos'"));
@@ -37,7 +37,9 @@ check('prompts proíbem paráfrase superficial e evasão de detecção',
   html.includes('Não basta trocar palavras, modelo ou produto')&&html.includes('sem paráfrase superficial'));
 check('a pesquisa identifica que o Radar não autentica métricas importadas',html.includes('O Radar não autentica a origem dos dados que recebe.'));
 check('abas e passos recebem cliques na fase de captura do painel',html.includes("panel.addEventListener('click',function(event){")&&html.includes("showStep(view,Number(view.dataset.v803Step||0)+(next?1:-1),true);\n    },true);"));
+check('orienta a abrir o HTML em navegador que executa JavaScript',html.includes('A prévia de ZIP e a tela de arquivos do GitHub não executam o sistema.')&&html.includes('O Radar precisa de JavaScript para responder aos botões.'));
+check('reporta falhas globais e rejeições de script no app',html.includes("window.addEventListener('error'")&&html.includes("window.addEventListener('unhandledrejection'")&&html.includes('radar-runtime-alert'));
 let failures=checks.filter(x=>!x.condition);
 checks.forEach(x=>console.log((x.condition?'OK ':'FAIL ')+x.name));
-console.log((checks.length-failures.length)+'/'+checks.length+' verificações de vídeo profissional v8.0.4 aprovadas.');
+console.log((checks.length-failures.length)+'/'+checks.length+' verificações de vídeo profissional v8.0.6 aprovadas.');
 process.exit(failures.length?1:0);

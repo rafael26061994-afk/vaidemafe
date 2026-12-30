@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Regressões estáticas da v8.0.4: trava de amostra, privacidade,
+ * Regressões estáticas da v8.0.6: trava de amostra, privacidade,
  * aviso financeiro, alvos de toque e desfazer restauração visível.
  * Não altera dados do usuário nem executa o painel.
  */
@@ -19,9 +19,9 @@ function check(nome, ok, detalhe='') {
 }
 function has(txt) { return html.includes(txt); }
 
-check('versão do pacote é 8.0.4', pkg.version === '8.0.4');
-check('versão apresentada no painel é 8.0.4', /const APP_VERSION='8\.0\.4'/.test(html) && /v8\.0\.4/.test(html));
-check('cache offline usa identificador novo', sw.includes('radar-mafe-v8.0.4-1'));
+check('versão do pacote é 8.0.6', pkg.version === '8.0.6');
+check('versão apresentada no painel é 8.0.6', /const APP_VERSION='8\.0\.6'/.test(html) && /v8\.0\.6/.test(html));
+check('cache offline usa identificador novo', sw.includes('radar-mafe-v8.0.6-1'));
 check('amostra exige fornecedor', has("if(!String(a.fornecedor||'').trim())faltam.push('fornecedor da amostra')"));
 check('amostra exige prazo real positivo', has("numeroFaixa(a.prazoDias,1,365,true)===null"));
 check('amostra exige custo final informado', has("numeroFaixa(a.custoFinal,0,1000000,false)===null"));
@@ -38,5 +38,5 @@ check('formulário não pede nome do responsável', has('Função de quem confer
 check('simulação parcial recebe alerta explícito', has('SIMULAÇÃO PARCIAL — NÃO USE PARA APROVAR LOTE.') && has('role="alert"'));
 check('ação de desfazer fica no cartão principal de backup', has('data-v76-undo-ajuda') && has('data-v76-undo'));
 check('botões, abas, resumos expansíveis e links de navegação mobile recebem 56px', /@media\(max-width:768px\)\{button,\[role=button\],\.area-tab,summary,nav a\{min-height:56px!important/.test(html) && has('summary{display:flex;align-items:center}'));
-console.log(`\n${total - falhas}/${total} verificações da v8.0.4 aprovadas.`);
+console.log(`\n${total - falhas}/${total} verificações da v8.0.6 aprovadas.`);
 process.exit(falhas ? 1 : 0);

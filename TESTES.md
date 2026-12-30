@@ -151,6 +151,23 @@ Executada por um agente que não participou da implementação, seguindo só o m
 - Regressão: `node ferramentas/testes/v79-analisar-meu-video.js` **28/28** (Função 3 sobre a v8.0.0, backup cruzado com a v7.9.0); `node ferramentas/testes/v78-videos-campeoes.js` **26/26** (Função 1 sobre a v8.0.0, backup cruzado com a v7.9.0); `node ferramentas/testes/rodar-todos.js --sem-navegador` sintaxe 59 JS + 2 JSON e espelho 26×34; smoke com versão esperada 8.0.0, fases 5.5/6.1 **76/76** (resultado completo e flakes da base no `RELATORIO-V8.0.0.md`).
 
 
+## v8.0.6 — resposta e inicialização
+
+- Regressões: **19/19**.
+- Contratos profissionais: **31/31**.
+- Contratos de vídeo: **21/21**.
+- Responsividade/inicialização: **5/5**.
+- Sintaxe: **62 scripts JavaScript e 2 blocos JSON**; fonte profissional sincronizada; catálogo **26 × 34**.
+- Browser, cliques e capturas: **não executados nesta sessão**.
+
+## v8.0.5 — abertura e diagnóstico de falhas
+
+- Regressões de v8.0.5: **19/19**.
+- Contratos profissionais: **31/31**.
+- Contratos de vídeo: **21/21**, incluindo aviso sem JavaScript e captura de erros globais.
+- Sintaxe: **62 scripts JavaScript e 2 blocos JSON**. Fonte profissional sincronizada com o HTML.
+- Validação interativa e capturas em navegador: **não executadas nesta sessão**. O relatório não considera os cliques homologados em tela.
+
 ## v8.0.4 — pesquisa e criação de vídeos
 
 A execução estática inclui o arquivo ferramentas/testes/v804-video-profissional.js, que confere objetivos de ranking, lote atual, fonte de métricas de conversão, geração rápida por meta e barreiras de autorização. Para interface e capturas, execute npm test com Playwright/Chromium instalado; sem navegador, execute npm run test:sem-navegador. A interface 390×844 foi adicionada ao workflow, mas não foi homologada nesta sessão.

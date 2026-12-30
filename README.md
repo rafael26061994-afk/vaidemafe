@@ -1,4 +1,12 @@
-# Radar Criativo Mafê v8.0.4 — pesquisa e criação de vídeos
+# Radar Criativo Mafê v8.0.6 — resposta e inicialização
+
+## Abrir o Radar
+
+1. Baixe o ZIP e extraia todos os arquivos para uma pasta.
+2. Abra `index.html` no Chrome ou Edge.
+3. A prévia do ZIP e a visualização de código do GitHub não executam a interface. Para usar online, publique pelo GitHub Pages e abra o endereço do site.
+
+Se o JavaScript estiver desativado, a página mostra um aviso. Se um script falhar durante o uso, o Radar exibe um aviso no topo para ajudar a localizar o problema.
 
 Esta versão concentra o trabalho na área de vídeos:
 
@@ -10,7 +18,7 @@ Esta versão concentra o trabalho na área de vídeos:
 
 **Validação desta entrega:** testes estáticos e verificação do pacote executados; Chromium e capturas de navegador ainda dependem da execução no CI. Nada foi publicado no GitHub.
 
-Consulte RELATORIO-V8.0.4.md e MANUAL.md.
+Consulte RELATORIO-V8.0.6.md e MANUAL.md.
 
 Para testes locais sem navegador, use npm run test:sem-navegador. O CI do GitHub instala Chromium e executa os fluxos de interface.
 
@@ -137,6 +145,14 @@ cache em `sw.js` (`radar-mafe-vX.Y-N`) para o aplicativo atualizar.
 O painel não transcreve fala nem reconhece o produto na imagem. Se valer a pena, o caminho seguro é **fora do HTML**: um servidor próprio (ex.: função na Cloudflare ou Netlify) que recebe o vídeo, chama um serviço de transcrição e de visão com a chave guardada **no servidor**, e devolve JSON com: transcrição com tempos, contagem da palavra-chave na fala, momento em que o produto aparece e texto na tela. O Centro de Inteligência V4 já tem o campo de endereço e o contrato de resposta. Custos, privacidade (vídeo sai do aparelho) e consentimento precisam ser decididos antes. Nada disso foi implementado.
 
 ## Histórico
+
+### v8.0.6 — resposta e inicialização (local, aguardando aprovação)
+
+As sete camadas globais de atualização agora agrupam mudanças do DOM em uma janela curta, evitando renderizações repetidas para a mesma sequência de alterações. O observador de Vídeos campeões se desconecta assim que a seção monta, em vez de inspecionar mudanças de toda a página durante a sessão. Regras, autorizações e dados não mudaram. A verificação em navegador real permanece pendente.
+
+### v8.0.5 — diagnóstico de abertura (local, aguardando aprovação)
+
+Esta atualização adiciona instrução de abertura do pacote, aviso quando JavaScript está desativado e um alerta visível se ocorrer erro global ou rejeição não tratada de script. O arquivo `ABRIR-O-RADAR.md` resume o caminho para Windows e explica que a prévia de ZIP e a visualização de código do GitHub não executam a interface. Nenhuma regra operacional, trava de autorização ou formato de dados foi alterado. Os testes estáticos e a sintaxe foram revisados; a validação de cliques no navegador e as capturas continuam pendentes.
 
 ### v8.0.4 — pesquisa e criação profissional de vídeo (local, aguardando aprovação)
 

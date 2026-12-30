@@ -1,6 +1,6 @@
 # Manual do Radar Criativo Mafê
 
-Versão 8.0.4 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
+Versão 8.0.6 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
 sistema, em **Mais → Manual do Radar**. Os manuais antigos foram retirados
 do pacote e de dentro do sistema: este é o único que vale.
 
@@ -179,7 +179,7 @@ A concordância dela com esta criação é obrigatória antes de copiar o pedido
 Na interface guiada, **Buscar**, **Analisar meu vídeo** e **Criar vídeo** ficam em abas separadas. Use **Voltar** e **Continuar**; o texto permanece ao navegar. O ranking começa com cinco vídeos e **Ver mais** abre os seguintes.
 
 
-## Plano & qualidade — v8.0.4
+## Plano & qualidade — v8.0.6
 
 A aba **Mais → Gestão profissional → Plano & qualidade** conecta evidências, fornecedores, amostras, finanças e publicações. Ela organiza o trabalho e deixa pendências visíveis; aprovação final continua humana.
 
