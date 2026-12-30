@@ -63,6 +63,41 @@ async function abrirPagina(browser, opcoes) {
   return { context, page, erros, dialogosNativos };
 }
 
+/* v7.3 Etapa 1: a tela inicial é a Hoje; as telas antigas do Início
+   (busca, Decisão do dia, tarefas, cartões) continuam acessíveis por
+   "Ver outras ferramentas". Fases antigas que interagem com elas
+   abrem esse caminho antes, como a pessoa faria com um toque. */
+async function abrirInicioAntigo(page) {
+  const jaAberto = await page.evaluate(() => {
+    const det = document.querySelector('[data-v74-secao="inicio-simples"]');
+    const central = document.querySelector('[data-v74-secao="central-inteligencia"]');
+    return document.body.dataset.v74Area === 'hoje' && !!det && det.open &&
+      !!central && central.open;
+  });
+  if (jaAberto) return;
+  await page.evaluate(() => {
+    /* Só navega se não estiver na Hoje: irParaVista('inicio') redesenha
+       as telas antigas e apagaria um resumo de transferência aberto. */
+    if (window.RadarV52 && document.body.dataset.v52View !== 'inicio')
+      window.RadarV52.irParaVista('inicio');
+  });
+  await page.waitForTimeout(350);
+  await page.evaluate(() => {
+    const b = document.querySelector('#hoje-v73 [data-v73-antiga="inicio-simples"]');
+    if (b) b.click();
+  });
+  await page.waitForTimeout(450);
+  /* v7.4: a Central mora em Ver detalhes da Hoje; abre os dois
+     detalhes (Central e Início antigo) sem fechar um ao outro. */
+  await page.evaluate(() => {
+    if (window.RadarV74) {
+      window.RadarV74.abrirSecao('central-inteligencia', { manterOutros: true });
+      window.RadarV74.abrirSecao('inicio-simples', { manterOutros: true });
+    }
+  });
+  await page.waitForTimeout(250);
+}
+
 async function conferirTela(browser, rotulo, opcoes, captura) {
   const { context, page, erros } = await abrirPagina(browser, opcoes);
   try {
@@ -79,7 +114,7 @@ async function conferirTela(browser, rotulo, opcoes, captura) {
       temRadarV5: !!window.RadarV5,
       versao: window.RadarV5 ? window.RadarV5.APP_VERSION : null,
     }));
-    registrar(`${rotulo}: título e versão`, /v6\.9/.test(info.titulo), info.titulo);
+    registrar(`${rotulo}: título e versão`, /v8\.0\.1/.test(info.titulo), info.titulo);
     registrar(`${rotulo}: painel carregou`, info.secoes >= 50 && info.temRadarV5,
       `${info.secoes} seções · versão ${info.versao}`);
     registrar(`${rotulo}: sem rolagem horizontal`,
@@ -129,18 +164,20 @@ async function bateriasInternas(page) {
 async function modoSimples(page, rotulo) {
   const inicial = await page.evaluate(() => ({
     simples: document.body.classList.contains('v52-simples'),
-    inicioVisivel: !!document.querySelector('#inicio-simples') &&
-      getComputedStyle(document.querySelector('#inicio-simples')).display !== 'none',
+    inicioVisivel: !!document.querySelector('#hoje-v73') &&
+      getComputedStyle(document.querySelector('#hoje-v73')).display !== 'none',
     navVisivel: !!document.querySelector('#v52Nav') &&
       getComputedStyle(document.querySelector('#v52Nav')).display !== 'none',
-    destinos: document.querySelectorAll('#v52Nav [data-v52-vista]').length,
+    destinos: document.querySelectorAll('#v52Nav [data-v74-area]').length,
     lateralOculta: getComputedStyle(document.querySelector('.side')).display === 'none',
   }));
-  registrar(`${rotulo}: modo simples abre na tela inicial`,
+  registrar(`${rotulo}: Dia a dia abre na Hoje, cinco áreas (v7.4 Etapa 2)`,
     inicial.simples && inicial.inicioVisivel && inicial.navVisivel &&
     inicial.destinos === 5 && inicial.lateralOculta,
-    `${inicial.destinos} destinos na navegação simples`);
+    `${inicial.destinos} áreas na navegação`);
 
+  await page.evaluate(() => window.RadarV74.abrirSecao('inicio-simples'));
+  await page.waitForTimeout(300);
   await page.evaluate(() => {
     const busca = document.getElementById('v52Busca');
     busca.value = 'backup';
@@ -154,28 +191,32 @@ async function modoSimples(page, rotulo) {
   registrar(`${rotulo}: busca global encontra ferramentas`,
     busca.resultados > 0, busca.primeiro.replace(/\s+/g, ' ').trim().slice(0, 70));
 
-  await page.evaluate(() => document.querySelector('#v52Nav [data-v52-vista="criar"]').click());
-  await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector('#v52Nav [data-v74-area="videos"]').click());
+  await page.waitForTimeout(400);
+  await page.evaluate(() =>
+    document.querySelector('#v74-area-videos [data-v74-abrir="assistente-criar"]').click());
+  await page.waitForTimeout(400);
   const criar = await page.evaluate(() => ({
-    vista: document.body.dataset.v52View,
-    roteiroVisivel: getComputedStyle(document.getElementById('roteiro-produto')).display !== 'none',
-    titulo: document.querySelector('#roteiro-produto h2, #roteiro-produto h3').textContent.trim(),
+    area: document.body.dataset.v74Area,
+    assistenteVisivel: document.getElementById('assistente-criar').checkVisibility(),
+    titulo: document.querySelector('#assistente-criar h2, #assistente-criar h3').textContent.trim(),
   }));
-  registrar(`${rotulo}: destino Criar vídeo mostra o roteiro em linguagem simples`,
-    criar.vista === 'criar' && criar.roteiroVisivel, criar.titulo);
+  registrar(`${rotulo}: área Vídeos, atalho Criar vídeo abre o assistente (2 toques)`,
+    criar.area === 'videos' && criar.assistenteVisivel, criar.titulo);
 
-  await page.evaluate(() => document.querySelector('[data-v52-modo="avancado"]').click());
+  await page.evaluate(() => document.querySelector('button[data-v74-modo="completo"]').click());
   await page.waitForTimeout(500);
-  const avancado = await page.evaluate(() => ({
-    simples: document.body.classList.contains('v52-simples'),
-    lateralVisivel: getComputedStyle(document.querySelector('.side')).display !== 'none',
-    secoesVisiveis: [...document.querySelectorAll('main section[id]')]
-      .filter(s => getComputedStyle(s).display !== 'none').length,
+  const completo = await page.evaluate(() => ({
+    modo: document.body.dataset.v74Modo,
+    areas: document.querySelectorAll('#v52Nav [data-v74-area]').length,
+    lateralOculta: getComputedStyle(document.querySelector('.side')).display === 'none',
+    mapeadas: window.RadarV74.secoesMapeadas.length,
   }));
-  registrar(`${rotulo}: modo avançado devolve todas as ferramentas`,
-    !avancado.simples && avancado.lateralVisivel && avancado.secoesVisiveis >= 50,
-    `${avancado.secoesVisiveis} seções visíveis`);
-  await page.evaluate(() => document.querySelector('[data-v52-modo="simples"]').click());
+  registrar(`${rotulo}: Completo mantém as cinco áreas e todas as ferramentas em Ver detalhes`,
+    completo.modo === 'completo' && completo.areas === 5 &&
+    completo.lateralOculta && completo.mapeadas >= 80,
+    `${completo.mapeadas} seções mapeadas`);
+  await page.evaluate(() => document.querySelector('button[data-v74-modo="dia-a-dia"]').click());
   await page.waitForTimeout(300);
 }
 
@@ -294,7 +335,7 @@ async function fase54(browser, page, rotulo) {
   }));
   registrar(`${rotulo}: cartão Passar para outro aparelho na tela inicial`,
     inicio.transferir && inicio.registrar,
-    inicio.registrar ? 'lembrete vencido com botão Registrar' : 'sem botão Registrar');
+    inicio.registrar ? 'lembrete vencido com botão Registrar' : 'sem botão Registrar ' + JSON.stringify(inicio));
 
   // Registrar métricas rápido: pedidos e receita vazios não viram zero.
   await page.evaluate(() =>
@@ -326,12 +367,12 @@ async function fase54(browser, page, rotulo) {
   registrar(`${rotulo}: métricas rápidas cumprem o lembrete sem virar zero`,
     metricas.total === 1 && metricas.periodo === '24 h' && metricas.views === 1000 &&
     !metricas.temPedidos && !metricas.temReceita && metricas.lembreteSumiu,
-    `período ${metricas.periodo} · ${metricas.aviso.trim()}`);
+    `período ${metricas.periodo} · ${metricas.aviso.trim()} · ${JSON.stringify(metricas)}`);
 
   // Atalhos de teclado: 1–5 e "/", inativos ao digitar.
   await page.keyboard.press('3');
   await page.waitForTimeout(300);
-  const vista3 = await page.evaluate(() => document.body.dataset.v52View);
+  const vista3 = await page.evaluate(() => document.body.dataset.v74Area);
   await page.keyboard.press('1');
   await page.waitForTimeout(300);
   await page.keyboard.press('/');
@@ -340,19 +381,21 @@ async function fase54(browser, page, rotulo) {
   await page.keyboard.type('2');
   await page.waitForTimeout(300);
   const digitando = await page.evaluate(() => ({
-    vista: document.body.dataset.v52View,
+    vista: document.body.dataset.v74Area,
     busca: document.getElementById('v52Busca').value,
   }));
   await page.evaluate(() => document.getElementById('v52Busca').blur());
   await page.keyboard.press('2');
   await page.waitForTimeout(300);
-  const vista2 = await page.evaluate(() => document.body.dataset.v52View);
+  const vista2 = await page.evaluate(() => document.body.dataset.v74Area);
   registrar(`${rotulo}: atalhos 1–5 e / funcionam e não atrapalham a digitação`,
     vista3 === 'videos' && buscaFocada === 'v52Busca' &&
-    digitando.vista === 'inicio' && digitando.busca === '2' && vista2 === 'criar',
+    digitando.vista === 'hoje' && digitando.busca === '2' && vista2 === 'produtos',
     `3→${vista3} · / foca a busca · digitando fica em ${digitando.vista} · 2→${vista2}`);
 
   // Legenda e hashtags no passo Publicar do assistente.
+  await page.evaluate(() => window.RadarV74.abrirSecao('assistente-criar'));
+  await page.waitForTimeout(400);
   await page.evaluate(() => {
     const opcao = document.querySelector('#assistente-criar [data-v53-produto="Bolsa transversal preta"]');
     if (opcao) opcao.click();
@@ -602,11 +645,11 @@ async function fase55(browser) {
       document.querySelector('#v55Decisao [data-v55-assistente]').click());
     await page.waitForTimeout(500);
     const assistente = await page.evaluate(() => ({
-      vista: document.body.dataset.v52View,
+      vista: document.body.dataset.v74Area,
       rascunho: JSON.parse(localStorage.getItem('mafe_v53_rascunho') || '{}'),
     }));
     registrar('v5.5 Decisão do dia: botão abre assistente pré-preenchido',
-      assistente.vista === 'criar' &&
+      assistente.vista === 'videos' &&
       assistente.rascunho.produto === 'Bolsa transversal preta' &&
       assistente.rascunho.objetivo === 'Comentários / conversa',
       `${assistente.vista} · ${assistente.rascunho.produto} · ${assistente.rascunho.objetivo}`);
@@ -1217,6 +1260,9 @@ async function fase57(browser) {
 
     // Conta conferida à mão: custo 40, preço 100, taxa 10%, frete 5,
     // desconto 0 → sobra 45, margem 45%, equilíbrio 50, preço p/ 30% = 75.
+    // v7.4: Preço e lucro mora em Dinheiro (Ver detalhes).
+    await page.evaluate(() => window.RadarV74.abrirSecao('preco-e-lucro'));
+    await page.waitForTimeout(400);
     await page.fill('#v57Taxa', '10');
     await page.fill('#v57Frete', '5');
     await page.fill('#v57Desconto', '0');
@@ -1406,35 +1452,50 @@ async function fase57(browser) {
       largura: window.innerWidth,
     }));
     await desk.page.evaluate(() =>
-      document.querySelector('[data-v52-modo="avancado"]').click());
+      document.querySelector('button[data-v74-modo="completo"]').click());
     await desk.page.waitForTimeout(500);
     const avancado = await desk.page.evaluate(() => ({
-      simples: document.body.classList.contains('v52-simples'),
-      secoesVisiveis: [...document.querySelectorAll('main section[id]')]
-        .filter(s => getComputedStyle(s).display !== 'none').length,
-      simuladorVisivel:
-        getComputedStyle(document.getElementById('preco-e-lucro')).display !== 'none',
-      anuncioVisivel:
-        getComputedStyle(document.getElementById('quanto-investir')).display !== 'none',
+      modo: document.body.dataset.v74Modo,
+      mapeadas: window.RadarV74.secoesMapeadas.length,
+      simuladorMapeado: !!document.querySelector('[data-v74-secao="preco-e-lucro"]'),
+      anuncioMapeado: !!document.querySelector('[data-v74-secao="quanto-investir"]'),
     }));
-    registrar('v5.7 computador 1280px: conta certa, sem rolagem, avançado intacto',
+    registrar('v5.7/v7.4 computador 1280px: conta certa, sem rolagem, Completo com ferramentas mapeadas',
       /Sobram R\$ 45,00/.test(simples.resultado) &&
-      simples.rolagem <= simples.largura + 2 && !avancado.simples &&
-      avancado.secoesVisiveis >= 50 && avancado.simuladorVisivel &&
-      avancado.anuncioVisivel && desk.erros.length === 0,
+      simples.rolagem <= simples.largura + 2 && avancado.modo === 'completo' &&
+      avancado.mapeadas >= 80 && avancado.simuladorMapeado &&
+      avancado.anuncioMapeado && desk.erros.length === 0,
       `conteúdo ${simples.rolagem}px × tela ${simples.largura}px · ` +
-      `${avancado.secoesVisiveis} seções no avançado · ${desk.erros.slice(0, 2).join(' | ')}`);
+      `${avancado.mapeadas} seções mapeadas · ${desk.erros.slice(0, 2).join(' | ')}`);
   } finally { await desk.context.close().catch(() => {}); }
 }
 
 async function fase58(browser) {
-  // Tour de boas-vindas: primeira abertura no celular, pular/avançar/rever.
+  // Tour de boas-vindas (v7.3.1): NÃO abre sozinho na primeira
+  // abertura; abre pelo "Como funciona" da Hoje. Pular/avançar/rever.
   const tour = await abrirPagina(browser, {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     tourPrimeiraVez: true,
   });
   try {
-    await tour.page.waitForTimeout(1000);
+    await tour.page.waitForTimeout(1500);
+    const limpa = await tour.page.evaluate(() => ({
+      modalOculto: document.getElementById('v58TourFundo').hidden,
+      hojeVisivel: getComputedStyle(
+        document.getElementById('hoje-v73')).display !== 'none',
+      chaveTour: localStorage.getItem('mafe_v58_tour'),
+      principaisVisiveis: [...document.querySelectorAll(
+        'button.v73-principal,button.v52-btn-principal')]
+        .filter(b => b.getClientRects().length &&
+          getComputedStyle(b).visibility !== 'hidden')
+        .map(b => b.textContent.trim()),
+    }));
+    registrar('v7.3.1 tour: primeira abertura limpa mostra a Hoje direto, sem modal e com um só botão principal forte',
+      limpa.modalOculto && limpa.hojeVisivel && limpa.chaveTour === null &&
+      limpa.principaisVisiveis.length === 1,
+      JSON.stringify(limpa));
+    await tour.page.click('#hoje-v73 [data-v73-como-funciona]');
+    await tour.page.waitForTimeout(350);
     const passo1 = await tour.page.evaluate(() => ({
       aberto: !document.getElementById('v58TourFundo').hidden,
       titulo: document.getElementById('v58TourTitulo').textContent,
@@ -1460,13 +1521,17 @@ async function fase58(browser) {
     const pulou = await tour.page.evaluate(() => ({
       fechado: document.getElementById('v58TourFundo').hidden,
       visto: JSON.parse(localStorage.getItem('mafe_v58_tour') || 'null'),
+      focoVoltou: !!(document.activeElement &&
+        document.activeElement.hasAttribute &&
+        document.activeElement.hasAttribute('data-v73-como-funciona')),
     }));
-    registrar('v5.8 tour: primeira abertura, avançar/voltar/pular com foco',
+    registrar('v5.8/v7.3.1 tour: abre pelo Como funciona, avançar/voltar/pular com foco',
       passo1.aberto && /Decisão do dia/.test(passo1.titulo) &&
       /1 de 4/.test(passo1.passo) && passo1.foco === 'avancar' &&
       passo1.voltarOculto && /Criar vídeo/.test(passo2.titulo) &&
       passo2.voltarVisivel && /Decisão do dia/.test(voltou) &&
-      pulou.fechado && !!(pulou.visto && pulou.visto.vistoEm),
+      pulou.fechado && pulou.focoVoltou &&
+      !!(pulou.visto && pulou.visto.vistoEm),
       `${passo1.titulo} → ${passo2.titulo} → pulou`);
     await tour.page.reload({ waitUntil: 'load' });
     await tour.page.waitForTimeout(1200);
@@ -1699,17 +1764,14 @@ async function fase58(browser) {
       document.querySelector('[data-v58-acao="copiar-endereco"]').click());
     await page.waitForTimeout(500);
     const endereco = await page.evaluate(() => ({
-      dialogoAberto: document.getElementById('uiDialog').open,
-      texto: document.getElementById('uiDialogText').value,
-      href: window.location.href,
+      campo: (document.getElementById('v72EnderecoFixo') || {}).value || '',
+      toast: [...document.querySelectorAll('#uiToasts .ui-toast')]
+        .map(t => t.textContent).join(' | '),
     }));
-    await page.evaluate(() =>
-      [...document.querySelectorAll('#uiDialogBtns button')]
-        .find(b => b.textContent === 'Fechar').click());
-    await page.waitForTimeout(300);
-    registrar('v5.8 copiar endereço: fallback mostra o endereço para copiar à mão',
-      endereco.dialogoAberto && endereco.texto === endereco.href,
-      endereco.texto.slice(0, 110));
+    registrar('v5.8/v7.2 copiar endereço: endereço fixo visível e cópia com reserva manual',
+      endereco.campo === 'https://rafael26061994-afk.github.io/vaidemafe/' &&
+      /Endereço (copiado|selecionado)/.test(endereco.toast),
+      endereco.campo);
 
     // Letra maior: liga, aumenta, persiste, sem rolagem horizontal.
     const fonteAntes = await page.evaluate(() =>
@@ -1749,12 +1811,11 @@ async function fase58(browser) {
   try {
     await desk.page.waitForTimeout(600);
     const info = await desk.page.evaluate(() => {
-      const avancado = document.querySelector('[data-v52-modo="avancado"]');
+      const avancado = document.querySelector('button[data-v74-modo="completo"]');
       avancado.click();
       return new Promise(resolve => setTimeout(() => {
-        const secoesVisiveis = [...document.querySelectorAll('main section[id]')]
-          .filter(s => getComputedStyle(s).display !== 'none').length;
-        document.querySelector('[data-v52-modo="simples"]').click();
+        const secoesVisiveis = window.RadarV74.secoesMapeadas.length;
+        document.querySelector('button[data-v74-modo="dia-a-dia"]').click();
         setTimeout(() => resolve({
           secoesVisiveis,
           tourOculto: document.getElementById('v58TourFundo').hidden,
@@ -1764,11 +1825,11 @@ async function fase58(browser) {
         }), 400);
       }, 500));
     });
-    registrar('v5.8 computador 1280px: avançado intacto, sem rolagem, zero erros',
-      info.secoesVisiveis >= 100 && info.tourOculto &&
+    registrar('v5.8/v7.4 computador 1280px: Completo mapeado, sem rolagem, zero erros',
+      info.secoesVisiveis >= 80 && info.tourOculto &&
       info.rolagem <= info.largura + 2 &&
       desk.erros.length === 0 && desk.dialogosNativos.length === 0,
-      `${info.secoesVisiveis} seções no avançado · conteúdo ${info.rolagem}px × tela ${info.largura}px`);
+      `${info.secoesVisiveis} seções mapeadas · conteúdo ${info.rolagem}px × tela ${info.largura}px`);
   } finally { await desk.context.close().catch(() => {}); }
 }
 
@@ -1887,14 +1948,18 @@ async function fase59(browser) {
 
     const alerta = await page.evaluate(() => {
       const el = document.getElementById('v59BackupAlerta');
+      const hoje = document.getElementById('hoje-v73');
       return {
-        visivel: !!el && el.offsetParent !== null,
-        texto: el ? el.textContent : '',
-        botao: !!document.querySelector('[data-v59-acao="backup-agora"]'),
+        visivel: !!hoje && hoje.offsetParent !== null &&
+          /Fazer backup agora/.test(hoje.textContent),
+        texto: hoje ? hoje.textContent : '',
+        botao: !!document.querySelector('#hoje-v73 [data-v73-acao-principal]'),
+        alertaAntigoPreservado: !!el,
       };
     });
-    registrar('v5.9 alerta de backup vencido bem visível com botão',
-      alerta.visivel && alerta.botao && /há 10 dias/.test(alerta.texto),
+    registrar('v5.9/v7.3 backup vencido vira o Faça agora (prioridade 1) na Hoje, alerta antigo preservado',
+      alerta.visivel && alerta.botao && alerta.alertaAntigoPreservado &&
+      /há 10 dias/.test(alerta.texto),
       alerta.texto.replace(/\s+/g, ' ').slice(0, 140));
 
     // Registrar comentário rápido (com HTML no texto) alimenta a Decisão.
@@ -2002,12 +2067,11 @@ async function fase59(browser) {
     const info = await desk.page.evaluate(() => {
       const h1Simples = (document.querySelector('.head h1') || {}).textContent || '';
       const subSimples = (document.querySelector('.head-left p') || {}).textContent || '';
-      document.querySelector('[data-v52-modo="avancado"]').click();
+      document.querySelector('button[data-v74-modo="completo"]').click();
       return new Promise(resolve => setTimeout(() => {
-        const secoesVisiveis = [...document.querySelectorAll('main section[id]')]
-          .filter(s => getComputedStyle(s).display !== 'none').length;
+        const secoesVisiveis = window.RadarV74.secoesMapeadas.length;
         const h1Avancado = (document.querySelector('.head h1') || {}).textContent || '';
-        document.querySelector('[data-v52-modo="simples"]').click();
+        document.querySelector('button[data-v74-modo="dia-a-dia"]').click();
         setTimeout(() => resolve({
           h1Simples, subSimples, h1Avancado, secoesVisiveis,
           aprendizados: !!document.getElementById('v59Aprendizados'),
@@ -2017,13 +2081,14 @@ async function fase59(browser) {
         }), 500);
       }, 500));
     });
-    registrar('v5.9 computador 1280px: identidade só no simples, avançado intacto',
-      /Mafê Bolsas/.test(info.h1Simples) && /Radar Criativo/.test(info.subSimples) &&
-      /Radar Criativo Mafê/.test(info.h1Avancado) &&
-      info.secoesVisiveis >= 100 && info.aprendizados &&
+    registrar('v5.9/v7.4 computador 1280px: identidade Mafê nos dois modos, Completo mapeado',
+      /Mafê Bolsas/.test(info.h1Simples) &&
+      /Hoje, Produtos, Vídeos, Dinheiro e Mais/.test(info.subSimples) &&
+      /Mafê Bolsas/.test(info.h1Avancado) &&
+      info.secoesVisiveis >= 80 && info.aprendizados &&
       info.rolagem <= info.largura + 2 &&
       desk.erros.length === 0 && desk.dialogosNativos.length === 0,
-      `${info.secoesVisiveis} seções no avançado · conteúdo ${info.rolagem}px × tela ${info.largura}px`);
+      `${info.secoesVisiveis} seções mapeadas · conteúdo ${info.rolagem}px × tela ${info.largura}px`);
   } finally { await desk.context.close().catch(() => {}); }
 }
 
@@ -2062,8 +2127,10 @@ async function fase60(browser) {
     await page.screenshot({ path: path.join(saida, 'v60-celular-trilha.png') });
 
     // Passo 1: orçamento digitado de verdade, com vírgula.
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-orcamento]');
     await page.keyboard.type('300,00');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="1"]');
     await page.waitForTimeout(400);
     const passo2 = await page.evaluate(() => ({
@@ -2076,12 +2143,18 @@ async function fase60(browser) {
       `orçamento ${passo2.orcamento}`);
 
     // Passo 2: candidato com preço cotado digitado (42,90).
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.fill('#v60TrilhaInicio [data-v60-cand="nome"]', 'Bolsa transversal teste');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.fill('#v60TrilhaInicio [data-v60-cand="fornecedor"]', 'Fornecedor Teste');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.fill('#v60TrilhaInicio [data-v60-cand="link"]', 'https://exemplo.invalid/bolsa');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-cand="preco"]');
     await page.keyboard.type('42,90');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.fill('#v60TrilhaInicio [data-v60-nota="2"]', 'Comparar com a de ombro');
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-cand-add]');
     await page.waitForTimeout(400);
     const candidato = await page.evaluate(() => ({
@@ -2098,12 +2171,15 @@ async function fase60(browser) {
       candidato.nota === 'Comparar com a de ombro' &&
       /não é estoque nem custo confirmado/.test(candidato.texto),
       JSON.stringify(candidato.candidatos[0]).slice(0, 140));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="2"]');
     await page.waitForTimeout(300);
 
     // Passo 3: amostra pedida; desfazer e refazer o passo.
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-cand-status]');
     await page.waitForTimeout(300);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="3"]');
     await page.waitForTimeout(300);
     const passo4 = await page.evaluate(() =>
@@ -2137,6 +2213,7 @@ async function fase60(browser) {
       virou.candidato.status === 'virou-produto' &&
       virou.checklist['p4-medidas'] === true && virou.checklist['p4-fotos'] === true,
       JSON.stringify(virou.produtos[0]).slice(0, 160));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="4"]');
     await page.waitForTimeout(300);
 
@@ -2161,6 +2238,7 @@ async function fase60(browser) {
       `taxa ${sim.premissas.taxaPct} · ${sim.resultado.replace(/\s+/g, ' ').trim().slice(0, 90)}`);
     await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
     await page.waitForTimeout(500);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="5"]');
     await page.waitForTimeout(300);
 
@@ -2174,6 +2252,7 @@ async function fase60(browser) {
       /documentos/i.test(passo6) && /recebimento/i.test(passo6) &&
       /postagem/i.test(passo6),
       passo6.replace(/\s+/g, ' ').trim().slice(0, 140));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="6"]');
     await page.waitForTimeout(300);
 
@@ -2189,6 +2268,7 @@ async function fase60(browser) {
       /voz real dela/.test(passo7) && /aprovação dela/.test(passo7) &&
       !/tímid/i.test(passo7),
       passo7.replace(/\s+/g, ' ').trim().slice(0, 160));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="7"]');
     await page.waitForTimeout(300);
     const passo8 = await page.evaluate(() =>
@@ -2257,7 +2337,7 @@ async function fase60(browser) {
       document.querySelector(`#meus-videos-resumo [data-v60-ficha="${id}"]`).click(), videoId);
     await page.waitForTimeout(800);
     const ficha = await page.evaluate(() => ({
-      vista: document.body.dataset.v52View,
+      vista: document.body.dataset.v74Area,
       seletor: document.getElementById('v5FichaVideo').value,
       opcao: [...document.getElementById('v5FichaVideo').options]
         .map(o => o.textContent).join(' | '),
@@ -2272,6 +2352,7 @@ async function fase60(browser) {
     // Passo 8 feito; lembrete de 7 dias visível e distinguível.
     await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
     await page.waitForTimeout(500);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v60TrilhaInicio [data-v60-feito="8"]');
     await page.waitForTimeout(600);
     const fim = await page.evaluate(() => ({
@@ -2948,13 +3029,12 @@ async function fase61(browser) {
           .map(x => x.textContent.replace(/\s+/g, ' ').trim());
       }, q);
     }
-    registrar('v6.1 busca forte sem lista de fracos (começando/amostra → trilha; fornecedor → trilha + Pesquisa Avançada v6.2)',
+    registrar('v6.1/v7.1 busca forte sem lista de fracos (começando/amostra → trilha; fornecedor → trilha + Pesquisa Avançada)',
       ['começando', 'amostra'].every(q =>
-        buscas[q].length === 1 && /Começando do zero/.test(buscas[q][0])) &&
-      buscas.fornecedor.length === 2 &&
-      /Começando do zero/.test(buscas.fornecedor[0]) &&
-      /Pesquisa Avançada/.test(buscas.fornecedor[1]) &&
-      buscas.backup.length === 1 && /Backup e memória/.test(buscas.backup[0]) &&
+        buscas[q].some(r => /Começando do zero/.test(r))) &&
+      buscas.fornecedor.some(r => /Começando do zero/.test(r)) &&
+      buscas.fornecedor.some(r => /Pesquisa Avançada/.test(r)) &&
+      buscas.backup.some(r => /Backup e memória/.test(r)) &&
       buscas.roteiro.length >= 2 &&
       buscas.roteiro.every(r => /roteiro/i.test(r)),
       JSON.stringify(buscas).slice(0, 220));
@@ -3345,50 +3425,44 @@ async function fase61(browser) {
     fs.mkdirSync(saida, { recursive: true });
     await desk.page.screenshot({ path: path.join(saida, 'v61-computador-inicio.png') });
     const faixas = await desk.page.evaluate(() => {
-      document.querySelector('[data-v52-modo="avancado"]').click();
+      document.querySelector('button[data-v74-modo="completo"]').click();
       return new Promise(resolve => setTimeout(() => {
-        const abas = document.querySelector('.area-tabs');
-        const botoes = [...abas.querySelectorAll('.area-tab')];
-        const acoes = document.querySelector('.content-toolbar .actions');
+        const nav = document.getElementById('v52Nav');
+        const botoes = [...nav.querySelectorAll('button[data-v74-area]')];
         const info = {
-          abasVisiveis: botoes.filter(b => b.offsetParent !== null).length,
+          abasVisiveis: botoes.filter(b => b.checkVisibility()).length,
           abasTotal: botoes.length,
-          abasQuebra: getComputedStyle(abas).flexWrap,
-          abasRolagemInterna: abas.scrollWidth - abas.clientWidth,
-          acoesQuebra: acoes ? getComputedStyle(acoes).flexWrap : '',
           rolagem: Math.max(document.documentElement.scrollWidth,
             (document.querySelector('.main') || document.body).scrollWidth),
           largura: window.innerWidth,
         };
-        document.querySelector('[data-v52-modo="simples"]').click();
+        document.querySelector('button[data-v74-modo="dia-a-dia"]').click();
         setTimeout(() => resolve(info), 400);
       }, 600));
     });
-    registrar('v6.1 faixas do Avançado quebram de linha sem cortar itens (1280px)',
-      faixas.abasVisiveis === faixas.abasTotal && faixas.abasTotal >= 6 &&
-      faixas.abasQuebra === 'wrap' && faixas.abasRolagemInterna <= 2 &&
-      faixas.acoesQuebra === 'wrap' &&
+    registrar('v7.4 navegação de cinco áreas sem cortar itens (1280px)',
+      faixas.abasVisiveis === 5 && faixas.abasTotal === 5 &&
+      faixas.rolagem <= faixas.largura + 2 &&
       desk.erros.length === 0 && desk.dialogosNativos.length === 0,
-      `${faixas.abasVisiveis}/${faixas.abasTotal} abas · quebra ${faixas.abasQuebra} · rolagem interna ${faixas.abasRolagemInterna}px`);
-    // Faixas também no celular avançado (390px), sem rolagem escondida.
+      `${faixas.abasVisiveis}/${faixas.abasTotal} áreas · conteúdo ${faixas.rolagem}px × tela ${faixas.largura}px`);
     await desk.page.setViewportSize({ width: 390, height: 844 });
     await desk.page.waitForTimeout(500);
     const faixasCel = await desk.page.evaluate(() => {
-      document.querySelector('[data-v52-modo="avancado"]').click();
+      document.querySelector('button[data-v74-modo="completo"]').click();
       return new Promise(resolve => setTimeout(() => {
-        const abas = document.querySelector('.area-tabs');
-        const acoes = document.querySelector('.content-toolbar .actions');
+        const nav = document.getElementById('v52Nav');
         resolve({
-          abasQuebra: getComputedStyle(abas).flexWrap,
-          abasRolagemInterna: abas.scrollWidth - abas.clientWidth,
-          acoesQuebra: acoes ? getComputedStyle(acoes).flexWrap : '',
-          acoesRolagemInterna: acoes ? acoes.scrollWidth - acoes.clientWidth : 0,
+          areasVisiveis: [...nav.querySelectorAll('button[data-v74-area]')]
+            .filter(b => b.checkVisibility()).length,
+          rolagem: Math.max(document.documentElement.scrollWidth,
+            (document.querySelector('.main') || document.body).scrollWidth),
+          largura: window.innerWidth,
         });
       }, 600));
     });
-    registrar('v6.1 faixas do Avançado quebram de linha sem cortar itens (390px)',
-      faixasCel.abasQuebra === 'wrap' && faixasCel.abasRolagemInterna <= 2 &&
-      faixasCel.acoesQuebra === 'wrap' && faixasCel.acoesRolagemInterna <= 2,
+    registrar('v7.4 navegação de cinco áreas sem cortar itens (390px)',
+      faixasCel.areasVisiveis === 5 &&
+      faixasCel.rolagem <= faixasCel.largura + 2,
       JSON.stringify(faixasCel));
   } finally { await desk.context.close().catch(() => {}); }
 }
@@ -3401,7 +3475,8 @@ async function fase62(browser) {
   });
   let backupJson = '';
   try {
-    // 1) Botão grande no Início (um toque, alvo de uma mão só).
+    // 1) Botão grande nas telas antigas, acessível pela Hoje (um toque).
+    await abrirInicioAntigo(page);
     const inicio = await page.evaluate(() => {
       const botao = document.querySelector('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
       return {
@@ -3416,7 +3491,7 @@ async function fase62(browser) {
     });
     registrar('v6.2 botão Pesquisa Avançada visível no Início, alvo grande, versão no título',
       /Pesquisa Avançada/.test(inicio.texto) && inicio.altura >= 54 &&
-      /v6\.9/.test(inicio.titulo) && inicio.versao === '6.9' &&
+      /v8\.0\.1/.test(inicio.titulo) && inicio.versao === '8.0.1' &&
       inicio.rolagem <= inicio.largura + 2,
       `alvo ${inicio.altura}px · ${inicio.titulo}`);
     fs.mkdirSync(saida, { recursive: true });
@@ -3441,6 +3516,7 @@ async function fase62(browser) {
 
     // 3) Um toque no botão abre a seção em Produtos; ajuda explica o
     //    espaço separado e também leva para a função.
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(800);
     const secao = await page.evaluate(() => ({
@@ -3463,7 +3539,7 @@ async function fase62(browser) {
       JSON.stringify({vista:secao.vista,visivel:secao.visivel,ini:secao.iniciarDesabilitado,ops:secao.opcoesEtapa1,checks:[/Radar monta o pedido/,/varredura em tempo real/,/fora do Radar/,/páginas públicas/,/sem inventar número/,/vendas exatas/,/Pesquisa Avançada Mafê/,/pesquisa sozinho/].map(r=>r.test(secao.texto))}));
 
     await page.evaluate(() =>
-      document.querySelector('#v52ViewHeader [data-v56-ajuda="abrir"]').click());
+      document.querySelector('#v74-area-produtos [data-v56-ajuda="abrir"]').click());
     await page.waitForTimeout(500);
     const ajuda = await page.evaluate(() => ({
       titulo: document.getElementById('v56AjudaTitulo').textContent,
@@ -3865,6 +3941,7 @@ async function fase63(browser) {
   });
   let backupJson = '';
   try {
+    await abrirInicioAntigo(page);
     const inicio = await page.evaluate(() => {
       const botao = document.querySelector('#v63CursoInicio [data-v52-abrir="curso-sabrina-nunes"]');
       return {
@@ -3878,7 +3955,7 @@ async function fase63(browser) {
     });
     registrar('v6.3 botão Curso Sabrina Nunes no Início, alvo grande, versão no título',
       /Curso Sabrina Nunes/.test(inicio.texto) && /0 de 8 etapas/.test(inicio.texto) &&
-      inicio.altura >= 54 && /v6\.9/.test(inicio.titulo) && inicio.versao === '6.9' &&
+      inicio.altura >= 54 && /v8\.0\.1/.test(inicio.titulo) && inicio.versao === '8.0.1' &&
       inicio.rolagem <= inicio.largura + 2,
       `alvo ${inicio.altura}px · ${inicio.titulo}`);
 
@@ -3896,13 +3973,14 @@ async function fase63(browser) {
       Object.values(buscas).every(r => r.some(x => /Curso Sabrina Nunes/.test(x))),
       JSON.stringify(buscas).slice(0, 240));
 
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v63CursoInicio [data-v52-abrir="curso-sabrina-nunes"]');
     await page.waitForTimeout(800);
     const secao = await page.evaluate(() => {
       const s = document.getElementById('curso-sabrina-nunes');
       return {
-        vista: document.body.dataset.v52View,
-        visivel: getComputedStyle(s).display !== 'none',
+        vista: document.body.dataset.v74Area,
+        visivel: s.checkVisibility(),
         texto: s.textContent.replace(/\s+/g, ' '),
         etapas: [...s.querySelectorAll('[data-v63-etapa]')].map(b => b.dataset.v63Etapa),
         estados: [...s.querySelectorAll('[data-v63-etapa]')].map(b => b.dataset.estado),
@@ -3913,7 +3991,7 @@ async function fase63(browser) {
       };
     });
     registrar('v6.3 sequência lógica numerada: 8 etapas na ordem, atual destacada, calculadora externa',
-      secao.vista === 'curso' && secao.visivel &&
+      secao.vista === 'mais' && secao.visivel &&
       JSON.stringify(secao.etapas) === JSON.stringify(['produto-que-vende', 'preco-e-oferta',
         'video-que-prende', 'seo-descoberta', 'constancia', 'comentarios-comunidade',
         'live-que-vende', 'medir-escalar']) &&
@@ -4028,6 +4106,7 @@ async function fase63(browser) {
         .catch(() => '');
       if (!resumoTransf) await desk.page.waitForTimeout(700).catch(() => {});
     }
+    await abrirInicioAntigo(desk.page); // v7.3: transferência mora nas telas antigas
     await desk.page.click('[data-v54-acao="continuar-receber"]');
     await desk.page.waitForTimeout(800);
     await desk.page.click('#v5BtnMesclar').catch(() => {});
@@ -4073,21 +4152,21 @@ async function fase63(browser) {
     await desk.page.screenshot({ path: path.join(saida, 'v63-computador-curso.png') });
 
     await desk.page.evaluate(() => {
-      document.querySelector('[data-v52-modo="avancado"]').click();
+      document.querySelector('button[data-v74-modo="completo"]').click();
     });
     await desk.page.waitForTimeout(700);
     const avancado = await desk.page.evaluate(() => {
       const s = document.getElementById('curso-sabrina-nunes');
       s.scrollIntoView();
       return {
-        modo: document.body.classList.contains('v52-simples') ? 'simples' : 'avancado',
-        visivel: getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().height > 100,
+        modo: document.body.dataset.v74Modo,
+        visivel: s.checkVisibility() && s.getBoundingClientRect().height > 100,
         etapas: s.querySelectorAll('[data-v63-etapa]').length,
         texto: s.textContent.replace(/\s+/g, ' '),
       };
     });
-    registrar('v6.3 modo Avançado: área completa com a sequência visível',
-      avancado.modo === 'avancado' && avancado.visivel && avancado.etapas === 8 &&
+    registrar('v6.3/v7.4 Completo: curso em Mais com a sequência visível',
+      avancado.modo === 'completo' && avancado.visivel && avancado.etapas === 8 &&
       /sequência lógica/.test(avancado.texto),
       avancado.modo);
 
@@ -4157,9 +4236,10 @@ async function cabecalhoCelular(browser) {
         largura: window.innerWidth,
       };
     });
-    const areasAbaixo = info.topoAlternador > info.topoZoom + 20;
-    registrar('Celular 390px: cabeçalho com 3 áreas em linha própria, alvos ≥ 40px',
-      areasAbaixo && info.menorAlvo >= 40 && info.alturaCabecalho <= 140 &&
+    const umaLinha = Math.abs(info.topoTitulo - info.topoZoom) <= 12 &&
+      Math.abs(info.topoZoom - info.topoAlternador) <= 6;
+    registrar('Celular 390px: cabeçalho em uma linha (v7.1, fase 59), alvos ≥ 40px',
+      umaLinha && info.menorAlvo >= 40 && info.alturaCabecalho <= 84 &&
       info.rolagemHorizontal <= info.largura + 2,
       `altura ${info.alturaCabecalho}px · menor alvo ${info.menorAlvo}px · ` +
       `topos título/zoom/alternador ${info.topoTitulo}/${info.topoZoom}/${info.topoAlternador}`);
@@ -4185,6 +4265,7 @@ async function fase64(browser) {
       }]));
     });
     await page.reload({ waitUntil:'load' }); await page.waitForTimeout(1000);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(700);
     const ini = await page.evaluate(() => {
@@ -4201,7 +4282,7 @@ async function fase64(browser) {
       ini.cats===6 && ini.plats===0 && ini.pers===0 && ini.iniciar &&
       /TikTok Shop Brasil/.test(ini.texto) && /3 blocos separados/.test(ini.texto) &&
       /Bolsas femininas médias · Shopee · últimos 30 dias/.test(ini.texto) &&
-      /v6\.9/.test(ini.titulo) && ini.versao==='6.9' && ini.rolagem<=ini.largura+2,
+      /v8\.0\.1/.test(ini.titulo) && ini.versao==='8.0.1' && ini.rolagem<=ini.largura+2,
       JSON.stringify(ini).slice(0,220));
     await page.click('[data-v62-categoria="bolsas-pequenas"]');
     const hab = await page.evaluate(() => !document.querySelector('[data-v62-iniciar]').disabled);
@@ -4253,21 +4334,20 @@ async function fase64(browser) {
     registrar('v6.4 computador 1280px: fluxo TikTok visível sem rolagem horizontal',
       d.cats===6 && d.rolagem<=d.largura+2, JSON.stringify(d));
     await desk.page.screenshot({path:path.join(saida,'v64-computador-pesquisa.png')});
-    await desk.page.click('[data-v52-modo="curso"]'); await desk.page.waitForTimeout(700);
-    const curso=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),vista:document.body.dataset.v52View,
-      visivel:getComputedStyle(document.getElementById('curso-sabrina-nunes')).display!=='none',
+    await desk.page.evaluate(() => window.RadarV74.abrirSecao('curso-sabrina-nunes')); await desk.page.waitForTimeout(700);
+    const curso=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),area:document.body.dataset.v74Area,
+      visivel:document.getElementById('curso-sabrina-nunes').checkVisibility(),
       etapas:document.querySelectorAll('[data-v63-etapa]').length,
-      salvo:JSON.parse(localStorage.getItem('mafe_v52_modo')||'null'),
-      botoes:[...document.querySelectorAll('[data-v52-modo]')].map(b=>b.textContent.trim())}));
+      botoes:[...document.querySelectorAll('.v52-toggle button[data-v74-modo]')].map(b=>b.textContent.trim())}));
     await desk.page.screenshot({path:path.join(saida,'v64-computador-curso.png')});
-    await desk.page.click('[data-v52-modo="avancado"]'); await desk.page.waitForTimeout(500);
+    await desk.page.click('button[data-v74-modo="completo"]'); await desk.page.waitForTimeout(500);
     const av=await desk.page.evaluate(()=>window.RadarV52.modo());
-    await desk.page.click('[data-v52-modo="simples"]'); await desk.page.waitForTimeout(500);
-    const si=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),vista:document.body.dataset.v52View}));
-    registrar('v6.4 três áreas separadas: Simples, Avançado e Curso Sabrina Nunes própria',
-      curso.modo==='curso' && curso.vista==='curso' && curso.visivel && curso.etapas===8 &&
-      curso.salvo==='curso' && curso.botoes.length===3 && av==='avancado' &&
-      si.modo==='simples' && si.vista==='inicio', JSON.stringify({curso,av,si}).slice(0,240));
+    await desk.page.click('button[data-v74-modo="dia-a-dia"]'); await desk.page.waitForTimeout(500);
+    const si=await desk.page.evaluate(()=>({modo:window.RadarV52.modo(),area:document.body.dataset.v74Area}));
+    registrar('v7.4 Curso Sabrina Nunes é item de Mais, só dois modos no topo',
+      curso.area==='mais' && curso.visivel && curso.etapas===8 &&
+      curso.botoes.join('|')==='Dia a dia|Completo' && av==='completo' &&
+      si.modo==='dia-a-dia', JSON.stringify({curso,av,si}).slice(0,240));
   } finally { await desk.context.close().catch(()=>{}); }
 }
 
@@ -4299,6 +4379,7 @@ async function fase65(browser) {
       }]));
     });
     await page.reload({ waitUntil:'load' }); await page.waitForTimeout(1000);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(600);
     await page.click('[data-v62-abrir="v65-1"]'); await page.waitForTimeout(600);
@@ -4324,7 +4405,7 @@ async function fase65(browser) {
       /Como ler:/.test(g.texto) && /O que decidir com isso:/.test(g.texto) &&
       /Evitar por enquanto/.test(g.texto) && /Bolsa Saco Antiga/.test(g.texto) &&
       g.barras>=8 && g.cartoes===3 && g.glossario &&
-      /v6\.9/.test(g.titulo) && g.versao==='6.9' && g.rolagem<=g.largura+2,
+      /v8\.0\.1/.test(g.titulo) && g.versao==='8.0.1' && g.rolagem<=g.largura+2,
       JSON.stringify({barras:g.barras,cartoes:g.cartoes,rolagem:g.rolagem}).slice(0,200));
     registrar('v6.5 segurança: nome escapado e link javascript não vira clicável',
       !g.perigosoHtml && !g.linkPerigoso && /Modelo Perigoso/.test(g.secao));
@@ -4415,6 +4496,7 @@ async function fase66(browser) {
     timezoneId: 'America/Sao_Paulo',
   });
   try {
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(700);
     const f = await page.evaluate(() => {
@@ -4435,7 +4517,7 @@ async function fase66(browser) {
       f.links[4].href==='https://www.mercadolivre.com.br/mais-vendidos' &&
       f.links[5].href==='https://www.amazon.com.br/gp/bestsellers/fashion/' &&
       f.links.every(l=>l.target==='_blank' && /noopener/.test(l.rel)) &&
-      /v6\.9/.test(f.titulo) && f.versao==='6.9' && f.rolagem<=f.largura+2,
+      /v8\.0\.1/.test(f.titulo) && f.versao==='8.0.1' && f.rolagem<=f.largura+2,
       JSON.stringify(f.links).slice(0,240));
     fs.mkdirSync(saida,{recursive:true});
     await page.evaluate(()=>document.querySelector('[data-v66-fontes]').scrollIntoView());
@@ -4476,6 +4558,7 @@ async function fase66(browser) {
       localStorage.setItem('mafe_v62_pesquisas',JSON.stringify(lista));
     });
     await page.reload({waitUntil:'load'}); await page.waitForTimeout(1000);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(600);
     const abrirId = await page.evaluate(() => {
@@ -4607,7 +4690,8 @@ async function fase67(browser) {
   try {
     await semear(page);
     fs.mkdirSync(saida, { recursive: true });
-    // 6. alertas no Início + entrada rápida da Decisão do dia
+    await abrirInicioAntigo(page);
+    // 6. alertas nas telas antigas + entrada rápida da Decisão do dia
     const ini = await page.evaluate(() => ({
       alertas: document.querySelectorAll('[data-v67-alertas] .v67-alerta').length,
       textoAlertas: (document.querySelector('[data-v67-alertas]') || {}).textContent || '',
@@ -4619,7 +4703,7 @@ async function fase67(browser) {
       ini.alertas === 3 && /Modelo que vende acabando/.test(ini.textoAlertas) &&
       /só 2 unidades/.test(ini.textoAlertas) && /sem números de 48 h/.test(ini.textoAlertas) &&
       /Amostra pedida parada/.test(ini.textoAlertas) && /há 10 dias/.test(ini.textoAlertas) &&
-      ini.botoesDiario === 1 && /v6\.9/.test(ini.titulo) && ini.versao === '6.9' &&
+      ini.botoesDiario === 1 && /v8\.0\.1/.test(ini.titulo) && ini.versao === '8.0.1' &&
       rIni.rolagem <= rIni.largura + 2,
       JSON.stringify(ini).slice(0, 240));
     await page.evaluate(() => document.querySelector('[data-v67-alertas]').scrollIntoView());
@@ -4630,6 +4714,7 @@ async function fase67(browser) {
     await page.waitForTimeout(400);
     const buscas = {};
     for (const termo of ['diário', 'placar', 'calendário', 'importar números', 'fornecedor', 'relatório', 'avatar', 'pauta']) {
+      await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
       await page.fill('#v52Busca', termo);
       await page.waitForTimeout(250);
       buscas[termo] = await page.evaluate(() =>
@@ -4646,6 +4731,7 @@ async function fase67(browser) {
       buscas['pauta'].includes('calendario-avatar'),
       JSON.stringify(buscas).slice(0, 300));
     // 1. diário: entrada rápida, registrar, avaliar, taxa, excluir
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v55Decisao [data-v67-diario-rapido]');
     await page.waitForTimeout(700);
     const prefill = await page.evaluate(() => ({
@@ -4992,6 +5078,7 @@ async function fase68(browser) {
     await page.waitForTimeout(400);
     const buscas = {};
     for (const termo of ['plataforma', 'fastmoss']) {
+      await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
       await page.fill('#v52Busca', termo);
       await page.waitForTimeout(250);
       buscas[termo] = await page.evaluate(() =>
@@ -5002,6 +5089,7 @@ async function fase68(browser) {
       buscas['fastmoss'].includes('pesquisa-avancada'),
       JSON.stringify(buscas).slice(0, 200));
     // tela: ordem das plataformas + orientação de conta, sem login embutido
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(700);
     const tela = await page.evaluate(() => {
@@ -5024,7 +5112,7 @@ async function fase68(browser) {
       /fora do fluxo padrão/.test(tela.texto) &&
       /onde a Mafê vai vender/.test(tela.texto) &&
       /cruzamento entre fontes/.test(tela.texto) &&
-      /v6\.9/.test(tela.titulo) && tela.versao === '6.9' &&
+      /v8\.0\.1/.test(tela.titulo) && tela.versao === '8.0.1' &&
       tela.rolagem <= tela.largura + 2,
       JSON.stringify(tela.itens).slice(0, 240));
     registrar('v6.8 conta: orientação honesta sem login embutido (pública sem conta; conta só fora do Radar, navegador seguro, só leitura, sem guardar senha)',
@@ -5099,6 +5187,7 @@ async function fase68(browser) {
       localStorage.setItem('mafe_v62_pesquisas', JSON.stringify(lista));
     });
     await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1000);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(600);
     const abrirId = await page.evaluate(() => {
@@ -5231,7 +5320,7 @@ async function fase68(browser) {
     });
     registrar('v6.8 computador 1280px: plataformas em 2 colunas, orientação de conta visível, sem rolagem horizontal',
       d.colunas === 2 && d.itens === 4 && d.conta &&
-      /v6\.9/.test(d.titulo) && d.versao === '6.9' && d.rolagem <= d.largura + 2,
+      /v8\.0\.1/.test(d.titulo) && d.versao === '8.0.1' && d.rolagem <= d.largura + 2,
       JSON.stringify(d));
     await desk.page.evaluate(() => document.querySelector('[data-v68-ordem]').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -5254,6 +5343,7 @@ async function fase69(browser) {
     await page.waitForTimeout(400);
     const buscas = {};
     for (const termo of ['kalodata', 'salvamentos']) {
+      await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
       await page.fill('#v52Busca', termo);
       await page.waitForTimeout(250);
       buscas[termo] = await page.evaluate(() =>
@@ -5263,6 +5353,7 @@ async function fase69(browser) {
       buscas['kalodata'].includes('pesquisa-avancada') &&
       buscas['salvamentos'].includes('pesquisa-avancada'),
       JSON.stringify(buscas).slice(0, 200));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(700);
     const tela = await page.evaluate(() => {
@@ -5286,7 +5377,7 @@ async function fase69(browser) {
       tela.linksFontes[1] === 'https://www.kalodata.com/product' &&
       /mascarados/.test(tela.texto) && /posição e nome no ranking/.test(tela.texto) &&
       tela.rels.every(r => /noopener/.test(r) && /_blank/.test(r)) &&
-      tela.senhas === 0 && /v6\.9/.test(tela.titulo) && tela.versao === '6.9' &&
+      tela.senhas === 0 && /v8\.0\.1/.test(tela.titulo) && tela.versao === '8.0.1' &&
       tela.rolagem <= tela.largura + 2,
       JSON.stringify(tela.itens).slice(0, 240));
     await page.evaluate(() => document.querySelector('[data-v66-fontes]').scrollIntoView());
@@ -5344,6 +5435,7 @@ async function fase69(browser) {
       localStorage.setItem('mafe_v62_pesquisas', JSON.stringify(lista));
     });
     await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1000);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
     await page.click('#v62PesquisaInicio [data-v52-abrir="pesquisa-avancada"]');
     await page.waitForTimeout(600);
     const abrirId = await page.evaluate(() => {
@@ -5463,7 +5555,7 @@ async function fase69(browser) {
     registrar('v6.9 computador 1280px: tabela de 9 colunas, fontes em 2 colunas, sem rolagem horizontal',
       d.colunas === 2 && d.itens === 4 && d.cabecalhos === 9 &&
       /11\.100/.test(d.texto) && /não exibido/.test(d.texto) &&
-      /v6\.9/.test(d.titulo) && d.versao === '6.9' && d.rolagem <= d.largura + 2,
+      /v8\.0\.1/.test(d.titulo) && d.versao === '8.0.1' && d.rolagem <= d.largura + 2,
       JSON.stringify({ c: d.colunas, i: d.itens, h: d.cabecalhos, r: d.rolagem }));
     await desk.page.evaluate(() => document.querySelector('[data-v69-tabela]').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -5492,27 +5584,27 @@ async function fase641(browser) {
           titulo: document.title, versao: window.RadarV5.APP_VERSION };
       });
       const si = await medir();
-      registrar(`v6.4.1 Simples ${largura}px: sem vazio de 260px, centrado, nav de desktop no topo`,
+      registrar(`v7.4 Dia a dia ${largura}px: sem vazio de 260px, centrado, nav de desktop no topo`,
         si.conteudo.x < 130 && Math.abs(si.conteudo.x - (largura - si.conteudo.right)) <= 2 &&
         si.nav.y < 200 && si.navPos === 'sticky' && si.rolagem <= largura + 2 &&
-        /v6\.9/.test(si.titulo) && si.versao === '6.9', JSON.stringify(si).slice(0, 220));
+        /v8\.0\.1/.test(si.titulo) && si.versao === '8.0.1', JSON.stringify(si).slice(0, 220));
       await page.screenshot({ path: path.join(saida, `v641-computador-simples-${largura}.png`) });
-      await page.click('[data-v52-modo="curso"]'); await page.waitForTimeout(700);
+      await page.evaluate(() => window.RadarV74.abrirSecao('curso-sabrina-nunes')); await page.waitForTimeout(700);
       const cu = await medir();
       registrar(`v6.4.1 Curso ${largura}px: centrado e duas colunas reais alinhadas`,
         cu.conteudo.x < 130 && cu.seq && cu.det && cu.det.x > cu.seq.right &&
         Math.abs(cu.det.y - cu.seq.y) <= 2 && cu.rolagem <= largura + 2,
         JSON.stringify(cu).slice(0, 220));
       await page.screenshot({ path: path.join(saida, `v641-computador-curso-${largura}.png`) });
-      await page.click('[data-v52-modo="avancado"]'); await page.waitForTimeout(600);
+      await page.click('button[data-v74-modo="completo"]'); await page.waitForTimeout(600);
       const av = await page.evaluate(() => {
         const side = document.querySelector('.side').getBoundingClientRect();
         return { sideX: side.x, sideW: side.width,
           rolagem: Math.max(document.documentElement.scrollWidth,
             (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth };
       });
-      registrar(`v6.4.1 Avançado ${largura}px intacto: barra lateral visível à esquerda`,
-        av.sideX <= 1 && av.sideW >= 200 && av.rolagem <= largura + 2, JSON.stringify(av));
+      registrar(`v7.4 Completo ${largura}px: mesmas cinco áreas, sem barra lateral antiga`,
+        av.sideW === 0 && av.rolagem <= largura + 2, JSON.stringify(av));
       registrar(`v6.4.1 computador ${largura}px: zero erros`, erros.length === 0,
         erros.slice(0, 3).join(' | '));
     } finally { await context.close().catch(() => {}); }
@@ -5530,7 +5622,7 @@ async function fase641(browser) {
     registrar('v6.4.1 celular 390px intacto: menu inferior fixo, sem rolagem horizontal',
       m.navPos === 'fixed' && m.navBottom <= 1 && m.rolagem <= m.largura + 2, JSON.stringify(m));
     await cel.page.screenshot({ path: path.join(saida, 'v641-celular-simples.png') });
-    await cel.page.click('[data-v52-modo="curso"]'); await cel.page.waitForTimeout(600);
+    await cel.page.evaluate(() => window.RadarV74.abrirSecao('curso-sabrina-nunes')); await cel.page.waitForTimeout(600);
     const mc = await cel.page.evaluate(() => ({
       rolagem: Math.max(document.documentElement.scrollWidth,
         (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth,
@@ -5541,6 +5633,3675 @@ async function fase641(browser) {
   } finally { await cel.context.close().catch(() => {}); }
 }
 
+
+async function fase70(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    await abrirInicioAntigo(page);
+    const vazio = await page.evaluate(() => {
+      const c = document.getElementById('central-inteligencia');
+      return { texto: c ? c.textContent : '', visivel: !!c && c.offsetParent !== null,
+        titulo: document.title, versao: window.RadarV5.APP_VERSION,
+        formato: window.RadarV5.BACKUP_FORMAT,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v7.1 Central sem dados: frase exata de dados insuficientes, versão e sem rolagem (390px)',
+      /Dados insuficientes para recomendar uma decisão\./.test(vazio.texto) &&
+      vazio.visivel && /v8\.0\.1/.test(vazio.titulo) && vazio.versao === '8.0.1' &&
+      vazio.formato === 9 && vazio.rolagem <= vazio.largura + 2,
+      JSON.stringify({ r: vazio.rolagem, l: vazio.largura }));
+    await page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(saida, 'v70-celular-central.png') });
+
+    // Dados fictícios completos + viral sem amostra + amostra ruim + pesquisa antiga fictícia
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const modelo = (id, nome, periodoDias, extra) => Object.assign({
+        id, nome, periodoDias, posicao: 1, preco: 119.90, vendas: 5000,
+        fontesConfirmam: 3, visualizacoes: 900000, curtidas: 40000,
+        salvamentos: 9000, comentarios: 800, plataforma: 'tiktok-shop',
+        link: 'https://www.tiktok.com/@exemplo/video/1', gancho: 'Olha o que cabe aqui',
+      }, extra || {});
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'v70-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', plataformaUrl: '', periodoDias: null,
+          pedido: 'Pedido fictício v7.1', resultado: 'Resultado fictício',
+          criadoEm: agora, atualizadoEm: agora, resultadoEm: agora, candidatoNome: '',
+          modelos: [modelo('m1', 'Bolsa Teste Lote', 7), modelo('m2', 'Bolsa Teste Lote', 30),
+            modelo('m3', 'Bolsa Teste Lote', 90),
+            modelo('m4', 'Bolsa Viral Sem Amostra', 7, { visualizacoes: 5000000 })] },
+        { id: 'v70-p-2812', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', plataformaUrl: '', periodoDias: null,
+          pedido: 'Pedido fictício antigo', resultado: 'Resultado fictício antigo',
+          criadoEm: '2026-12-28T12:00:00.000Z', atualizadoEm: '2026-12-28T12:00:00.000Z',
+          resultadoEm: '2026-12-28T12:00:00.000Z', candidatoNome: '',
+          modelos: [modelo('m5', 'Bolsa Pesquisa Antiga', 30)] },
+        { id: 'v70-p-velha', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', plataformaUrl: '', periodoDias: null,
+          pedido: 'Pedido antigo fictício', resultado: 'Resultado antigo',
+          criadoEm: '2026-11-20T12:00:00.000Z', atualizadoEm: '2026-11-20T12:00:00.000Z',
+          resultadoEm: '2026-11-20T12:00:00.000Z', candidatoNome: '',
+          modelos: [modelo('m6', 'Bolsa Coleta Velha', 30)] },
+      ]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand1', nome: 'Bolsa Teste Lote', fornecedor: 'Fornecedor Fictício',
+          link: '', precoCotado: 45, status: 'amostra-pedida', criadoEm: agora, atualizadoEm: agora },
+        { id: 'cand2', nome: 'Bolsa Ruim', fornecedor: 'Fornecedor Fictício',
+          link: '', precoCotado: 20, status: 'candidato', criadoEm: agora, atualizadoEm: agora },
+      ]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod1', nome: 'Bolsa Teste Lote', custo: 45, preco: 119.90, estoque: 2 },
+      ]));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'amo1', modelo: 'Bolsa Teste Lote', fornecedor: 'Fornecedor Fictício',
+          qualidade: 5, acabamento: 5, prazoDias: 7, custoFinal: 45, nota: 5, obs: '', em: agora, candidatoId: 'cand1' },
+        { id: 'amo2', modelo: 'Bolsa Ruim', fornecedor: 'Fornecedor Fictício',
+          qualidade: 1, acabamento: 2, prazoDias: 30, custoFinal: 20, nota: 1, obs: '', em: agora, candidatoId: 'cand2' },
+      ]));
+      localStorage.setItem('mafe_v67_pautas', JSON.stringify([
+        { id: 'pauta1', data: '2026-12-30', produto: 'Bolsa Teste Lote',
+          objetivo: 'Vender em até 10 segundos', formato: 'avatar-ia',
+          gancho: 'Olha o que cabe aqui', origemGancho: 'pesquisa', status: 'planejada', em: agora },
+      ]));
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        V99: { identificacao: { produto: 'Bolsa Teste Lote', status: 'publicado', publicadoEm: agora },
+               planejamento: { objetivo: 'Vender', gancho: 'Olha o que cabe aqui' } },
+      }));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1200);
+    // v7.2.1: lote exige fornecedor homologado + cenário financeiro REAL completo
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const lote = window.RadarV70.entidades().find(e => e.nome === 'Bolsa Teste Lote');
+      const hom = {}; hom[lote.entidadeId] = true;
+      localStorage.setItem('mafe_v72_homologacao_fornecedor', JSON.stringify(hom));
+      localStorage.setItem('mafe_v70_financeiro', JSON.stringify([
+        { id: 'fin-real-v721', produto: 'Bolsa Teste Lote', entidadeId: lote.entidadeId,
+          cenario: 'intermediario', natureza: 'real', em: agora,
+          precoVenda: 119.90, custoProduto: 45, freteEntrada: 5, embalagem: 2,
+          impostoPct: 5, comissaoPct: 10, taxaFixa: 2, freteSubsidiado: 3,
+          anuncioPorPedido: 5, descontoPct: 0, custoFixoPeriodo: 1000 }]));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1200);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    const central = await page.evaluate(() => {
+      const a = window.RadarV70.analiseCentral();
+      const estados = {};
+      a.avaliadas.forEach(x => { estados[x.e.nome] = x.av.estado; });
+      return { texto: document.getElementById('central-inteligencia').textContent,
+        estados, oportunidades: a.oportunidades.length, alertas: a.alertas.length,
+        acoes: a.acoes.length,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth };
+    });
+    registrar('v7.2.1 motor: lote só com homologação + cenário real + amostra completa + coleta atual; viral sem amostra não aprova; amostra ruim não avança',
+      central.estados['Bolsa Teste Lote'] === 'Aprovar lote' &&
+      central.estados['Bolsa Viral Sem Amostra'] !== 'Aprovar lote' &&
+      central.estados['Bolsa Ruim'] === 'Não avançar' &&
+      central.estados['Bolsa Coleta Velha'] === 'Observar',
+      JSON.stringify(central.estados));
+    registrar('v7.1 Central: resumo, cinco respostas, oportunidade, alerta e ações priorizadas rastreáveis',
+      /Resumo executivo/.test(central.texto) && /Produto que merece atenção/.test(central.texto) &&
+      /Produto em risco/.test(central.texto) && /Conteúdo para produzir/.test(central.texto) &&
+      /Resultados que pedem atenção/.test(central.texto) && /Próxima ação/.test(central.texto) &&
+      /Evidências/.test(central.texto) && /Confiança/.test(central.texto) &&
+      /Limitações/.test(central.texto) && /Origem/.test(central.texto) &&
+      central.oportunidades >= 1 && central.alertas >= 1 && central.acoes >= 1 &&
+      central.rolagem <= central.largura + 2,
+      JSON.stringify({ o: central.oportunidades, a: central.alertas, ac: central.acoes }));
+    // concluir ação
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
+    await page.click('#central-inteligencia [data-v70-concluir]');
+    await page.waitForTimeout(500);
+    const concluida = await page.evaluate(() =>
+      /Concluída em/.test(document.getElementById('central-inteligencia').textContent));
+    registrar('v7.1 Central: concluir ação persiste', concluida === true, '');
+
+    // Motor + parâmetros + registrar decisão
+    await page.evaluate(() => window.RadarV70.abrirModulo('motor-decisao-produtos'));
+    await page.waitForTimeout(600);
+    const motor = await page.evaluate(() => ({
+      texto: document.getElementById('motor-decisao-produtos').textContent,
+      visivel: document.getElementById('motor-decisao-produtos').offsetParent !== null,
+    }));
+    registrar('v7.1 motor na tela: estados, critérios visíveis e popularidade ≠ rentabilidade',
+      motor.visivel && /Aprovar lote/.test(motor.texto) && /Mercado/.test(motor.texto) &&
+      /Fornecedor/.test(motor.texto) && /Qualidade da amostra/.test(motor.texto) &&
+      /Economia/.test(motor.texto) && /popularidade não é rentabilidade/i.test(motor.texto) && /homologado/.test(motor.texto) && /cenário financeiro REAL/.test(motor.texto), '');
+    await page.click('button[data-v74-modo="completo"]');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.RadarV70.abrirModulo('motor-decisao-produtos'));
+    await page.waitForTimeout(600);
+    await page.fill('[data-v70-param="margemMinimaPct"]', '70');
+    await page.click('[data-v70-salvar-param]'); await page.waitForTimeout(600);
+    const param = await page.evaluate(() => {
+      const a = window.RadarV70.analiseCentral();
+      const lote = a.avaliadas.find(x => x.e.nome === 'Bolsa Teste Lote');
+      return { margem: window.RadarV70.parametros().margemMinimaPct,
+        estado: lote ? lote.av.estado : null,
+        salvo: JSON.parse(localStorage.getItem('mafe_v70_parametros') || '{}').margemMinimaPct };
+    });
+    registrar('v7.1 parâmetros configuráveis persistem e mudam o estado',
+      param.margem === 70 && param.salvo === 70 && param.estado !== 'Aprovar lote',
+      JSON.stringify(param));
+    await page.evaluate(() => {
+      localStorage.setItem('mafe_v70_parametros', JSON.stringify({ margemMinimaPct: 30 }));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1200);
+
+    // Rastreabilidade
+    await page.evaluate(() => window.RadarV70.abrirModulo('rastreabilidade-produto'));
+    await page.waitForTimeout(600);
+    const rastreio = await page.evaluate(() =>
+      document.getElementById('rastreabilidade-produto').textContent);
+    registrar('v7.1 rastreabilidade: linha do tempo completa ligando registros existentes',
+      /Pesquisa/.test(rastreio) && /Candidato/.test(rastreio) && /Fornecedor/.test(rastreio) &&
+      /Amostra/.test(rastreio) && /Validação/.test(rastreio) && /Produto/.test(rastreio) &&
+      /Conteúdo/.test(rastreio) && /Vídeos/.test(rastreio) && /Métricas/.test(rastreio) &&
+      /Financeiro/.test(rastreio) && /Aprendizado/.test(rastreio), '');
+
+    // Qualidade de dados
+    await page.evaluate(() => window.RadarV70.abrirModulo('qualidade-dados-v70'));
+    await page.waitForTimeout(600);
+    await page.fill('#v70-campo-coleta-fonte', 'TikTok Shop');
+    await page.fill('#v70-campo-coleta-url', 'http://inseguro.exemplo');
+    await page.click('[data-v70-salvar-coleta]'); await page.waitForTimeout(400);
+    const urlRuim = await page.evaluate(() => ({
+      aviso: document.querySelector('[data-v70-aviso-coleta]').textContent,
+      coletas: window.RadarV70.coletas().length,
+    }));
+    await page.fill('#v70-campo-coleta-fonte', 'TikTok Shop');
+    await page.fill('#v70-campo-coleta-url', 'https://www.tiktok.com/@exemplo');
+    await page.fill('#v70-campo-coleta-produto', 'Bolsa Teste Lote');
+    await page.fill('#v70-campo-coleta-periodo', 'últimos 30 dias');
+    await page.click('[data-v70-salvar-coleta]'); await page.waitForTimeout(600);
+    const qualidade = await page.evaluate(() => ({
+      texto: document.getElementById('qualidade-dados-v70').textContent,
+      coletas: window.RadarV70.coletas(),
+    }));
+    registrar('v7.1 qualidade: estados diferenciados, link seguro, metadados e coleta sem apagar histórico',
+      /Não informado/.test(qualidade.texto) && /Não aplicável/.test(qualidade.texto) &&
+      /Não verificado/.test(qualidade.texto) && /Estimado/.test(qualidade.texto) &&
+      /Confirmado/.test(qualidade.texto) && /Fórmulas usadas/.test(qualidade.texto) &&
+      /desatualizada/.test(qualidade.texto) &&
+      /https/.test(urlRuim.aviso) && urlRuim.coletas === 0 &&
+      qualidade.coletas.length === 1 && qualidade.coletas[0].meta.fonte === 'TikTok Shop' &&
+      qualidade.coletas[0].meta.periodo === 'últimos 30 dias' &&
+      !!qualidade.coletas[0].meta.data && !!qualidade.coletas[0].meta.metodo, '');
+    await page.evaluate(() => document.getElementById('qualidade-dados-v70').scrollIntoView());
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(saida, 'v70-celular-qualidade.png') });
+
+    // Conteúdo + A/B
+    await page.evaluate(() => window.RadarV70.abrirModulo('conteudo-planejamento-v70'));
+    await page.waitForTimeout(600);
+    await page.fill('#v70-campo-conteudo-produto', 'Bolsa Teste Lote');
+    await page.fill('#v70-campo-conteudo-objetivo', 'Vender');
+    await page.fill('#v70-campo-conteudo-gancho', 'Olha o que cabe aqui');
+    await page.fill('#v70-campo-conteudo-hipotese', 'Mostrar o espaço aumenta salvamentos');
+    await page.fill('#v70-campo-conteudo-variavel', 'gancho');
+    await page.click('[data-v70-salvar-conteudo]'); await page.waitForTimeout(600);
+    const ab = await page.evaluate(() => {
+      const c = window.RadarV70.conteudos()[0];
+      const semBase = window.RadarV70.vencedorAB(c);
+      const comBase = window.RadarV70.vencedorAB(Object.assign({}, c, {
+        ab: { varianteA: 'A', varianteB: 'B', resultadoA: 200, resultadoB: 100, baseA: 2000, baseB: 2000,
+          inicioA: '2026-12-20', fimA: '2026-12-27', inicioB: '2026-12-20', fimB: '2026-12-27',
+          condicoes: { mesmoPublico: true, mesmoFormato: true, mesmaJanela: true, mesmoOrcamento: true } } }));
+      const basePequena = window.RadarV70.vencedorAB(Object.assign({}, c, {
+        ab: { varianteA: 'A', varianteB: 'B', resultadoA: 20, resultadoB: 1, baseA: 50, baseB: 50 } }));
+      return { planos: window.RadarV70.conteudos().length,
+        texto: document.getElementById('conteudo-planejamento-v70').textContent,
+        semBase, comBase, basePequena };
+    });
+    registrar('v7.2.1 conteúdo: plano completo, referência x próprio e A/B só evidência preliminar, nunca vencedor',
+      ab.planos === 1 && /Referência \(dos outros\)/.test(ab.texto) &&
+      /Aprendizado próprio \(da Mafê\)/.test(ab.texto) &&
+      ab.semBase.vencedor === null && ab.basePequena.vencedor === null &&
+      ab.comBase.vencedor === null && ab.comBase.tendencia === 'A' &&
+      /evidência preliminar favorece A/.test(ab.comBase.motivo) &&
+      /Não é significância estatística/.test(ab.comBase.motivo),
+      JSON.stringify(ab.comBase));
+
+    // Financeiro
+    await page.evaluate(() => window.RadarV70.abrirModulo('financeiro-v70'));
+    await page.waitForTimeout(600);
+    await page.fill('#v70-campo-fin-produto', 'Bolsa Teste Lote');
+    await page.fill('[data-v70-fin="precoVenda"]', '119,90');
+    await page.fill('[data-v70-fin="custoProduto"]', '45');
+    await page.fill('[data-v70-fin="comissaoPct"]', '10');
+    await page.click('[data-v70-salvar-fin]'); await page.waitForTimeout(600);
+    const fin = await page.evaluate(() => {
+      const f = window.RadarV70.financeiros().find(x => x.natureza === 'estimado');
+      const r = window.RadarV70.calcularFinanceiro(f);
+      const semPreco = window.RadarV70.calcularFinanceiro(
+        Object.assign({}, f, { precoVenda: null }));
+      return { f, r, semPreco,
+        texto: document.getElementById('financeiro-v70').textContent };
+    });
+    registrar('v7.1 financeiro: cenário rotulado, ausente nunca zero, ROAS não aplicável sem anúncio',
+      fin.f.cenario === 'conservador' && fin.f.natureza === 'estimado' &&
+      fin.r.ok && Math.abs(fin.r.lucro - (119.90 - 45 - 11.99)) < 0.02 &&
+      fin.r.ausentes.includes('embalagem') && fin.r.roas === null &&
+      fin.semPreco.ok === false && /não aplicável/.test(fin.texto),
+      JSON.stringify({ lucro: fin.r.lucro, ausentes: fin.r.ausentes }));
+
+    // Modos de experiência persistem
+    await page.evaluate(() => window.RadarV70.aplicarModo('simples'));
+    await page.waitForTimeout(500);
+    const modoSimples = await page.evaluate(() => ({
+      modo: window.RadarV70.modoAtual(),
+      detalheOculto: (() => { const d = document.querySelector('#central-inteligencia .v70-detalhe');
+        return !d || getComputedStyle(d).display === 'none'; })(),
+    }));
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1200);
+    const modoPersistido = await page.evaluate(() => window.RadarV70.modoAtual());
+    registrar('v7.1 modos Simples/Trabalho/Especialista persistem sem quebrar as áreas',
+      modoSimples.modo === 'simples' && modoSimples.detalheOculto &&
+      modoPersistido === 'simples', JSON.stringify(modoSimples));
+    await page.evaluate(() => window.RadarV70.aplicarModo('trabalho'));
+    await page.waitForTimeout(400);
+
+    // Backup formato 9 com chaves novas + pesquisa antiga legível + texto escapado
+    const backup = await page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      return { formato: b.payload.backupFormat, versao: b.payload.appVersion,
+        chaves: Object.keys(b.localData).filter(k => k.indexOf('mafe_v70_') === 0),
+        antiga: (JSON.parse(b.localData.mafe_v62_pesquisas || '[]')
+          .find(r => r.id === 'v70-p-2812') || {}).modelos };
+    });
+    registrar('v7.1 backup formato 9 aditivo e pesquisa fictícia legível',
+      backup.formato === 9 && backup.versao === '8.0.1' &&
+      backup.chaves.includes('mafe_v70_conteudos') &&
+      backup.chaves.includes('mafe_v70_financeiro') &&
+      backup.chaves.includes('mafe_v70_coletas') &&
+      backup.antiga && backup.antiga[0].nome === 'Bolsa Pesquisa Antiga',
+      JSON.stringify(backup.chaves));
+    registrar('v7.1 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0, erros.slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  const desk = await abrirPagina(browser, { viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await desk.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-desk', nome: 'Bolsa <script>alert(1)</script> Teste', custo: 45, preco: 119.90, estoque: 5 },
+      ]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-desk', nome: 'Bolsa <script>alert(1)</script> Teste',
+          fornecedor: 'Fornecedor Fictício', status: 'candidato', criadoEm: agora, atualizadoEm: agora },
+      ]));
+    });
+    await desk.page.reload({ waitUntil: 'load' }); await desk.page.waitForTimeout(1200);
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await desk.page.waitForTimeout(600);
+    const d = await desk.page.evaluate(() => ({
+      texto: document.getElementById('central-inteligencia').textContent,
+      scriptsInjetados: document.querySelectorAll('#central-inteligencia script').length,
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION,
+    }));
+    registrar('v7.1 computador 1280px: Central sem rolagem, texto escapado, sem script injetado',
+      d.rolagem <= d.largura + 2 && /v8\.0\.1/.test(d.titulo) && d.versao === '8.0.1' &&
+      d.scriptsInjetados === 0 && /Bolsa <script>/.test(d.texto),
+      JSON.stringify({ r: d.rolagem, l: d.largura }));
+    await desk.page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v70-computador-central.png') });
+    await desk.page.evaluate(() => window.RadarV70.abrirModulo('motor-decisao-produtos'));
+    await desk.page.waitForTimeout(900);
+    await desk.page.evaluate(() =>
+      document.getElementById('motor-decisao-produtos').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v70-computador-motor.png') });
+    registrar('v7.1 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+async function fase71(browser) {
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    // 1) Cabeçalho celular (falha pré-existente da fase 59)
+    const cab = await page.evaluate(() => {
+      const q = s => document.querySelector(s).getBoundingClientRect();
+      const botoes = [...document.querySelectorAll('.ui-zoom-controls button, .v52-toggle button')]
+        .filter(b => getComputedStyle(b).display !== 'none')
+        .map(b => Math.round(b.getBoundingClientRect().height));
+      return { altura: Math.round(q('.head').height),
+        topoTitulo: Math.round(q('.head-left').top), topoZoom: Math.round(q('.ui-zoom-controls').top),
+        topoToggle: Math.round(q('.v52-toggle').top), menorAlvo: Math.min(...botoes),
+        modos: [...document.querySelectorAll('.v52-toggle button[data-v74-modo]')]
+          .map(b => b.textContent.trim()).join('|'),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION };
+    });
+    registrar('v7.1 cabeçalho celular 390px: uma linha, altura ≤ 84px, alvos ≥ 44px (fase 59 corrigida)',
+      cab.altura <= 84 && Math.abs(cab.topoTitulo - cab.topoZoom) <= 12 &&
+      Math.abs(cab.topoZoom - cab.topoToggle) <= 6 && cab.menorAlvo >= 44 &&
+      cab.rolagem <= cab.largura + 2 && /v8\.0\.1/.test(cab.titulo) && cab.versao === '8.0.1' &&
+      cab.modos === 'Dia a dia|Completo',
+      JSON.stringify(cab));
+    await page.screenshot({ path: path.join(saida, 'v71-celular-inicio.png') });
+    const limpo = await page.evaluate(() => ({
+      pesquisas: localStorage.getItem('mafe_v62_pesquisas'),
+      texto: document.body.textContent,
+    }));
+    registrar('v7.1 abre limpo: nenhum dado de pesquisa embutido no estado inicial',
+      !limpo.pesquisas &&
+      /Dados insuficientes para recomendar uma decisão\./.test(limpo.texto), '');
+
+    // Dados fictícios: entidade completa + sem demanda + órfãos + isolado
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const velha = new Date(Date.now() - 40 * 86400000).toISOString();
+      const modelo = (id, nome, periodoDias, extra) => Object.assign({
+        id, nome, periodoDias, posicao: 1, preco: 119.90, vendas: 5000,
+        fontesConfirmam: 3, visualizacoes: 900000, curtidas: 40000,
+        salvamentos: 9000, comentarios: 800, plataforma: 'tiktok-shop',
+        link: 'https://www.tiktok.com/@exemplo/video/1', gancho: 'Olha o que cabe aqui',
+      }, extra || {});
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'v71-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', plataformaUrl: '', pedido: 'fictício', resultado: 'fictício',
+          criadoEm: agora, atualizadoEm: agora, modelos: [
+            modelo('a1', 'Bolsa V71 Lote', 7), modelo('a2', 'Bolsa V71 Lote', 30),
+            modelo('a3', 'Bolsa V71 Lote', 90),
+            modelo('b1', 'Bolsa Sem Demanda', 7, { vendas: null }),
+            modelo('b2', 'Bolsa Sem Demanda', 30, { vendas: null }),
+            modelo('b3', 'Bolsa Sem Demanda', 90, { vendas: null }),
+          ] },
+        { id: 'v71-pvelha', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'fastmoss', plataformaUrl: '', pedido: 'fictício', resultado: 'fictício',
+          criadoEm: velha, atualizadoEm: velha,
+          modelos: [modelo('c1', 'Bolsa V71 Velha', 30)] },
+      ]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand71', nome: 'Bolsa V71 Lote', fornecedor: 'Fornecedor Fictício V71',
+          link: '', precoCotado: 45, status: 'amostra-pedida', criadoEm: agora, atualizadoEm: agora },
+        { id: 'cand71b', nome: 'Bolsa Sem Demanda', fornecedor: 'Fornecedor Fictício V71',
+          link: '', precoCotado: 45, status: 'candidato', criadoEm: agora, atualizadoEm: agora },
+      ]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod71', nome: 'Bolsa V71 Lote', custo: 45, preco: 119.90, estoque: 5 },
+        { id: 'prod71b', nome: 'Bolsa Sem Demanda', custo: 45, preco: 119.90, estoque: 0 },
+      ]));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'amo71', modelo: 'Bolsa V71 Lote', fornecedor: 'Fornecedor Fictício V71',
+          qualidade: 5, acabamento: 5, prazoDias: 7, custoFinal: 45, nota: 5, obs: '', em: agora, candidatoId: 'cand71' },
+        { id: 'amo71b', modelo: 'Bolsa Sem Demanda', fornecedor: 'Fornecedor Fictício V71',
+          qualidade: 5, acabamento: 5, prazoDias: 7, custoFinal: 45, nota: 5, obs: '', em: agora, candidatoId: 'cand71b' },
+        { id: 'amo-orfa', modelo: 'Bolsa Órfã Fictícia', fornecedor: '',
+          qualidade: 4, acabamento: 4, prazoDias: 7, custoFinal: 30, nota: 4, obs: '', em: agora, candidatoId: 'candidato-que-sumiu' },
+      ]));
+      localStorage.setItem('mafe_v70_financeiro', JSON.stringify([
+        { id: 'fin-isolado', produto: 'Bolsa Nome Diferente', cenario: 'conservador',
+          natureza: 'estimado', em: agora, precoVenda: 99.9, custoProduto: 40,
+          freteEntrada: null, embalagem: null, impostoPct: null, comissaoPct: 10,
+          taxaFixa: null, freteSubsidiado: null, anuncioPorPedido: null,
+          descontoPct: null, custoFixoPeriodo: 1000,
+          meta: { fonte: 'Registro manual no Radar', url: '', data: agora, periodo: 'não aplicável',
+            atualizadoEm: agora, tipo: 'manual', metodo: 'digitado', confiabilidade: 'estimado' } },
+      ]));
+      localStorage.setItem('mafe_v70_conteudos', JSON.stringify([
+        { id: 'cont71', produto: 'Bolsa V71 Lote', objetivo: 'Vender', publico: '', formato: '',
+          gancho: 'Olha', promessa: '', demonstracao: '', beneficio: '', cta: 'toque aqui no carrinho',
+          hipotese: 'espaço vende', metrica: 'salvamentos', variavel: 'gancho',
+          aprendizado: 'Mostrar o espaço aumentou salvamentos', origem: 'plano próprio',
+          status: 'concluido', em: agora,
+          meta: { fonte: 'Registro manual no Radar', url: '', data: agora, periodo: 'não aplicável',
+            atualizadoEm: agora, tipo: 'manual', metodo: 'digitado', confiabilidade: 'não verificado' },
+          ab: { varianteA: 'A', varianteB: 'B', resultadoA: 200, resultadoB: 100,
+            baseA: 2000, baseB: 2000, inicioA: '2026-12-20', fimA: '2026-12-27',
+            inicioB: '2026-12-20', fimB: '2026-12-27',
+            condicoes: { mesmoPublico: true, mesmoFormato: true, mesmaJanela: true, mesmoOrcamento: true } } },
+      ]));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    // v7.2.1: homologação + cenário REAL para a entidade completa aprovar lote
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const lote = window.RadarV71.entidades().find(e => e.nome === 'Bolsa V71 Lote');
+      const hom = {}; hom[lote.entidadeId] = true;
+      localStorage.setItem('mafe_v72_homologacao_fornecedor', JSON.stringify(hom));
+      const fins = JSON.parse(localStorage.getItem('mafe_v70_financeiro') || '[]');
+      fins.push({ id: 'fin-real-v71', produto: 'Bolsa V71 Lote', entidadeId: lote.entidadeId,
+        cenario: 'intermediario', natureza: 'real', em: agora,
+        precoVenda: 119.90, custoProduto: 45, freteEntrada: 5, embalagem: 2,
+        impostoPct: 5, comissaoPct: 10, taxaFixa: 2, freteSubsidiado: 3,
+        anuncioPorPedido: 5, descontoPct: 0, custoFixoPeriodo: 1000 });
+      localStorage.setItem('mafe_v70_financeiro', JSON.stringify(fins));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+
+    // 2) Vínculos estáveis + fornecedor + órfãos avisados sem apagar
+    const vinc = await page.evaluate(() => {
+      const ents = window.RadarV71.entidades();
+      const lote = ents.find(e => e.nome === 'Bolsa V71 Lote');
+      return { loteId: lote && lote.entidadeId, loteRegistros: lote && lote.registrosLigados,
+        fornecedorIds: lote && lote.fornecedorIds,
+        vinculos: window.RadarV71.vinculos().length,
+        fornecedores: window.RadarV71.fornecedores().map(f => f.id + ':' + f.nome),
+        orfaos: window.RadarV71.orfaos().map(o => o.tipo + ':' + o.rotulo),
+        amostrasSalvas: (JSON.parse(localStorage.getItem('mafe_v67_amostras') || '[]')).length,
+        chaves: Object.keys(localStorage).filter(k => k.indexOf('mafe_v6') === 0),
+        textoCentral: document.getElementById('central-inteligencia').textContent };
+    });
+    registrar('v7.1 rastreabilidade: ID estável liga pesquisa/candidato/produto/amostra/conteúdo e fornecedor',
+      /^ent-/.test(vinc.loteId || '') && vinc.loteRegistros >= 7 &&
+      (vinc.fornecedorIds || []).some(id => /^forn-/.test(id)) &&
+      vinc.fornecedores.some(f => /Fornecedor Fictício V71/.test(f)) && vinc.vinculos >= 4,
+      JSON.stringify({ id: vinc.loteId, regs: vinc.loteRegistros, forn: vinc.fornecedorIds }));
+    registrar('v7.1 órfãos avisados sem apagar (amostra sem candidato + financeiro isolado)',
+      vinc.orfaos.some(o => /Bolsa Órfã/.test(o)) &&
+      vinc.orfaos.some(o => /Bolsa Nome Diferente/.test(o)) &&
+      vinc.amostrasSalvas === 3 && /órfão/.test(vinc.textoCentral),
+      JSON.stringify(vinc.orfaos));
+
+    // 3+4) Motor: demanda obrigatória, o que falta, confiança, metadados, dado antigo
+    const motor = await page.evaluate(() => {
+      const a = window.RadarV71.analiseCentral();
+      const por = {};
+      a.avaliadas.forEach(x => { por[x.e.nome] = { estado: x.av.estado, faltando: x.av.faltando,
+        confianca: x.av.confianca, score: x.av.confiancaScore, completude: x.av.completude,
+        criterios: x.av.criterios.map(c => c.nome + ':' + c.estadoDado) }; });
+      return { por, texto: document.getElementById('central-inteligencia').textContent };
+    });
+    registrar('v7.2.1 motor: lote só com homologação+cenário real+qualidade+demanda; sem demanda não aprova e diz o que falta',
+      motor.por['Bolsa V71 Lote'].estado === 'Aprovar lote' &&
+      motor.por['Bolsa Sem Demanda'].estado !== 'Aprovar lote' &&
+      motor.por['Bolsa Sem Demanda'].faltando.some(f => /demanda/.test(f)) &&
+      motor.por['Bolsa V71 Velha'].estado === 'Observar' &&
+      motor.por['Bolsa V71 Velha'].faltando.some(f => /coleta atual/.test(f)),
+      JSON.stringify(motor.por));
+    registrar('v7.1 confiança por completude/frescor e estados de dado diferenciados',
+      motor.por['Bolsa V71 Lote'].score > motor.por['Bolsa V71 Velha'].score &&
+      /baixa \(dado antigo/.test(motor.por['Bolsa V71 Velha'].confianca) &&
+      motor.por['Bolsa Sem Demanda'].criterios.includes('Demanda:não informado') &&
+      /dado antigo — não é atual/.test(motor.texto),
+      JSON.stringify({ lote: motor.por['Bolsa V71 Lote'].score, velha: motor.por['Bolsa V71 Velha'] }));
+
+    // Renomear nome canônico não quebra o vínculo
+    await page.evaluate(() => window.RadarV70.abrirModulo('rastreabilidade-produto'));
+    await page.waitForTimeout(600);
+    await page.evaluate((id) => {
+      const sel = document.querySelector('[data-v70-rastreio-sel]');
+      sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }, vinc.loteId);
+    await page.waitForTimeout(500);
+    await page.fill('#v71-nome-canonico', 'Bolsa V71 Lote Renomeada');
+    await page.click('[data-v71-renomear]');
+    await page.waitForTimeout(600);
+    const renomeada = await page.evaluate((id) => {
+      const e = window.RadarV71.entidades().find(x => x.entidadeId === id);
+      return { nome: e && e.nome, amostras: e && e.amostras.length,
+        modelos: e && e.modelos.length, produto: e && !!e.produto,
+        texto: document.getElementById('rastreabilidade-produto').textContent };
+    }, vinc.loteId);
+    registrar('v7.1 renomear nome canônico mantém registros ligados pelo ID',
+      renomeada.nome === 'Bolsa V71 Lote Renomeada' && renomeada.amostras === 1 &&
+      renomeada.modelos === 3 && renomeada.produto &&
+      /ID estável da entidade/.test(renomeada.texto) && /órfão/.test(renomeada.texto),
+      JSON.stringify(renomeada.nome));
+    await page.evaluate(() => document.getElementById('rastreabilidade-produto').scrollIntoView());
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(saida, 'v71-celular-rastreabilidade.png') });
+
+    // 3) Central muda após atualizar registro (mesmo tamanho) + ação concluir/reabrir
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    const antes = await page.evaluate(() =>
+      document.getElementById('central-inteligencia').textContent);
+    await page.evaluate(() => {
+      const amostras = JSON.parse(localStorage.getItem('mafe_v67_amostras'));
+      amostras[0].qualidade = 1; amostras[0].nota = 1; // mesmo tamanho de JSON
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify(amostras));
+    });
+    await page.waitForTimeout(2800); // intervalo de recálculo da Central
+    const depois = await page.evaluate(() => {
+      const a = window.RadarV71.analiseCentral();
+      const lote = a.avaliadas.find(x => x.e.nome === 'Bolsa V71 Lote Renomeada');
+      return { estado: lote && lote.av.estado,
+        texto: document.getElementById('central-inteligencia').textContent };
+    });
+    registrar('v7.1 Central: recomendação muda após atualizar o registro (qualidade 5→1)',
+      /Aprovar lote de Bolsa V71 Lote Renomeada/.test(antes) &&
+      depois.estado === 'Não avançar' && /não avançar com Bolsa V71 Lote Renomeada/i.test(depois.texto),
+      depois.estado);
+    // volta qualidade e conclui/reabre ação persistente
+    await page.evaluate(() => {
+      const amostras = JSON.parse(localStorage.getItem('mafe_v67_amostras'));
+      amostras[0].qualidade = 5; amostras[0].nota = 5;
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify(amostras));
+    });
+    await page.waitForTimeout(2800);
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
+    await page.click('#central-inteligencia [data-v70-concluir]');
+    await page.waitForTimeout(500);
+    const acao1 = await page.evaluate(() => ({
+      concluida: /Concluída em/.test(document.getElementById('central-inteligencia').textContent),
+      salvas: JSON.parse(localStorage.getItem('mafe_v70_acoes') || '[]'),
+    }));
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    const acao2 = await page.evaluate(() =>
+      /Concluída em/.test(document.getElementById('central-inteligencia').textContent));
+    await abrirInicioAntigo(page); // v7.3: telas antigas abrem pela Hoje
+    await page.click('#central-inteligencia [data-v71-reabrir]');
+    await page.waitForTimeout(500);
+    const acao3 = await page.evaluate(() => ({
+      pendente: !!document.querySelector('#central-inteligencia [data-v70-concluir]'),
+      salvas: JSON.parse(localStorage.getItem('mafe_v70_acoes') || '[]'),
+    }));
+    registrar('v7.1 ações concluíveis persistentes com ID estável e reabrir',
+      acao1.concluida && acao2 && acao3.pendente &&
+      acao1.salvas.some(a => /^acao-ent-/.test(a.id) && a.entidadeId) &&
+      acao3.salvas.some(a => a.reabertaEm),
+      JSON.stringify(acao1.salvas.map(a => a.id)));
+
+    // 6) A/B janela/condições + aprendizado com amostra
+    const ab = await page.evaluate(() => {
+      const c = window.RadarV70.conteudos()[0];
+      const ok = window.RadarV71.vencedorAB(c);
+      const curta = window.RadarV71.vencedorAB(Object.assign({}, c, { ab: Object.assign({}, c.ab,
+        { inicioA: '2026-12-26', fimA: '2026-12-27', inicioB: '2026-12-26', fimB: '2026-12-27' }) }));
+      const semCond = window.RadarV71.vencedorAB(Object.assign({}, c, { ab: Object.assign({}, c.ab,
+        { condicoes: { mesmoPublico: false, mesmoFormato: true, mesmaJanela: true, mesmoOrcamento: true } }) }));
+      const semJanela = window.RadarV71.vencedorAB(Object.assign({}, c, { ab: Object.assign({}, c.ab,
+        { inicioA: '', fimA: '', inicioB: '', fimB: '' }) }));
+      return { ok, curta, semCond, semJanela };
+    });
+    registrar('v7.2.1 A/B: evidência preliminar só com base+janela mínima+condições comparáveis, sem declarar vencedor',
+      ab.ok.vencedor === null && ab.ok.tendencia === 'A' && ab.ok.amostraTotal === 4000 &&
+      /evidência preliminar favorece A/.test(ab.ok.motivo) &&
+      ab.curta.vencedor === null && /janela curta/.test(ab.curta.motivo) &&
+      ab.semCond.vencedor === null && /condições não comparáveis/.test(ab.semCond.motivo) &&
+      ab.semJanela.vencedor === null && /janela de medição não registrada/.test(ab.semJanela.motivo),
+      JSON.stringify(ab.curta.motivo));
+    await page.evaluate(() => window.RadarV70.abrirModulo('conteudo-planejamento-v70'));
+    await page.waitForTimeout(600);
+    const conteudoTexto = await page.evaluate(() =>
+      document.getElementById('conteudo-planejamento-v70').textContent);
+    registrar('v7.1 conteúdo: aprendizado com amostra visível e janela/condições na tela',
+      /amostra: 4\.000 medidos/.test(conteudoTexto) && /Janela:/.test(conteudoTexto) &&
+      /Condições comparáveis:/.test(conteudoTexto), '');
+
+    // 7) Financeiro mensurável + editar premissas sem duplicar
+    const fin = await page.evaluate(() => {
+      const base = { precoVenda: 119.9, custoProduto: 45, freteEntrada: null, embalagem: null,
+        impostoPct: null, comissaoPct: 10, taxaFixa: null, freteSubsidiado: null,
+        anuncioPorPedido: null, descontoPct: null, custoFixoPeriodo: 1000 };
+      const comAusentes = window.RadarV71.calcularFinanceiro(base);
+      const completo = window.RadarV71.calcularFinanceiro(Object.assign({}, base,
+        { freteEntrada: 5, embalagem: 2, impostoPct: 6, taxaFixa: 2, freteSubsidiado: 10,
+          anuncioPorPedido: 0, descontoPct: 0 }));
+      return { comAusentes, completo };
+    });
+    registrar('v7.1 financeiro: equilíbrio/CAC só mensuráveis; zero registrado ≠ não informado',
+      fin.comAusentes.equilibrio === null && fin.comAusentes.equilibrioMensuravel === false &&
+      fin.comAusentes.cacMensuravel === false &&
+      fin.completo.equilibrioMensuravel === true && fin.completo.equilibrio > 0 &&
+      fin.completo.cacMensuravel === true && fin.completo.cac === 0 && fin.completo.roas === null,
+      JSON.stringify({ eq: fin.completo.equilibrio, motivo: fin.comAusentes.equilibrioMotivo }));
+    await page.evaluate(() => window.RadarV70.abrirModulo('financeiro-v70'));
+    await page.waitForTimeout(600);
+    await page.click('[data-v71-editar-fin="fin-isolado"]');
+    await page.waitForTimeout(500);
+    await page.fill('[data-v70-fin="embalagem"]', '3');
+    await page.click('[data-v70-salvar-fin]');
+    await page.waitForTimeout(600);
+    const finEdit = await page.evaluate(() => {
+      const lista = window.RadarV70.financeiros();
+      const isolado = lista.find(f => f.id === 'fin-isolado');
+      return { total: lista.length, embalagem: isolado && isolado.embalagem,
+        texto: document.getElementById('financeiro-v70').textContent };
+    });
+    registrar('v7.1 financeiro: premissas editáveis rotuladas, editar não duplica, alerta de margem',
+      finEdit.total === 2 && finEdit.embalagem === 3 &&
+      /premissas: estimado/.test(finEdit.texto) && /não mensurável/.test(finEdit.texto), '');
+
+    // 8) Acessibilidade áreas novas: rótulos, foco, teclado
+    const acess = await page.evaluate(() => {
+      const secoes = ['central-inteligencia', 'motor-decisao-produtos', 'rastreabilidade-produto',
+        'qualidade-dados-v70', 'conteudo-planejamento-v70', 'financeiro-v70'];
+      let campos = 0, semRotulo = 0, botoes = 0, semNome = 0;
+      secoes.forEach(id => {
+        const s = document.getElementById(id); if (!s) return;
+        s.querySelectorAll('input,select,textarea').forEach(el => {
+          campos++;
+          if (!el.id || !s.querySelector('label[for="' + el.id + '"]')) semRotulo++;
+        });
+        s.querySelectorAll('button').forEach(b => {
+          botoes++;
+          if (!(b.textContent.trim() || b.getAttribute('aria-label'))) semNome++;
+        });
+      });
+      return { campos, semRotulo, botoes, semNome };
+    });
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const b = document.querySelector('#central-inteligencia button');
+      if (b) b.focus();
+    });
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(200);
+    const foco = await page.evaluate(() => {
+      const el = document.activeElement;
+      const estilo = el ? getComputedStyle(el) : {};
+      return { tag: el && el.tagName, texto: el && (el.textContent || '').trim().slice(0, 40),
+        outline: estilo.outlineStyle + ' ' + estilo.outlineWidth };
+    });
+    registrar('v7.1 acessibilidade: campos com rótulo, botões com nome, foco por teclado (leitor de tela não homologado)',
+      acess.campos > 10 && acess.semRotulo === 0 && acess.semNome === 0 &&
+      ['BUTTON', 'A', 'INPUT', 'SELECT', 'SUMMARY'].includes(foco.tag) && /solid/.test(foco.outline),
+      JSON.stringify({ acess, foco }));
+
+    // 2/9) Backup formato 9 com chaves v71 + backup antigo + importação fictícia
+    const backup = await page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      return { formato: b.payload.backupFormat, versao: b.payload.appVersion,
+        chaves: Object.keys(b.localData).filter(k => k.indexOf('mafe_v71_') === 0) };
+    });
+    registrar('v7.1 backup formato 9 aditivo com vínculos e fornecedores',
+      backup.formato === 9 && backup.versao === '8.0.1' &&
+      backup.chaves.includes('mafe_v71_vinculos') &&
+      backup.chaves.includes('mafe_v71_fornecedores'), JSON.stringify(backup.chaves));
+    // Importação com dado FICTÍCIO rotulado e isolado (nenhum dado de
+    // pesquisa real embutido no Radar nem nos entregáveis).
+    const importacao = await page.evaluate(async () => {
+      const agora = new Date().toISOString();
+      const ficticio = JSON.stringify({ app: 'Radar Criativo Mafê',
+        application: 'Radar Criativo Mafê', appVersion: '7.1', backupFormat: 9,
+        schemaVersion: 9, backupId: 'ficticio-teste-v71', createdAt: agora,
+        localData: { mafe_v62_pesquisas: JSON.stringify([
+          { id: 'pesquisa-ficticia-v71', tipo: 'tiktok-3-periodos',
+            categoria: 'bolsas-grandes', plataforma: 'tiktok-shop', plataformaUrl: '',
+            pedido: 'Pedido FICTÍCIO de teste', resultado: 'Resultado FICTÍCIO de teste',
+            criadoEm: agora, atualizadoEm: agora,
+            modelos: [{ id: 'mf1', nome: 'Bolsa Fictícia Importada', periodoDias: 30,
+              posicao: 1, preco: 89.9, vendas: 100, fontesConfirmam: 2,
+              plataforma: 'tiktok-shop', link: '', gancho: '' }] }]) },
+        versoes: [] });
+      const info = await window.RadarV5.lerBackup(ficticio, 'ficticio-teste.json');
+      const local = window.RadarV5.coletarDados();
+      const analise = window.RadarV5.analisar(local, info.localData);
+      const alvo = window.RadarV5.calcularAlvo(local, info.localData, analise, 'mesclar', {}).alvo;
+      Object.entries(alvo).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+      });
+      const pesquisas = JSON.parse(localStorage.getItem('mafe_v62_pesquisas') || '[]');
+      return { formato: info.formato,
+        temFicticia: pesquisas.some(p => p.id === 'pesquisa-ficticia-v71'),
+        totalPesquisas: pesquisas.length,
+        entidade: window.RadarV71.entidades().some(e => e.nome === 'Bolsa Fictícia Importada') };
+    });
+    registrar('v7.1 importação (mesclar) com dado fictício rotulado legível e vinculada',
+      importacao.temFicticia && importacao.entidade && importacao.totalPesquisas >= 3,
+      JSON.stringify(importacao));
+    const backupAntigo = await page.evaluate(async () => {
+      const antigo = JSON.stringify({ app: 'Radar Criativo Mafê', application: 'Radar Criativo Mafê',
+        appVersion: '6.9', backupFormat: 9, schemaVersion: 9, backupId: 'antigo-teste',
+        createdAt: '2026-12-28T12:00:00.000Z',
+        localData: { mafe_v60_candidatos: JSON.stringify([
+          { id: 'cand-antigo', nome: 'Bolsa Backup Antigo', fornecedor: 'Fornecedor Antigo',
+            status: 'candidato', criadoEm: '2026-12-28T12:00:00.000Z',
+            atualizadoEm: '2026-12-28T12:00:00.000Z' }]) },
+        versoes: [] });
+      const info = await window.RadarV5.lerBackup(antigo, 'backup-antigo.json');
+      const local = window.RadarV5.coletarDados();
+      const analise = window.RadarV5.analisar(local, info.localData);
+      const alvo = window.RadarV5.calcularAlvo(local, info.localData, analise, 'mesclar', {}).alvo;
+      Object.entries(alvo).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+      });
+      const cands = JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]');
+      return { formato: info.formato, total: cands.length,
+        temAntigo: cands.some(c => c.id === 'cand-antigo'),
+        temAtual: cands.some(c => c.id === 'cand71'),
+        entidadeAntiga: window.RadarV71.entidades().some(e => e.nome === 'Bolsa Backup Antigo') };
+    });
+    registrar('v7.1 backup antigo (v6.9, formato 9) mescla sem apagar o atual e migra vínculo',
+      backupAntigo.temAntigo && backupAntigo.temAtual && backupAntigo.entidadeAntiga,
+      JSON.stringify(backupAntigo));
+    registrar('v7.1 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.concat(dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  // 360px sem rolagem + computador 1280px
+  const estreito = await abrirPagina(browser, {
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    const e360 = await estreito.page.evaluate(() => ({
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: innerWidth,
+      alturaCab: Math.round(document.querySelector('.head').getBoundingClientRect().height) }));
+    registrar('v7.1 celular 360px: sem rolagem horizontal e cabeçalho compacto',
+      e360.rolagem <= e360.largura + 2 && e360.alturaCab <= 84, JSON.stringify(e360));
+  } finally { await estreito.context.close().catch(() => {}); }
+
+  const desk = await abrirPagina(browser, { viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await desk.page.waitForTimeout(600);
+    const d = await desk.page.evaluate(() => ({
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION,
+      curso: document.querySelector('#v74-area-mais [data-v74-abrir="curso-sabrina-nunes"]').textContent.trim(),
+      central: !!document.getElementById('central-inteligencia') }));
+    registrar('v7.4 computador 1280px: sem rolagem, Curso no menu de Mais, Central presente',
+      d.rolagem <= d.largura + 2 && /v8\.0\.1/.test(d.titulo) && d.versao === '8.0.1' &&
+      /Curso Sabrina Nunes/.test(d.curso) && d.central, JSON.stringify(d));
+    await desk.page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v71-computador-central.png') });
+    await desk.page.evaluate(() => window.RadarV70.abrirModulo('motor-decisao-produtos'));
+    await desk.page.waitForTimeout(700);
+    await desk.page.evaluate(() =>
+      document.getElementById('motor-decisao-produtos').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v71-computador-motor.png') });
+    registrar('v7.1 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+async function fase72(browser) {
+  // Busca textual: zero diálogos nativos e zero dados da pesquisa de 28/12.
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  registrar('v7.2 texto: zero diálogos nativos no arquivo',
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/window\.(alert|confirm|prompt)\s*=/.test(fonte), '');
+  registrar('v7.2 texto: zero dados da pesquisa de 28/12 embutidos',
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K|pesquisa-28-12|28\/12\/2026/.test(fonte), '');
+
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    await page.waitForTimeout(1600);
+    await abrirInicioAntigo(page);
+    // 1) Avisos na página + diálogo com reserva quando o modal é bloqueado
+    const aviso = await page.evaluate(async () => {
+      window.uiAviso('Aviso de teste v7.2 na própria página.');
+      await new Promise(r => setTimeout(r, 200));
+      const toast = document.querySelector('#uiToasts .ui-toast');
+      const original = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function () { throw new Error('bloqueado no cartão'); };
+      window.uiAviso('Mensagem longa de teste. ' + 'Detalhe importante para a loja. '.repeat(12));
+      await new Promise(r => setTimeout(r, 200));
+      const dlg = document.getElementById('uiDialog');
+      const reserva = { aberto: dlg.hasAttribute('open'), fallback: dlg.dataset.v72Fallback,
+        texto: document.getElementById('uiDialogMsg').textContent.slice(0, 30) };
+      const ok = [...dlg.querySelectorAll('button')].find(b => b.textContent === 'OK');
+      if (ok) ok.click();
+      await new Promise(r => setTimeout(r, 200));
+      HTMLDialogElement.prototype.showModal = original;
+      return { toast: toast ? toast.textContent : '', papel: toast ? toast.getAttribute('role') : '',
+        reserva, fechou: !dlg.hasAttribute('open') };
+    });
+    registrar('v7.2 cartão: aviso vira toast acessível e diálogo tem reserva sem modal',
+      /Aviso de teste v7\.2/.test(aviso.toast) && aviso.papel === 'status' &&
+      aviso.reserva.aberto && aviso.reserva.fallback === '1' && aviso.fechou,
+      JSON.stringify(aviso.reserva));
+    // 1) Copiar endereço: campo fixo selecionável + botão
+    await abrirInicioAntigo(page); // v7.4: cartão no Ver detalhes da Hoje
+    const endereco = await page.evaluate(async () => {
+      const campo = document.getElementById('v72EnderecoFixo');
+      const botao = document.querySelector('[data-v58-acao="copiar-endereco"]');
+      const alturaAntes = campo ? Math.round(campo.getBoundingClientRect().height) : 0;
+      if (botao) { botao.scrollIntoView(); botao.click(); }
+      await new Promise(r => setTimeout(r, 1400));
+      const toast = [...document.querySelectorAll('#uiToasts .ui-toast')].map(t => t.textContent).join(' | ');
+      return { valor: campo ? campo.value : '', rotulo: campo ? campo.getAttribute('aria-label') : '',
+        altura: alturaAntes,
+        selecionado: campo ? campo.selectionEnd - campo.selectionStart : 0, toast };
+    });
+    registrar('v7.2 cartão: endereço fixo visível/selecionável e copiar com reserva manual',
+      endereco.valor === 'https://rafael26061994-afk.github.io/vaidemafe/' &&
+      endereco.altura >= 44 && /Endereço (copiado|selecionado)/.test(endereco.toast),
+      JSON.stringify({ v: endereco.valor, sel: endereco.selecionado, altura: endereco.altura, toast: endereco.toast }));
+    // 6) Rotina guiada: uma ação, concluir/pular, progresso, persistência
+    await page.evaluate(() => window.RadarV74.abrirSecao('rotina-15'));
+    await page.waitForTimeout(500);
+    const rotina1 = await page.evaluate(() => {
+      const s = document.getElementById('rotina-15');
+      s.scrollIntoView();
+      return { texto: s.textContent, concluir: s.querySelectorAll('[data-v72-concluir]').length,
+        pular: s.querySelectorAll('[data-v72-pular]').length,
+        alturas: [...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().height)),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth), largura: innerWidth };
+    });
+    registrar('v7.2 rotina 15 min: uma ação por vez ligando Central/trilha/calendário, alvos grandes, 390px sem rolagem',
+      /Rotina guiada de 15 minutos/.test(rotina1.texto) && rotina1.concluir === 1 && rotina1.pular === 1 &&
+      /Por que isso importa para a loja/.test(rotina1.texto) &&
+      rotina1.alturas.every(h => h >= 56) && rotina1.rolagem <= rotina1.largura + 2,
+      JSON.stringify(rotina1.alturas));
+    await page.screenshot({ path: path.join(saida, 'v72-celular-rotina.png') });
+    await page.evaluate(() => window.RadarV74.abrirSecao('rotina-15'));
+    await page.click('#rotina-15 [data-v72-concluir]');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.RadarV74.abrirSecao('rotina-15'));
+    await page.click('#rotina-15 [data-v72-pular]');
+    await page.waitForTimeout(400);
+    const rotina2 = await page.evaluate(() =>
+      document.getElementById('rotina-15').textContent);
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1600);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(500);
+    const rotina3 = await page.evaluate(() =>
+      document.getElementById('rotina-15').textContent);
+    registrar('v7.2 rotina: concluir/pular avança e o progresso persiste ao recarregar',
+      /2 de 4 passos resolvidos/.test(rotina2) && /2 de 4 passos resolvidos/.test(rotina3), '');
+    // 5) Central didática + 4) payloads inertes
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand72', nome: 'Bolsa <img src=x onerror="window.__xss72=1"> Teste',
+          fornecedor: 'Fornecedor Fictício V72', link: 'javascript:window.__xss72=2',
+          precoCotado: 45, status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'p72', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', criadoEm: agora, atualizadoEm: agora,
+          modelos: [{ id: 'm72', nome: 'Bolsa <script>window.__xss72=3</' + 'script> Teste',
+            periodoDias: 30, posicao: 1, preco: 99.9, vendas: 100, fontesConfirmam: 2,
+            plataforma: 'tiktok-shop', link: 'javascript:window.__xss72=4', gancho: '' }] }]));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1800);
+    await page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await page.waitForTimeout(600);
+    const seguranca = await page.evaluate(async () => {
+      const central = document.getElementById('central-inteligencia');
+      const antes = location.href;
+      const a = document.createElement('a');
+      a.href = 'javascript:window.__xss72=5'; a.textContent = 'link perigoso de teste';
+      document.body.appendChild(a); a.click();
+      await new Promise(r => setTimeout(r, 300));
+      const ext = document.createElement('a');
+      ext.href = 'https://example.com/'; ext.target = '_blank'; ext.textContent = 'externo';
+      document.body.appendChild(ext);
+      ext.addEventListener('click', e => e.preventDefault());
+      ext.click();
+      await new Promise(r => setTimeout(r, 200));
+      const toast = [...document.querySelectorAll('#uiToasts .ui-toast')].map(t => t.textContent).join(' | ');
+      a.remove(); ext.remove();
+      return { xss: window.__xss72 || null, urlIgual: location.href === antes,
+        scripts: central.querySelectorAll('script,img[onerror]').length,
+        porque: central.querySelectorAll('[data-v72-porque]').length,
+        textoPorque: central.textContent, rel: ext.getAttribute('rel'), toast };
+    });
+    registrar('v7.2 segurança: payload colado/importado inerte e link perigoso bloqueado',
+      seguranca.xss === null && seguranca.urlIgual && seguranca.scripts === 0 &&
+      /bloqueado por segurança/.test(seguranca.toast) && /noopener/.test(seguranca.rel || ''),
+      JSON.stringify({ xss: seguranca.xss, scripts: seguranca.scripts, rel: seguranca.rel }));
+    registrar('v7.2 Central didática: “por que isso importa” em linguagem de loja',
+      seguranca.porque >= 1 && /Por que isso importa para a loja:/.test(seguranca.textoPorque) &&
+      /(caixa|estoque|amostra|margem|carrinho|capital)/.test(seguranca.textoPorque),
+      'cartões com explicação: ' + seguranca.porque);
+    // 4) Backup adulterado, chaves perigosas e mesclagem
+    const backup72 = await page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      const adulterado = JSON.parse(JSON.stringify(b.payload));
+      adulterado.localData.mafe_v60_candidatos = '[]';
+      const infoAdulterado = await window.RadarV5.lerBackup(JSON.stringify(adulterado), 'adulterado.json');
+      const agora = new Date().toISOString();
+      const malicioso = JSON.stringify({ app: 'Radar Criativo Mafê', application: 'Radar Criativo Mafê',
+        appVersion: '7.2', backupFormat: 9, schemaVersion: 9, backupId: 'teste-v72',
+        createdAt: agora, versoes: [],
+        localData: {
+          mafe_v4_ai_token: 'segredo-ficticio', mafe_v4_ai_endpoint: 'https://example.com',
+          xmafe_invasor: 'x',
+          mafe_v72_rotina: JSON.stringify([{ id: '2026-12-28', atual: 1, feitos: { central: agora }, pulados: {} }]),
+          mafe_v60_candidatos: JSON.stringify([
+            { id: '__proto__', nome: 'Bolsa Proto Fictícia', fornecedor: 'F', status: 'candidato',
+              criadoEm: agora, atualizadoEm: agora },
+            { id: 'cand72b', nome: 'Bolsa Fictícia Mesclada', fornecedor: 'F', status: 'candidato',
+              criadoEm: agora, atualizadoEm: agora }]) } });
+      const info = await window.RadarV5.lerBackup(malicioso, 'malicioso.json');
+      const local = window.RadarV5.coletarDados();
+      const analise = window.RadarV5.analisar(local, info.localData);
+      const alvo = window.RadarV5.calcularAlvo(local, info.localData, analise, 'mesclar', {}).alvo;
+      Object.entries(alvo).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+      });
+      const cands = JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]');
+      return { formato: b.payload.backupFormat, versao: b.payload.appVersion,
+        chaves: Object.keys(b.localData).filter(k => k.indexOf('mafe_v72_') === 0),
+        integridade: infoAdulterado.integridade.estado,
+        chavesImportadas: Object.keys(info.localData),
+        poluiu: ({}).polluted !== undefined || Object.prototype.polluted !== undefined,
+        mesclou: cands.some(c => c.id === 'cand72b') && cands.some(c => c.id === 'cand72'),
+        rotina: JSON.parse(localStorage.getItem('mafe_v72_rotina') || '[]').length };
+    });
+    registrar('v7.2 backup: adulterado bloqueado, segredo/endpoint fora, __proto__ inerte, mesclar preserva',
+      backup72.formato === 9 && backup72.versao === '8.0.1' &&
+      backup72.chaves.includes('mafe_v72_rotina') && backup72.integridade === 'alterado' &&
+      !backup72.chavesImportadas.includes('mafe_v4_ai_token') &&
+      !backup72.chavesImportadas.includes('mafe_v4_ai_endpoint') &&
+      !backup72.chavesImportadas.includes('xmafe_invasor') &&
+      !backup72.poluiu && backup72.mesclou && backup72.rotina >= 1,
+      JSON.stringify(backup72.chavesImportadas));
+    // 2) Acessibilidade automatizada nas áreas principais + contraste + foco
+    const acess = await page.evaluate(() => {
+      const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };
+      const campos = [...document.querySelectorAll('input,select,textarea')].filter(vis);
+      const semRotulo = campos.filter(el => !(el.getAttribute('aria-label') ||
+        el.getAttribute('aria-labelledby') ||
+        (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')) ||
+        el.closest('label')));
+      const botoes = [...document.querySelectorAll('#inicio-simples button,#central-inteligencia button,#rotina-15 button,.head button')].filter(vis);
+      const pequenos = botoes.filter(b => b.getBoundingClientRect().height < 44);
+      function lum(rgb) { const m = rgb.match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }
+      function razao(fg, bg) { const a = lum(fg), b = lum(bg);
+        return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100; }
+      const cs = getComputedStyle(document.documentElement);
+      const sonda = document.createElement('div'); document.body.appendChild(sonda);
+      function corVar(v) { sonda.style.color = 'var(' + v + ')'; return getComputedStyle(sonda).color; }
+      function fundoVar(v) { sonda.style.backgroundColor = 'var(' + v + ')'; return getComputedStyle(sonda).backgroundColor; }
+      const pares = {
+        textoFundo: razao(corVar('--text'), fundoVar('--bg')),
+        secundarioSuave: razao(corVar('--muted'), fundoVar('--soft')),
+        secundarioBranco: razao(corVar('--muted'), fundoVar('--s')),
+        primarioBranco: razao(corVar('--primary'), fundoVar('--s')),
+        brancoPrimario: razao('rgb(255,255,255)', fundoVar('--primary')),
+      };
+      sonda.remove();
+      return { campos: campos.length, semRotulo: semRotulo.length, botoes: botoes.length,
+        pequenos: pequenos.length, pares };
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const movimento = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#rotina-15 button')).transitionDuration);
+    await page.emulateMedia({ reducedMotion: null });
+    await page.evaluate(() => { const b = document.querySelector('#rotina-15 button'); if (b) b.focus(); });
+    await page.keyboard.press('Tab'); await page.waitForTimeout(200);
+    const foco = await page.evaluate(() => { const el = document.activeElement;
+      const s = el ? getComputedStyle(el) : {};
+      return { tag: el && el.tagName, outline: s.outlineStyle + ' ' + s.outlineWidth }; });
+    registrar('v7.2 acessibilidade: rótulos, alvos ≥44px, contraste ≥4,5:1, foco visível, movimento reduzido (leitor de tela real não homologado)',
+      acess.semRotulo === 0 && acess.pequenos === 0 &&
+      Object.values(acess.pares).every(r => r >= 4.5) &&
+      ['BUTTON', 'A', 'INPUT', 'SELECT', 'SUMMARY'].includes(foco.tag) && /solid/.test(foco.outline) &&
+      parseFloat(movimento) < 0.001,
+      JSON.stringify({ acess, foco, movimento }));
+    // 3) Desempenho: desenho fora da tela adiado + tempos registrados
+    const perf = await page.evaluate(() => {
+      const nav = performance.getEntriesByType('navigation')[0] || {};
+      // v7.6.1: o seletor antigo (section.sec) apontava para dentro do
+      // manual antigo removido; mede numa seção real com desenho adiado.
+      const secao = document.querySelector('#motor-decisao-produtos');
+      return { dcl: Math.round(nav.domContentLoadedEventEnd || 0),
+        load: Math.round(nav.loadEventEnd || 0),
+        dom: document.querySelectorAll('*').length,
+        visibilidade: secao ? getComputedStyle(secao).contentVisibility : '' };
+    });
+    registrar('v7.2 desempenho: seções fora da tela com desenho adiado (tempos no detalhe)',
+      perf.visibilidade === 'auto' && perf.dom > 0,
+      `DCL ${perf.dcl}ms · load ${perf.load}ms · DOM ${perf.dom} nós`);
+    registrar('v7.2 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.concat(dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+
+  const desk = await abrirPagina(browser, { viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await desk.page.waitForTimeout(1200);
+    await desk.page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await desk.page.waitForTimeout(600);
+    const d = await desk.page.evaluate(() => ({
+      rolagem: Math.max(document.documentElement.scrollWidth,
+        (document.querySelector('.main') || document.body).scrollWidth),
+      largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION,
+      rotina: !!document.getElementById('rotina-15'),
+      central: !!document.getElementById('central-inteligencia') }));
+    registrar('v7.2 computador 1280px: sem rolagem, Central e Rotina presentes',
+      d.rolagem <= d.largura + 2 && /v8\.0\.1/.test(d.titulo) && d.versao === '8.0.1' &&
+      d.rotina && d.central, JSON.stringify(d));
+    await desk.page.evaluate(() => document.getElementById('rotina-15').scrollIntoView());
+    await desk.page.waitForTimeout(400);
+    await desk.page.screenshot({ path: path.join(saida, 'v72-computador-rotina.png') });
+    registrar('v7.2 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+
+
+async function fase721(browser) {
+  // v7.2.1: lote exige homologação + cenário REAL; confiança nunca alta sem os dois;
+  // Central sem oportunidade quando nada aprova; A/B só evidência preliminar.
+  const { context, page, erros, dialogosNativos } = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const modelo = (id, periodoDias) => ({ id, nome: 'Bolsa V721 Fictícia', periodoDias,
+        posicao: 1, preco: 119.90, vendas: 5000, fontesConfirmam: 3,
+        visualizacoes: 900000, curtidas: 40000, salvamentos: 9000, comentarios: 800,
+        plataforma: 'tiktok-shop', link: 'https://www.tiktok.com/@exemplo/video/1',
+        gancho: 'Olha o que cabe aqui' });
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'v721-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas-grandes',
+          plataforma: 'tiktok-shop', plataformaUrl: '', pedido: 'fictício', resultado: 'fictício',
+          criadoEm: agora, atualizadoEm: agora,
+          modelos: [modelo('x1', 7), modelo('x2', 30), modelo('x3', 90)] }]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand721', nome: 'Bolsa V721 Fictícia', fornecedor: 'Fornecedor Fictício V721',
+          link: '', precoCotado: 45, status: 'amostra-pedida', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod721', nome: 'Bolsa V721 Fictícia', custo: 45, preco: 119.90, estoque: 5 }]));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'amo721', modelo: 'Bolsa V721 Fictícia', fornecedor: 'Fornecedor Fictício V721',
+          qualidade: 5, acabamento: 5, prazoDias: 7, custoFinal: 45, nota: 5, obs: '',
+          em: agora, candidatoId: 'cand721' }]));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    const ler = () => page.evaluate(() => {
+      const a = window.RadarV70.analiseCentral();
+      const x = a.avaliadas.find(y => y.e.nome === 'Bolsa V721 Fictícia');
+      return { estado: x.av.estado, faltando: x.av.faltando, confianca: x.av.confianca,
+        score: x.av.confiancaScore, oportunidades: a.oportunidades.length,
+        entidadeId: x.e.entidadeId, versao: window.RadarV5.APP_VERSION,
+        titulo: document.title };
+    });
+    const semNada = await ler();
+    registrar('v7.2.1 sem homologação e sem cenário real: não aprova lote, Central sem oportunidade, confiança média com teto 69',
+      semNada.estado === 'Observar' && semNada.oportunidades === 0 &&
+      semNada.faltando.some(f => /homologação explícita/.test(f)) &&
+      semNada.faltando.some(f => /cenário financeiro REAL/.test(f)) &&
+      semNada.score <= 69 && /^média \(sem homologação/.test(semNada.confianca) &&
+      semNada.versao === '8.0.1' && /v8\.0\.1/.test(semNada.titulo),
+      JSON.stringify(semNada));
+    // só homologação: continua sem aprovar e sem confiança alta
+    await page.evaluate((id) => {
+      const hom = {}; hom[id] = true;
+      localStorage.setItem('mafe_v72_homologacao_fornecedor', JSON.stringify(hom));
+    }, semNada.entidadeId);
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    const soHom = await ler();
+    registrar('v7.2.1 só com homologação (sem cenário real): continua sem lote e sem confiança alta',
+      soHom.estado !== 'Aprovar lote' && soHom.score <= 69 &&
+      /^média \(sem homologação/.test(soHom.confianca) &&
+      soHom.faltando.some(f => /cenário financeiro REAL/.test(f)),
+      JSON.stringify(soHom));
+    // cenário real completo: aprova e confiança pode ser alta
+    await page.evaluate((id) => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v70_financeiro', JSON.stringify([
+        { id: 'fin-real-v721', produto: 'Bolsa V721 Fictícia', entidadeId: id,
+          cenario: 'intermediario', natureza: 'real', em: agora,
+          precoVenda: 119.90, custoProduto: 45, freteEntrada: 5, embalagem: 2,
+          impostoPct: 5, comissaoPct: 10, taxaFixa: 2, freteSubsidiado: 3,
+          anuncioPorPedido: 5, descontoPct: 0, custoFixoPeriodo: 1000 }]));
+    }, semNada.entidadeId);
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1300);
+    const completo = await ler();
+    registrar('v7.2.1 com homologação + cenário real completo: aprova lote e confiança alta liberada',
+      completo.estado === 'Aprovar lote' && completo.oportunidades >= 1 &&
+      completo.confianca === 'alta' && completo.score >= 75,
+      JSON.stringify(completo));
+    // seletor de homologação na tela do motor
+    await page.evaluate(() => window.RadarV70.abrirModulo('motor-decisao-produtos'));
+    await page.waitForTimeout(600);
+    const tela = await page.evaluate(() => {
+      const sel = document.querySelector('[data-v72-homologar]');
+      return { temSeletor: !!sel, valor: sel ? sel.value : '',
+        texto: document.getElementById('motor-decisao-produtos').textContent };
+    });
+    registrar('v7.2.1 motor na tela: seletor de homologação e contribuição após anúncios',
+      tela.temSeletor && tela.valor === 'sim' &&
+      /Homologação do fornecedor/.test(tela.texto) &&
+      /contribuição após/.test(tela.texto), JSON.stringify({ v: tela.valor }));
+    // backup formato 9 leva homologação e volta legível (mesclar)
+    const backup = await page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      const info = await window.RadarV5.lerBackup(JSON.stringify(b.payload), 'v721.json');
+      return { formato: b.payload.backupFormat, versao: b.payload.appVersion,
+        temHomolog: Object.keys(b.localData).includes('mafe_v72_homologacao_fornecedor'),
+        lidoHomolog: Object.keys(info.localData).includes('mafe_v72_homologacao_fornecedor') };
+    });
+    registrar('v7.2.1 backup formato 9 com homologação, legível na volta',
+      backup.formato === 9 && backup.versao === '8.0.1' &&
+      backup.temHomolog && backup.lidoHomolog, JSON.stringify(backup));
+    registrar('v7.2.1 celular: zero erros de console e zero diálogos nativos',
+      erros.length === 0 && dialogosNativos.length === 0,
+      erros.concat(dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await context.close().catch(() => {}); }
+}
+
+
+async function fase73(browser) {
+  // v7.3 Etapa 1 (A+B): Hoje com 4 blocos, um só Faça agora na
+  // prioridade aprovada, tetos de confiança da v7.2.1 e backup 9
+  // cruzado com a v7.2.1. Dados fictícios, perfil isolado.
+  // v7.3.1 (correção aprovada): o tour antigo NUNCA abre sozinho;
+  // primeira abertura limpa mostra a Hoje direto e o tour vira o
+  // botão discreto "Como funciona" no fim da Hoje (+ ajuda).
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  registrar('v7.3.1 texto: Etapa 1 de 4 documentada, tour sem abrir sozinho, zero diálogos nativos, zero dados da pesquisa antiga',
+    /Etapa 1 de 4/.test(fonte) && /C-H continuam pendentes/.test(fonte) &&
+    /o tour NUNCA abre sozinho/.test(fonte) &&
+    /data-v73-como-funciona/.test(fonte) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K/.test(fonte), '');
+
+  /* ---- v7.3.1: primeira abertura limpa, 390px e computador ---- */
+  for (const [rotulo, opcoes] of [
+    ['celular 390px', { viewport: { width: 390, height: 844 },
+      isMobile: true, hasTouch: true }],
+    ['computador 1280px', { viewport: { width: 1280, height: 900 } }],
+  ]) {
+    const limpo = await abrirPagina(browser, {
+      ...opcoes, tourPrimeiraVez: true,
+      timezoneId: 'America/Sao_Paulo',
+    });
+    try {
+      // abrirPagina já espera 1,2s; espera mais >1s (o defeito
+      // abria o modal 700ms após a abertura).
+      await limpo.page.waitForTimeout(1400);
+      const antes = await limpo.page.evaluate(() => {
+        const hoje = document.getElementById('hoje-v73');
+        const como = hoje.querySelector('[data-v73-como-funciona]');
+        const cs = getComputedStyle(como);
+        return {
+          chaveTour: localStorage.getItem('mafe_v58_tour'),
+          modalOculto: document.getElementById('v58TourFundo').hidden,
+          hojeVisivel: getComputedStyle(hoje).display !== 'none',
+          principaisVisiveis: [...document.querySelectorAll(
+            'button.v73-principal,button.v52-btn-principal')]
+            .filter(b => b.getClientRects().length &&
+              getComputedStyle(b).visibility !== 'hidden')
+            .map(b => b.textContent.trim()),
+          comoTexto: como.textContent.trim(),
+          comoAltura: Math.round(como.getBoundingClientRect().height),
+          comoFundo: cs.backgroundColor,
+          comoBorda: cs.borderTopWidth,
+          versao: window.RadarV5.APP_VERSION,
+        };
+      });
+      registrar(`v7.3.1 primeira abertura limpa ${rotulo}: sem mafe_v58_tour, Hoje visível, modal oculto, um só botão principal forte`,
+        antes.chaveTour === null && antes.modalOculto &&
+        antes.hojeVisivel && antes.principaisVisiveis.length === 1 &&
+        antes.versao === '8.0.1', JSON.stringify(antes));
+      registrar(`v7.3.1 Como funciona ${rotulo}: botão secundário discreto na Hoje, alvo ≥48px, sem fundo forte`,
+        antes.comoTexto === 'Como funciona' && antes.comoAltura >= 48 &&
+        /rgba\(0, 0, 0, 0\)|transparent/.test(antes.comoFundo) &&
+        antes.comoBorda === '1px',
+        `${antes.comoAltura}px · fundo ${antes.comoFundo} · borda ${antes.comoBorda}`);
+      fs.mkdirSync(saida, { recursive: true });
+      await limpo.page.screenshot({ path: path.join(saida,
+        rotulo.startsWith('celular')
+          ? 'v731-celular-primeira-abertura-limpa.png'
+          : 'v731-computador-primeira-abertura-limpa.png') });
+
+      // Tocar em Como funciona abre o mesmo tour, foco no Avançar.
+      await limpo.page.click('#hoje-v73 [data-v73-como-funciona]');
+      await limpo.page.waitForTimeout(350);
+      const aberto = await limpo.page.evaluate(() => ({
+        aberto: !document.getElementById('v58TourFundo').hidden,
+        passo: document.getElementById('v58TourPasso').textContent,
+        titulo: document.getElementById('v58TourTitulo').textContent,
+        foco: document.activeElement.dataset.v58Tour || '',
+        pular: !!document.querySelector('[data-v58-tour="pular"]'),
+        voltarOculto: document.querySelector(
+          '[data-v58-tour="voltar"]').hidden,
+        avancar: document.querySelector(
+          '[data-v58-tour="avancar"]').textContent.trim(),
+      }));
+      registrar(`v7.3.1 Como funciona ${rotulo}: abre o tour (1 de 4) com Pular/Voltar/Avançar e foco no Avançar`,
+        aberto.aberto && /1 de 4/.test(aberto.passo) &&
+        aberto.foco === 'avancar' && aberto.pular &&
+        aberto.voltarOculto && aberto.avancar === 'Avançar →',
+        JSON.stringify(aberto));
+      await limpo.page.click('[data-v58-tour="avancar"]');
+      await limpo.page.waitForTimeout(250);
+      const passo2 = await limpo.page.evaluate(() => ({
+        passo: document.getElementById('v58TourPasso').textContent,
+        voltarVisivel: !document.querySelector(
+          '[data-v58-tour="voltar"]').hidden,
+      }));
+      await limpo.page.click('[data-v58-tour="voltar"]');
+      await limpo.page.waitForTimeout(250);
+      const voltouPasso = await limpo.page.evaluate(() =>
+        document.getElementById('v58TourPasso').textContent);
+      // Pular fecha, grava a chave e o foco volta ao Como funciona.
+      await limpo.page.click('[data-v58-tour="pular"]');
+      await limpo.page.waitForTimeout(350);
+      const fechou = await limpo.page.evaluate(() => ({
+        modalOculto: document.getElementById('v58TourFundo').hidden,
+        visto: JSON.parse(localStorage.getItem('mafe_v58_tour') || 'null'),
+        focoVoltou: !!(document.activeElement &&
+          document.activeElement.hasAttribute &&
+          document.activeElement.hasAttribute('data-v73-como-funciona')),
+        hojeVisivel: getComputedStyle(
+          document.getElementById('hoje-v73')).display !== 'none',
+      }));
+      registrar(`v7.3.1 tour ${rotulo}: avançar/voltar funcionam, Pular fecha, grava mafe_v58_tour e o foco volta ao Como funciona`,
+        /2 de 4/.test(passo2.passo) && passo2.voltarVisivel &&
+        /1 de 4/.test(voltouPasso) && fechou.modalOculto &&
+        !!(fechou.visto && fechou.visto.vistoEm) && fechou.focoVoltou &&
+        fechou.hojeVisivel, JSON.stringify(fechou));
+      // Recarregar: continua sem abrir sozinho.
+      await limpo.page.reload({ waitUntil: 'load' });
+      await limpo.page.waitForTimeout(1600);
+      const recarregou = await limpo.page.evaluate(() => ({
+        modalOculto: document.getElementById('v58TourFundo').hidden,
+        hojeVisivel: getComputedStyle(
+          document.getElementById('hoje-v73')).display !== 'none',
+      }));
+      registrar(`v7.3.1 ${rotulo}: recarregar não abre o tour sozinho e a Hoje continua visível, zero console/diálogos`,
+        recarregou.modalOculto && recarregou.hojeVisivel &&
+        limpo.erros.length === 0 && limpo.dialogosNativos.length === 0,
+        limpo.erros.concat(limpo.dialogosNativos).slice(0, 3).join(' | '));
+    } finally { await limpo.context.close().catch(() => {}); }
+  }
+
+  const semearExemplo = async (page) => {
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const modelo = (id, p) => ({ id, nome: 'EXEMPLO — Bolsa transversal',
+        periodoDias: p, posicao: 2, preco: 119.9, vendas: 1200,
+        fontesConfirmam: 3, visualizacoes: 50000, curtidas: 2000,
+        salvamentos: 800, comentarios: 120, plataforma: 'tiktok-shop',
+        link: '', gancho: 'Olha o que cabe' });
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'ex-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas',
+          plataforma: 'tiktok-shop', criadoEm: agora, atualizadoEm: agora,
+          modelos: [modelo('ex-m7', 7), modelo('ex-m30', 30), modelo('ex-m90', 90)] }]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'ex-c1', nome: 'EXEMPLO — Bolsa transversal',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 45,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora },
+        { id: 'ex-c2', nome: 'EXEMPLO — Bolsa de ombro', fornecedor: '',
+          link: '', precoCotado: null, status: 'candidato',
+          criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo', arquivo: 'exemplo.json',
+          total: 3, impressoes: {} }));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1400);
+    await page.waitForFunction(() => window.RadarV70 &&
+      window.RadarV70.analiseCentral().avaliadas
+        .some(y => y.e.nome.indexOf('transversal') >= 0),
+      null, { timeout: 20000, polling: 700 });
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const a = window.RadarV70.analiseCentral();
+      const x = a.avaliadas.find(y => y.e.nome.indexOf('transversal') >= 0);
+      localStorage.setItem('mafe_v70_financeiro', JSON.stringify([
+        { id: 'ex-fin1', produto: x.e.nome, entidadeId: x.e.entidadeId,
+          cenario: 'intermediario', natureza: 'real', em: agora,
+          precoVenda: 119.9, custoProduto: 45, freteEntrada: 5, embalagem: 2,
+          impostoPct: 5, comissaoPct: 10, taxaFixa: 2, freteSubsidiado: 3,
+          anuncioPorPedido: 6, descontoPct: 0, custoFixoPeriodo: 900 }]));
+    });
+    await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1600);
+  };
+
+  /* ---- caso 1: sem nenhum dado, 390px ---- */
+  const vazio = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    fs.mkdirSync(saida, { recursive: true });
+    const h = await vazio.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      const blocos = [...hoje.querySelectorAll('.v73-bloco')];
+      const principal = hoje.querySelector('.v73-principal');
+      const nav = document.getElementById('v52Nav');
+      const cs = getComputedStyle(principal);
+      function lum(rgb) { const m = rgb.match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 :
+          Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }
+      const contraste = (lum(cs.color) + 0.05) / (lum(cs.backgroundColor) + 0.05);
+      return {
+        visivel: getComputedStyle(hoje).display !== 'none',
+        blocos: blocos.map(b => (b.querySelector('h3') || {}).textContent),
+        principais: hoje.querySelectorAll('.v73-principal').length,
+        botao: principal.textContent.trim(),
+        alturaBotao: Math.round(principal.getBoundingClientRect().height),
+        corBotao: cs.color, contraste: Math.round(contraste * 100) / 100,
+        acao: window.RadarV73.acaoAtual(),
+        texto: hoje.textContent.replace(/\s+/g, ' '),
+        produtosBottom: Math.round(blocos[1].getBoundingClientRect().bottom),
+        navTop: Math.round(nav.getBoundingClientRect().top),
+        telas: Math.round(hoje.getBoundingClientRect().height / innerHeight * 100) / 100,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth,
+        fonteMotivo: parseFloat(getComputedStyle(
+          hoje.querySelector('.v73-motivo')).fontSize),
+        alvos: [...hoje.querySelectorAll('button,summary,select')]
+          .filter(el => el.offsetParent !== null)
+          .map(el => Math.round(el.getBoundingClientRect().height)),
+        backupFundo: getComputedStyle(
+          hoje.querySelector('[data-v73-backup]')).backgroundColor,
+        antigaOculta: getComputedStyle(
+          document.getElementById('inicio-simples')).display === 'none',
+      };
+    });
+    registrar('v7.3 Hoje sem dados: 4 blocos, decisão primeiro, um só botão principal forte com verbo',
+      h.visivel && h.blocos.join('|') === 'Faça agora|Produtos|Dinheiro|Confiança nesta decisão' &&
+      h.principais === 1 && h.botao === 'Definir orçamento' &&
+      h.alturaBotao >= 56 /* v7.6.2: compacto no celular, alvo de uma mão */ && h.corBotao === 'rgb(255, 255, 255)' &&
+      h.contraste >= 4.5 && h.acao.prioridade === 4 && h.antigaOculta,
+      JSON.stringify({ blocos: h.blocos, botao: h.botao, contraste: h.contraste }));
+    registrar('v7.3 Hoje sem dados: vazio é "não informado" (nunca zero), confiança Baixa com o que falta, backup em destaque secundário',
+      /Nenhum produto ainda — não informado/.test(h.texto) &&
+      /Produto não informado/.test(h.texto) && /Confiança Baixa/.test(h.texto) &&
+      /O que falta para confiar mais/.test(h.texto) &&
+      /Nenhum backup feito/.test(h.texto) &&
+      /rgba\(0, 0, 0, 0\)|transparent/.test(h.backupFundo),
+      h.texto.slice(0, 220));
+    registrar('v7.3 Hoje 390px sem dados: ação+produtos sem rolar, alvos grandes, texto grande, sem rolagem horizontal',
+      h.produtosBottom <= h.navTop && h.alvos.every(x => x >= 48) &&
+      h.fonteMotivo >= 17 && h.rolagem <= h.largura + 2,
+      `produtos até ${h.produtosBottom}px · barra em ${h.navTop}px · Hoje ${h.telas} tela(s)`);
+    await vazio.page.screenshot({ path: path.join(saida, 'v73-celular-hoje-sem-dados.png') });
+
+    // Saiba mais: prioridade visível + fontes juntadas + atalhos antigos
+    await vazio.page.click('#hoje-v73 [data-v73-saiba] summary');
+    await vazio.page.waitForTimeout(350);
+    const saiba = await vazio.page.evaluate(() =>
+      document.querySelector('#hoje-v73 [data-v73-saiba]').textContent
+        .replace(/\s+/g, ' '));
+    registrar('v7.3 Saiba mais: ordem de prioridade 1-5 visível, fontes juntadas e telas antigas acessíveis',
+      /prioridade 4/.test(saiba) && /1\. Risco de dinheiro ou de dado/.test(saiba) &&
+      /2\. O que destrava a decisão/.test(saiba) &&
+      /3\. Compromisso com prazo/.test(saiba) &&
+      /5\. Melhoria opcional/.test(saiba) &&
+      /Decisão do dia/.test(saiba) && /Rotina guiada de 15 minutos/.test(saiba) &&
+      /Central de Inteligência e Decisão/.test(saiba), saiba.slice(0, 200));
+
+    // Linha cortada no fim: rolando até o fim, o último botão fica
+    // inteiro acima da barra inferior.
+    const fim = await vazio.page.evaluate(async () => {
+      const main = document.querySelector('.main');
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      if (main) main.scrollTop = main.scrollHeight;
+      await new Promise(r => setTimeout(r, 400));
+      const ultimo = document.querySelector(
+        '#hoje-v73 > [data-v73-como-funciona]');
+      const nav = document.getElementById('v52Nav');
+      return { ultimoBottom: Math.round(ultimo.getBoundingClientRect().bottom),
+        navTop: Math.round(nav.getBoundingClientRect().top) };
+    });
+    registrar('v7.3 Hoje: última linha inteira acima da barra inferior (sem corte no fim)',
+      fim.ultimoBottom <= fim.navTop + 2, JSON.stringify(fim));
+
+    // Tarefa comum em 1 toque (meta ≤3): botão principal abre a trilha.
+    await vazio.page.evaluate(() => window.scrollTo(0, 0));
+    await vazio.page.click('#hoje-v73 [data-v73-acao-principal]');
+    await vazio.page.waitForTimeout(700);
+    const destino = await vazio.page.evaluate(() => ({
+      vista: document.body.dataset.v52View,
+      trilhaVisivel: getComputedStyle(
+        document.getElementById('comecando-do-zero')).display !== 'none',
+    }));
+    registrar('v7.3 tarefa comum: 1 toque no Faça agora abre o destino (meta ≤3 toques)',
+      destino.vista === 'produtos' && destino.trilhaVisivel,
+      JSON.stringify(destino));
+
+    // Outras ferramentas + voltar para a Hoje
+    await vazio.page.evaluate(() => window.RadarV52.irParaVista('inicio'));
+    await vazio.page.waitForTimeout(400);
+    await abrirInicioAntigo(vazio.page);
+    const antiga = await vazio.page.evaluate(() => ({
+      inicioVisivel: document.getElementById('inicio-simples').checkVisibility(),
+      decisao: !!document.getElementById('v55Decisao'),
+      central: document.getElementById('central-inteligencia').checkVisibility(),
+      rotina: !!document.querySelector('[data-v74-secao="rotina-15"]'),
+    }));
+    await vazio.page.click('#v52Nav button[data-v74-area="hoje"]');
+    await vazio.page.waitForTimeout(400);
+    const voltou = await vazio.page.evaluate(() =>
+      document.getElementById('hoje-v73').checkVisibility() &&
+      document.body.dataset.v74Area === 'hoje');
+    registrar('v7.3 funções antigas acessíveis (Decisão/tarefas, Central, Rotina) e voltar para a Hoje',
+      antiga.inicioVisivel && antiga.decisao && antiga.central &&
+      antiga.rotina && voltou, JSON.stringify(antiga));
+    registrar('v7.3 sem dados: zero erros de console e zero diálogos nativos',
+      vazio.erros.length === 0 && vazio.dialogosNativos.length === 0,
+      vazio.erros.concat(vazio.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await vazio.context.close().catch(() => {}); }
+
+  /* ---- caso 2: dados fictícios EXEMPLO, 390px + 1280px ---- */
+  const ex = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await semearExemplo(ex.page);
+    const h = await ex.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      const blocos = [...hoje.querySelectorAll('.v73-bloco')];
+      const nav = document.getElementById('v52Nav');
+      return {
+        acao: window.RadarV73.acaoAtual(),
+        principais: hoje.querySelectorAll('.v73-principal').length,
+        botao: hoje.querySelector('.v73-principal').textContent.trim(),
+        texto: hoje.textContent.replace(/\s+/g, ' '),
+        sinais: [...hoje.querySelectorAll('.v73-sinal')].map(s => s.textContent),
+        produtosBottom: Math.round(blocos[1].getBoundingClientRect().bottom),
+        navTop: Math.round(nav.getBoundingClientRect().top),
+        telas: Math.round(hoje.getBoundingClientRect().height / innerHeight * 100) / 100,
+        seletor: !!hoje.querySelector('[data-v73-seletor]'),
+      };
+    });
+    registrar('v7.3 Hoje EXEMPLO: Faça agora é avaliar a amostra (prioridade 2), produtos com sinal e estado',
+      h.acao.prioridade === 2 && h.botao === 'Avaliar amostra' &&
+      h.principais === 1 && h.sinais.join('') === '🟡🟡' &&
+      /Validar amostra\. Falta a amostra na mão\./.test(h.texto) &&
+      /Investigar\. Ainda falta base\./.test(h.texto),
+      JSON.stringify({ p: h.acao.prioridade, sinais: h.sinais }));
+    registrar('v7.3 Hoje EXEMPLO Dinheiro: margem/unidade, equilíbrio e anúncio dos dados registrados',
+      /Margem por unidade\s*R\$ 38,92 por unidade \(32,5%, cenário real\)/.test(h.texto) &&
+      /Ponto de equilíbrio\s*24 pedido\(s\) no período/.test(h.texto) &&
+      /Resultado dos anúncios\s*R\$ 6,00 por pedido/.test(h.texto) && h.seletor,
+      h.texto.slice(h.texto.indexOf('Dinheiro'), h.texto.indexOf('Dinheiro') + 220));
+    registrar('v7.3 Hoje EXEMPLO Confiança: Baixa sem amostra completa (teto v7.2.1), faltando amostra e homologação',
+      /Confiança Baixa/.test(h.texto) &&
+      /amostra completa \(qualidade, acabamento e nota\)/.test(h.texto) &&
+      /homologação do fornecedor/.test(h.texto) &&
+      /Último backup: \d{2}\/\d{2}\/\d{4}/.test(h.texto), '');
+    registrar('v7.3 Hoje EXEMPLO 390px: ação+produtos sem rolar e rolagem total medida',
+      h.produtosBottom <= h.navTop && h.telas <= 2.1,
+      `produtos até ${h.produtosBottom}px · barra em ${h.navTop}px · Hoje ${h.telas} tela(s)`);
+    await ex.page.screenshot({ path: path.join(saida, 'v73-celular-hoje-exemplo.png') });
+
+    // Seletor troca o produto do Dinheiro/Confiança (padrão = Faça agora)
+    await ex.page.evaluate(() => {
+      const sel = document.querySelector('[data-v73-seletor]');
+      const outra = [...sel.options].find(o => /ombro/.test(o.textContent));
+      sel.value = outra.value;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await ex.page.waitForTimeout(400);
+    const trocou = await ex.page.evaluate(() =>
+      document.getElementById('hoje-v73').textContent.replace(/\s+/g, ' '));
+    registrar('v7.3 Dinheiro/Confiança: seletor troca o produto indicado e mostra o que falta',
+      /EXEMPLO — Bolsa de ombro/.test(trocou) &&
+      /Falta informar:/.test(trocou) && /não informado/.test(trocou), '');
+
+    // Tocar no produto abre os detalhes em 1 toque
+    await ex.page.click('#hoje-v73 [data-v73-produto]');
+    await ex.page.waitForTimeout(700);
+    const detalhes = await ex.page.evaluate(() => ({
+      vista: document.body.dataset.v52View,
+      motorVisivel: getComputedStyle(
+        document.getElementById('motor-decisao-produtos')).display !== 'none',
+    }));
+    registrar('v7.3 Produtos: tocar abre os detalhes em 1 toque',
+      detalhes.vista === 'produtos' && detalhes.motorVisivel,
+      JSON.stringify(detalhes));
+
+    // Curso Sabrina Nunes intacto
+    await ex.page.evaluate(() => window.RadarV52.abrirSecao('curso-sabrina-nunes'));
+    await ex.page.waitForTimeout(700);
+    const curso = await ex.page.evaluate(() => {
+      const s = document.getElementById('curso-sabrina-nunes');
+      return { visivel: getComputedStyle(s).display !== 'none',
+        etapas: s.querySelectorAll('[data-v63-etapa]').length };
+    });
+    registrar('v7.3 Curso Sabrina Nunes intacto (área própria, 8 etapas)',
+      curso.visivel && curso.etapas === 8, JSON.stringify(curso));
+    registrar('v7.3 EXEMPLO: zero erros de console e zero diálogos nativos',
+      ex.erros.length === 0 && ex.dialogosNativos.length === 0,
+      ex.erros.concat(ex.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await ex.context.close().catch(() => {}); }
+
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await semearExemplo(desk.page);
+    const d = await desk.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      const blocos = [...hoje.querySelectorAll('.v73-bloco')];
+      return {
+        visivel: getComputedStyle(hoje).display !== 'none',
+        principais: hoje.querySelectorAll('.v73-principal').length,
+        duasColunas: Math.abs(blocos[1].getBoundingClientRect().top -
+          blocos[2].getBoundingClientRect().top) < 4,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: innerWidth, titulo: document.title,
+        versao: window.RadarV5.APP_VERSION,
+      };
+    });
+    registrar('v7.3.1 computador 1280px: Hoje em duas colunas, um principal, sem rolagem horizontal, versão 7.3.1',
+      d.visivel && d.principais === 1 && d.duasColunas &&
+      d.rolagem <= d.largura + 2 && /v8\.0\.1/.test(d.titulo) &&
+      d.versao === '8.0.1', JSON.stringify(d));
+    await desk.page.screenshot({ path: path.join(saida, 'v73-computador-hoje-exemplo.png') });
+    registrar('v7.3 computador: zero erros de console e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+
+  /* ---- prioridades 1 e 3 + tetos de confiança ---- */
+  const pri = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    // P1 margem negativa vence P2 amostra
+    await semearExemplo(pri.page);
+    await pri.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 150,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.removeItem('mafe_v70_financeiro');
+    });
+    await pri.page.reload({ waitUntil: 'load' }); await pri.page.waitForTimeout(1500);
+    const p1margem = await pri.page.evaluate(() => window.RadarV73.acaoAtual());
+    registrar('v7.3 prioridade 1: margem negativa vem antes de avaliar amostra (prioridade 2)',
+      p1margem.prioridade === 1 && p1margem.botao === 'Revisar preço e custos',
+      JSON.stringify(p1margem));
+
+    // P1 backup vencido/nunca com dados
+    await pri.page.evaluate(() => {
+      localStorage.removeItem('mafe_v5_ultimo_backup');
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+    });
+    await pri.page.reload({ waitUntil: 'load' }); await pri.page.waitForTimeout(1500);
+    const p1backup = await pri.page.evaluate(() => window.RadarV73.acaoAtual());
+    registrar('v7.3 prioridade 1: sem backup com dados registrados, Faça agora é fazer backup',
+      p1backup.prioridade === 1 && p1backup.botao === 'Fazer backup agora',
+      JSON.stringify(p1backup));
+
+    // P3 pauta do dia vence P4 trilha
+    await pri.page.evaluate(() => {
+      const agora = new Date();
+      const hoje = agora.getFullYear() + '-' +
+        String(agora.getMonth() + 1).padStart(2, '0') + '-' +
+        String(agora.getDate()).padStart(2, '0');
+      localStorage.clear();
+      localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' }));
+      localStorage.setItem('mafe_v67_pautas', JSON.stringify([
+        { id: 'pauta-ex', data: hoje, produto: '',
+          objetivo: 'Venda', formato: 'avatar-ia', gancho: 'Olha o que cabe',
+          status: 'planejada', em: new Date().toISOString() }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: new Date().toISOString(), impressoes: {} }));
+    });
+    await pri.page.reload({ waitUntil: 'load' }); await pri.page.waitForTimeout(1500);
+    const p3 = await pri.page.evaluate(() => window.RadarV73.acaoAtual());
+    registrar('v7.3 prioridade 3: pauta do dia vem antes do próximo passo da trilha (prioridade 4)',
+      p3.prioridade === 3 && p3.botao === 'Abrir pauta de hoje',
+      JSON.stringify(p3));
+
+    // Tetos: completa sem homologação = Média; com tudo = Alta + 🟢
+    await pri.page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' }));
+    });
+    await semearExemplo(pri.page);
+    await pri.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'ex-amo1', modelo: 'EXEMPLO — Bolsa transversal',
+          fornecedor: 'Fornecedor EXEMPLO', qualidade: 5, acabamento: 5,
+          prazoDias: 7, custoFinal: 45, nota: 5, obs: '', em: agora,
+          candidatoId: 'ex-c1' }]));
+    });
+    await pri.page.reload({ waitUntil: 'load' }); await pri.page.waitForTimeout(1500);
+    const media = await pri.page.evaluate(() =>
+      document.getElementById('hoje-v73').textContent.replace(/\s+/g, ' '));
+    registrar('v7.3 confiança: sem homologação, teto Média mesmo com amostra e cenário real',
+      /Confiança Média/.test(media) && !/Confiança Alta/.test(media), '');
+    await pri.page.evaluate(() => {
+      const a = window.RadarV70.analiseCentral();
+      const x = a.avaliadas.find(y => y.e.nome.indexOf('transversal') >= 0);
+      const hom = {}; hom[x.e.entidadeId] = true;
+      localStorage.setItem('mafe_v72_homologacao_fornecedor',
+        JSON.stringify(hom));
+    });
+    await pri.page.reload({ waitUntil: 'load' }); await pri.page.waitForTimeout(1500);
+    const alta = await pri.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      return { texto: hoje.textContent.replace(/\s+/g, ' '),
+        sinais: [...hoje.querySelectorAll('.v73-sinal')].map(s => s.textContent),
+        acao: window.RadarV73.acaoAtual() };
+    });
+    registrar('v7.3 confiança Alta e 🟢 Aprovar lote só com homologação + cenário real + amostra completa',
+      /Confiança Alta/.test(alta.texto) && alta.sinais[0] === '🟢' &&
+      /Aprovar lote/.test(alta.texto) &&
+      alta.acao.botao === 'Conferir e aprovar lote',
+      JSON.stringify({ sinais: alta.sinais, botao: alta.acao.botao }));
+    registrar('v7.3 prioridades: zero erros de console e zero diálogos nativos',
+      pri.erros.length === 0 && pri.dialogosNativos.length === 0,
+      pri.erros.concat(pri.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await pri.context.close().catch(() => {}); }
+
+  /* ---- backup cruzado: v7.2.1 gera, v7.3 restaura sem perda ---- */
+  const { execFileSync } = require('child_process');
+  let html721 = '';
+  try {
+    html721 = execFileSync('git', ['-C', raiz, 'show', 'v7.2.1:index.html'],
+      { maxBuffer: 16 * 1024 * 1024 }).toString('utf8');
+  } catch (e) { html721 = ''; }
+  if (!html721) {
+    registrar('v7.3 backup cruzado v7.2.1→v7.3', false,
+      'tag v7.2.1 não encontrada no repositório local');
+  } else {
+    const caminho721 = path.join(saida, 'v721-index.html');
+    fs.writeFileSync(caminho721, html721);
+    const ctx721 = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo',
+    });
+    await ctx721.addInitScript(() => {
+      try { localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' })); } catch (e) {}
+    });
+    const page721 = await ctx721.newPage();
+    await page721.goto(pathToFileURL(caminho721).href,
+      { waitUntil: 'load', timeout: 60000 });
+    await page721.waitForTimeout(1600);
+    const backup721 = await page721.evaluate(async () => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-cruzado', nome: 'EXEMPLO — Bolsa do backup v7.2.1',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-cruzado', nome: 'EXEMPLO — Bolsa do backup v7.2.1',
+          custo: 40, preco: 99.9, estoque: 3, criadoEm: agora,
+          atualizadoEm: agora }]));
+      const b = await window.RadarV5.montarBackup();
+      return { json: JSON.stringify(b.payload),
+        formato: b.payload.backupFormat, versao: b.payload.appVersion };
+    });
+    await ctx721.close().catch(() => {});
+
+    const cruz = await abrirPagina(browser, {
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo',
+    });
+    try {
+      const restaurado = await cruz.page.evaluate(async (json) => {
+        const info = await window.RadarV5.lerBackup(json, 'backup-v721.json');
+        const local = window.RadarV5.coletarDados();
+        const analise = window.RadarV5.analisar(local, info.localData);
+        const alvo = window.RadarV5.calcularAlvo(
+          local, info.localData, analise, 'mesclar', {}).alvo;
+        Object.entries(alvo).forEach(([k, v]) => {
+          if (v === null) localStorage.removeItem(k);
+          else localStorage.setItem(k, v);
+        });
+        const b73 = await window.RadarV5.montarBackup();
+        return { formato: info.formato, integridade: info.integridade.estado,
+          candidatos: JSON.parse(
+            localStorage.getItem('mafe_v60_candidatos') || '[]').length,
+          produtos: JSON.parse(
+            localStorage.getItem('mafe_v5_produtos') || '[]').length,
+          formato73: b73.payload.backupFormat,
+          versao73: b73.payload.appVersion };
+      }, backup721.json);
+      await cruz.page.reload({ waitUntil: 'load' });
+      await cruz.page.waitForTimeout(1500);
+      const naHoje = await cruz.page.evaluate(() =>
+        document.getElementById('hoje-v73').textContent
+          .indexOf('EXEMPLO — Bolsa do backup v7.2.1') >= 0);
+      registrar('v7.3.1 backup formato 9 da v7.2.1 restaura na v7.3.1 sem perda e aparece na Hoje',
+        backup721.formato === 9 && backup721.versao === '7.2.1' &&
+        restaurado.integridade === 'integro' &&
+        restaurado.candidatos === 1 && restaurado.produtos === 1 && naHoje &&
+        restaurado.formato73 === 9 && restaurado.versao73 === '8.0.1',
+        JSON.stringify({ de: backup721.versao, para: restaurado.versao73,
+          integridade: restaurado.integridade }));
+      registrar('v7.3 backup cruzado: zero erros de console e zero diálogos nativos',
+        cruz.erros.length === 0 && cruz.dialogosNativos.length === 0,
+        cruz.erros.concat(cruz.dialogosNativos).slice(0, 3).join(' | '));
+    } finally { await cruz.context.close().catch(() => {}); }
+  }
+}
+
+async function fase74(browser) {
+  // v7.4 Etapa 2 (C+D): só Dia a dia/Completo, cinco áreas uma
+  // por vez, curso em Mais, rolagem ≤5 telas/área em 390px,
+  // tarefa comum ≤3 toques, migração de preferências antigas e
+  // backup formato 9 da v7.2.1/v7.3.1 restaurando sem perda.
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  registrar('v7.4 texto: Etapa 2 C+D documentada, E-H pendentes, zero diálogos nativos, zero dados da pesquisa antiga',
+    /Etapa 2 de 4 \(C\+D\)/.test(fonte) && /E-H continuam pendentes/.test(fonte) &&
+    /mapeamento antigo -> novo/.test(fonte) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K/.test(fonte), '');
+
+  /* ---- 390px sem dados: modos, áreas, rolagem, Hoje preservada ---- */
+  const cel = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo', tourPrimeiraVez: true,
+  });
+  try {
+    await cel.page.waitForTimeout(1400);
+    const topo = await cel.page.evaluate(() => ({
+      modos: [...document.querySelectorAll('.v52-toggle button[data-v74-modo]')]
+        .filter(b => b.checkVisibility()).map(b => b.textContent.trim()),
+      areas: [...document.querySelectorAll('#v52Nav [data-v74-area]')]
+        .map(b => b.textContent.replace(/\s+/g, ' ').trim()),
+      modosAntigosVisiveis: [...document.querySelectorAll('button')]
+        .filter(b => b.checkVisibility() &&
+          /^(Simples|Avançado|Trabalho|Especialista|🧭 Modo guiado|🎓 Curso Sabrina Nunes)$/
+            .test(b.textContent.trim())).map(b => b.textContent.trim()),
+      tourOculto: document.getElementById('v58TourFundo').hidden,
+      principais: [...document.querySelectorAll('#hoje-v73 button.v73-principal')]
+        .filter(b => b.checkVisibility()).map(b => ({
+          texto: b.textContent.trim(),
+          cor: getComputedStyle(b).color,
+          fundo: getComputedStyle(b).backgroundColor,
+          altura: Math.round(b.getBoundingClientRect().height) })),
+      backup: (() => { const b = document.querySelector('#hoje-v73 [data-v73-backup]');
+        return b ? { fundo: getComputedStyle(b).backgroundColor,
+          borda: getComputedStyle(b).borderTopWidth,
+          altura: Math.round(b.getBoundingClientRect().height) } : null; })(),
+      comoFunciona: (() => { const b =
+          document.querySelector('#hoje-v73 [data-v73-como-funciona]');
+        return b ? Math.round(b.getBoundingClientRect().height) : 0; })(),
+      versao: window.RadarV5.APP_VERSION, titulo: document.title,
+      mapeadas: window.RadarV74.secoesMapeadas.length,
+    }));
+    registrar('v7.4 390px: só dois modos (Dia a dia/Completo) e cinco áreas, sem modo antigo visível',
+      topo.modos.join('|') === 'Dia a dia|Completo' &&
+      topo.areas.length === 5 &&
+      /Hoje/.test(topo.areas[0]) && /Produtos/.test(topo.areas[1]) &&
+      /Vídeos/.test(topo.areas[2]) && /Dinheiro/.test(topo.areas[3]) &&
+      /Mais/.test(topo.areas[4]) &&
+      topo.modosAntigosVisiveis.length === 0 && topo.mapeadas >= 80,
+      JSON.stringify(topo.areas) + ' · ' + topo.mapeadas + ' seções');
+    registrar('v7.4 Hoje preservada 390px: tour não abre sozinho, um Faça agora forte branco, backup secundário de contorno, Como funciona ≥48px',
+      topo.tourOculto && topo.principais.length === 1 &&
+      topo.principais[0].cor === 'rgb(255, 255, 255)' &&
+      topo.principais[0].altura >= 56 &&
+      topo.backup && /rgba\(0, 0, 0, 0\)|transparent/.test(topo.backup.fundo) &&
+      topo.backup.altura >= 48 && topo.comoFunciona >= 48 &&
+      topo.versao === '8.0.1' && /v8\.0\.1/.test(topo.titulo),
+      JSON.stringify(topo.principais));
+
+    for (const modo of ['dia-a-dia', 'completo']) {
+      await cel.page.click(`button[data-v74-modo="${modo}"]`);
+      await cel.page.waitForTimeout(350);
+      for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+        await cel.page.click(`#v52Nav [data-v74-area="${area}"]`);
+        await cel.page.waitForTimeout(300);
+        const m = await cel.page.evaluate(() => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          const visivel = [...document.querySelectorAll('.v74-area')]
+            .filter(e => getComputedStyle(e).display !== 'none');
+          const ultimo = visivel.length
+            ? visivel[0].lastElementChild.getBoundingClientRect() : null;
+          return { altura: document.documentElement.scrollHeight,
+            telas: document.documentElement.scrollHeight / 844,
+            rolagem: Math.max(document.documentElement.scrollWidth,
+              document.querySelector('.main').scrollWidth),
+            areasVisiveis: visivel.map(e => e.id),
+            abertos: document.querySelectorAll('details.v74-detalhe[open]').length,
+            fimVisivel: ultimo ? ultimo.bottom <= innerHeight + 2 : false };
+        });
+        registrar(`v7.4 rolagem 390px ${modo}/${area}: ≤5 telas (altura/844), uma área por vez, sem rolagem horizontal, fim não cortado`,
+          m.telas <= 5 && m.areasVisiveis.length === 1 &&
+          m.areasVisiveis[0] === 'v74-area-' + area && m.abertos === 0 &&
+          m.rolagem <= 392 && m.fimVisivel,
+          `${m.altura}px = ${m.telas.toFixed(2)} telas`);
+        await cel.page.evaluate(() => window.scrollTo(0, 0));
+      }
+    }
+    await cel.page.click('button[data-v74-modo="dia-a-dia"]');
+    await cel.page.waitForTimeout(300);
+
+    /* Tarefas comuns em ≤3 toques (contagem real de cliques). */
+    let toques = 0;
+    await cel.page.click('#v52Nav [data-v74-area="produtos"]'); toques++;
+    await cel.page.click('#v74-area-produtos [data-v74-abrir="produtos-v5"]'); toques++;
+    await cel.page.waitForTimeout(400);
+    const bolsa = await cel.page.evaluate(() =>
+      document.getElementById('produtos-v5').checkVisibility());
+    registrar('v7.4 tarefa comum: cadastrar/ver bolsa em 2 toques (≤3)',
+      bolsa && toques <= 3, toques + ' toques');
+    await cel.page.evaluate(() => document.getElementById('v5pNovo').click());
+    await cel.page.waitForTimeout(400);
+    const formBolsa = await cel.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      formVisivel: document.getElementById('v5pPreco') &&
+        document.getElementById('v5pPreco').checkVisibility(),
+    }));
+    registrar('v7.4 clique dentro da ferramenta não troca de área (formulário da bolsa abre em Produtos)',
+      formBolsa.area === 'produtos' && formBolsa.formVisivel,
+      JSON.stringify(formBolsa));
+    toques = 0;
+    await cel.page.click('#v52Nav [data-v74-area="videos"]'); toques++;
+    await cel.page.click('#v74-area-videos [data-v74-abrir="assistente-criar"]'); toques++;
+    await cel.page.waitForTimeout(400);
+    const criar = await cel.page.evaluate(() =>
+      document.getElementById('assistente-criar').checkVisibility());
+    registrar('v7.4 tarefa comum: criar vídeo em 2 toques (≤3)',
+      criar && toques <= 3, toques + ' toques');
+    toques = 0;
+    await cel.page.click('#v52Nav [data-v74-area="mais"]'); toques++;
+    await cel.page.click('#v74-area-mais [data-v74-abrir="curso-sabrina-nunes"]'); toques++;
+    await cel.page.waitForTimeout(500);
+    const curso = await cel.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      visivel: document.getElementById('curso-sabrina-nunes').checkVisibility(),
+      etapas: document.querySelectorAll('[data-v63-etapa]').length,
+      texto: document.getElementById('curso-sabrina-nunes')
+        .textContent.replace(/\s+/g, ' '),
+    }));
+    registrar('v7.4 curso em Mais: 2 toques, método e sequência lógica intactos, sem ser modo',
+      curso.area === 'mais' && curso.visivel && curso.etapas === 8 &&
+      /sequência lógica/.test(curso.texto) && toques <= 3,
+      curso.etapas + ' etapas · ' + toques + ' toques');
+
+    /* Completo: fórmulas/critérios em Ver detalhes. */
+    await cel.page.click('button[data-v74-modo="completo"]');
+    await cel.page.waitForTimeout(300);
+    await cel.page.evaluate(() =>
+      window.RadarV74.abrirSecao('qualidade-dados-v70'));
+    await cel.page.waitForTimeout(500);
+    const formulas = await cel.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      visivel: document.getElementById('qualidade-dados-v70').checkVisibility(),
+      texto: document.getElementById('qualidade-dados-v70')
+        .textContent.replace(/\s+/g, ' '),
+    }));
+    registrar('v7.4 Completo: fórmulas acessíveis em Ver detalhes (Qualidade de dados)',
+      formulas.area === 'produtos' && formulas.visivel &&
+      /Fórmulas usadas no Radar/.test(formulas.texto) &&
+      /Margem bruta/.test(formulas.texto), '');
+    await cel.page.evaluate(() =>
+      window.RadarV74.abrirSecao('motor-decisao-produtos'));
+    await cel.page.waitForTimeout(500);
+    const parametros = await cel.page.evaluate(() => {
+      const el = document.querySelector('#motor-decisao-produtos .v70-so-especialista');
+      return el ? getComputedStyle(el).display !== 'none' : false;
+    });
+    await cel.page.click('button[data-v74-modo="dia-a-dia"]');
+    await cel.page.waitForTimeout(400);
+    const parametrosDia = await cel.page.evaluate(() => {
+      const el = document.querySelector('#motor-decisao-produtos .v70-so-especialista');
+      return el ? getComputedStyle(el).display !== 'none' : false;
+    });
+    registrar('v7.4 parâmetros do motor: visíveis no Completo, resumidos no Dia a dia (sem apagar)',
+      parametros && !parametrosDia, '');
+
+    /* Persistência do modo. */
+    await cel.page.click('button[data-v74-modo="completo"]');
+    await cel.page.waitForTimeout(250);
+    await cel.page.reload({ waitUntil: 'load' });
+    await cel.page.waitForTimeout(1300);
+    const persistiu = await cel.page.evaluate(() => ({
+      modo: window.RadarV74.modo(), area: window.RadarV74.area(),
+      salvo: JSON.parse(localStorage.getItem('mafe_v74_modo') || 'null'),
+    }));
+    registrar('v7.4 modo Completo persiste após recarregar e abre na Hoje',
+      persistiu.modo === 'completo' && persistiu.salvo === 'completo' &&
+      persistiu.area === 'hoje', JSON.stringify(persistiu));
+    registrar('v7.4 celular sem dados: zero erros e zero diálogos nativos',
+      cel.erros.length === 0 && cel.dialogosNativos.length === 0,
+      cel.erros.concat(cel.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await cel.context.close().catch(() => {}); }
+
+  /* ---- migração das preferências antigas (sem apagar nada) ---- */
+  const casos = [
+    ['avancado antigo vira Completo',
+      { mafe_v52_modo: 'avancado' }, 'completo'],
+    ['especialista antigo vira Completo',
+      { mafe_v70_modo_experiencia: 'especialista' }, 'completo'],
+    ['curso antigo vira Dia a dia (curso fica em Mais)',
+      { mafe_v52_modo: 'curso' }, 'dia-a-dia'],
+    ['simples+trabalho+guiado antigos viram Dia a dia',
+      { mafe_v52_modo: 'simples', mafe_v70_modo_experiencia: 'trabalho',
+        mafe_v5_modo: 'guiado' }, 'dia-a-dia'],
+  ];
+  for (const [rotulo, prefs, esperado] of casos) {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    await ctx.addInitScript((p) => {
+      try {
+        Object.entries(p).forEach(([k, v]) =>
+          localStorage.setItem(k, JSON.stringify(v)));
+        localStorage.setItem('mafe_v52_favoritos',
+          JSON.stringify(['produtos-v5']));
+        localStorage.setItem('mafe_v52_recentes',
+          JSON.stringify(['biblioteca']));
+        localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+          { id: 'mig-1', nome: 'EXEMPLO — Bolsa da migração', custo: 40,
+            preco: 99.9, estoque: 2 }]));
+        localStorage.setItem('mafe_v58_tour',
+          JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' }));
+      } catch (e) {}
+    }, prefs);
+    const page = await ctx.newPage();
+    await page.goto(indexUrl, { waitUntil: 'load', timeout: 60000 });
+    await page.waitForTimeout(1400);
+    const r = await page.evaluate((p) => ({
+      modo: window.RadarV74.modo(), area: window.RadarV74.area(),
+      antigas: Object.fromEntries(Object.keys(p).map(k =>
+        [k, JSON.parse(localStorage.getItem(k) || 'null')])),
+      favoritos: JSON.parse(localStorage.getItem('mafe_v52_favoritos') || '[]'),
+      recentes: JSON.parse(localStorage.getItem('mafe_v52_recentes') || '[]'),
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]').length,
+      cursoEmMais: !!document.querySelector(
+        '#v74-area-mais [data-v74-abrir="curso-sabrina-nunes"]'),
+    }), prefs);
+    registrar('v7.4 migração: ' + rotulo + ', sem apagar preferência/dado',
+      r.modo === esperado && r.area === 'hoje' &&
+      Object.entries(prefs).every(([k, v]) => r.antigas[k] === v) &&
+      r.favoritos[0] === 'produtos-v5' && r.recentes[0] === 'biblioteca' &&
+      r.produtos === 1 && r.cursoEmMais, JSON.stringify(r));
+    await ctx.close().catch(() => {});
+  }
+
+  /* ---- computador 1280px: cinco áreas sem rolagem horizontal ---- */
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+  try {
+    for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+      await desk.page.click(`#v52Nav [data-v74-area="${area}"]`);
+      await desk.page.waitForTimeout(300);
+      const m = await desk.page.evaluate(() => ({
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          document.querySelector('.main').scrollWidth),
+        largura: innerWidth,
+        areasVisiveis: [...document.querySelectorAll('.v74-area')]
+          .filter(e => getComputedStyle(e).display !== 'none').length,
+      }));
+      registrar(`v7.4 computador 1280px área ${area}: uma por vez, sem rolagem horizontal`,
+        m.areasVisiveis === 1 && m.rolagem <= m.largura + 2,
+        `${m.rolagem}px × ${m.largura}px`);
+    }
+    registrar('v7.4 computador: zero erros e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+
+  /* ---- EXEMPLO fictício isolado: Hoje e rolagem com dados ---- */
+  const ex = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo' });
+  try {
+    await ex.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const modelo = (id, p) => ({ id, nome: 'EXEMPLO — Bolsa transversal',
+        periodoDias: p, posicao: 2, preco: 119.9, vendas: 1200,
+        fontesConfirmam: 3, visualizacoes: 50000, curtidas: 2000,
+        salvamentos: 800, comentarios: 120, plataforma: 'tiktok-shop',
+        link: '', gancho: 'Olha o que cabe' });
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'ex-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas',
+          plataforma: 'tiktok-shop', criadoEm: agora, atualizadoEm: agora,
+          modelos: [modelo('ex-m7', 7), modelo('ex-m30', 30), modelo('ex-m90', 90)] }]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'ex-c1', nome: 'EXEMPLO — Bolsa transversal',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 45,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo', arquivo: 'exemplo.json',
+          total: 3, impressoes: {} }));
+    });
+    await ex.page.reload({ waitUntil: 'load' });
+    await ex.page.waitForTimeout(1500);
+    const hojeEx = await ex.page.evaluate(() => ({
+      altura: document.documentElement.scrollHeight,
+      texto: document.getElementById('hoje-v73').textContent
+        .replace(/\s+/g, ' '),
+      principais: [...document.querySelectorAll('#hoje-v73 button.v73-principal')]
+        .filter(b => b.checkVisibility()).length,
+    }));
+    registrar('v7.4 Hoje EXEMPLO 390px: produto fictício identificado, um Faça agora, ≤5 telas',
+      /EXEMPLO — Bolsa transversal/.test(hojeEx.texto) &&
+      hojeEx.principais === 1 && hojeEx.altura / 844 <= 5,
+      `${hojeEx.altura}px = ${(hojeEx.altura / 844).toFixed(2)} telas`);
+    registrar('v7.4 EXEMPLO: zero erros e zero diálogos nativos',
+      ex.erros.length === 0 && ex.dialogosNativos.length === 0,
+      ex.erros.concat(ex.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await ex.context.close().catch(() => {}); }
+
+  /* ---- backup antigo (v7.2.1 e v7.3.1) restaura na v7.4 ---- */
+  const { execFileSync } = require('child_process');
+  for (const tag of ['v7.2.1', 'v7.3.1']) {
+    let htmlAntigo = '';
+    try {
+      htmlAntigo = execFileSync('git', ['-C', raiz, 'show', tag + ':index.html'],
+        { maxBuffer: 16 * 1024 * 1024 }).toString('utf8');
+    } catch (e) { htmlAntigo = ''; }
+    if (!htmlAntigo) {
+      registrar('v7.4 backup cruzado ' + tag + '→v7.4', false,
+        'tag ' + tag + ' não encontrada no repositório local');
+      continue;
+    }
+    const caminho = path.join(saida, 'v74-' + tag.replace(/\./g, '') + '-index.html');
+    fs.mkdirSync(saida, { recursive: true });
+    fs.writeFileSync(caminho, htmlAntigo);
+    const ctxAntigo = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    await ctxAntigo.addInitScript(() => {
+      try { localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' })); } catch (e) {}
+    });
+    const pageAntiga = await ctxAntigo.newPage();
+    await pageAntiga.goto(pathToFileURL(caminho).href,
+      { waitUntil: 'load', timeout: 60000 });
+    await pageAntiga.waitForTimeout(1600);
+    const backupAntigo = await pageAntiga.evaluate(async () => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v52_modo', JSON.stringify('avancado'));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-v74', nome: 'EXEMPLO — Bolsa do backup ' + 'antigo',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-v74', nome: 'EXEMPLO — Bolsa do backup antigo',
+          custo: 40, preco: 99.9, estoque: 3, criadoEm: agora,
+          atualizadoEm: agora }]));
+      const b = await window.RadarV5.montarBackup();
+      return { json: JSON.stringify(b.payload),
+        formato: b.payload.backupFormat, versao: b.payload.appVersion };
+    });
+    await ctxAntigo.close().catch(() => {});
+
+    const cruz = await abrirPagina(browser, {
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    try {
+      const restaurado = await cruz.page.evaluate(async (json) => {
+        const info = await window.RadarV5.lerBackup(json, 'backup-antigo.json');
+        const local = window.RadarV5.coletarDados();
+        const analise = window.RadarV5.analisar(local, info.localData);
+        const alvo = window.RadarV5.calcularAlvo(
+          local, info.localData, analise, 'mesclar', {}).alvo;
+        Object.entries(alvo).forEach(([k, v]) => {
+          if (v === null) localStorage.removeItem(k);
+          else localStorage.setItem(k, v);
+        });
+        const b74 = await window.RadarV5.montarBackup();
+        return { formato: info.formato, integridade: info.integridade.estado,
+          candidatos: JSON.parse(
+            localStorage.getItem('mafe_v60_candidatos') || '[]').length,
+          produtos: JSON.parse(
+            localStorage.getItem('mafe_v5_produtos') || '[]').length,
+          modoAntigo: JSON.parse(
+            localStorage.getItem('mafe_v52_modo') || 'null'),
+          formato74: b74.payload.backupFormat,
+          versao74: b74.payload.appVersion };
+      }, backupAntigo.json);
+      await cruz.page.reload({ waitUntil: 'load' });
+      await cruz.page.waitForTimeout(1500);
+      const depois = await cruz.page.evaluate(() => ({
+        modo: window.RadarV74.modo(),
+        naHoje: document.getElementById('hoje-v73').textContent
+          .indexOf('EXEMPLO — Bolsa do backup antigo') >= 0,
+      }));
+      registrar('v7.4 backup formato 9 da ' + tag +
+        ' restaura sem perda, preferência antiga migra para Completo e aparece na Hoje',
+        backupAntigo.formato === 9 &&
+        restaurado.integridade === 'integro' &&
+        restaurado.candidatos === 1 && restaurado.produtos === 1 &&
+        restaurado.modoAntigo === 'avancado' &&
+        restaurado.formato74 === 9 && restaurado.versao74 === '8.0.1' &&
+        depois.modo === 'completo' && depois.naHoje,
+        JSON.stringify({ de: backupAntigo.versao, modo: depois.modo }));
+      registrar('v7.4 backup cruzado ' + tag + ': zero erros e zero diálogos',
+        cruz.erros.length === 0 && cruz.dialogosNativos.length === 0,
+        cruz.erros.concat(cruz.dialogosNativos).slice(0, 3).join(' | '));
+    } finally { await cruz.context.close().catch(() => {}); }
+  }
+}
+
+async function fase75(browser) {
+  // v7.5 Etapa 3 (E+F): linguagem simples (uma frase por bloco,
+  // Saiba mais, sem versão/termo técnico no texto principal, texto
+  // grande e contraste forte) e entrada fácil (Registrar rápido com
+  // uma pergunta por vez, colar/CSV com prévia, erro por linha,
+  // desfazer, vazio nunca zero, sem duplicar, backup formato 9).
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  registrar('v7.5 texto: Etapa 3 E+F documentada, G-H feitos na v7.6, zero diálogos nativos, zero dados da pesquisa antiga',
+    /Etapa 3 de 4 \(E\+F\)/.test(fonte) && /G-H feitos na v7\.6/.test(fonte) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K/.test(fonte), '');
+
+  /* ---- 390px sem dados: E nas cinco áreas + rolagem ---- */
+  const cel = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo', tourPrimeiraVez: true,
+  });
+  try {
+    await cel.page.waitForTimeout(1400);
+    const topo = await cel.page.evaluate(() => ({
+      versao: window.RadarV5.APP_VERSION, titulo: document.title,
+      h1: [...document.querySelectorAll('h1')].map(h => h.textContent).join(' '),
+      principais: document.querySelectorAll('#hoje-v73 button.v73-principal').length,
+      tourOculto: document.getElementById('v58TourFundo').hidden,
+      saibaHoje: document.querySelectorAll('#hoje-v73 details.v75-saiba-hoje').length,
+      textoHoje: document.getElementById('hoje-v73').textContent
+        .replace(/\s+/g, ' '),
+    }));
+    registrar('v7.5 Hoje preservada: v7.6 em título/h1/APP_VERSION, um Faça agora, tour sem abrir sozinho, Saiba mais nos blocos',
+      topo.versao === '8.0.1' && /v8\.0\.1/.test(topo.titulo) &&
+      /<h1>Radar Criativo Mafê <small[^>]*>v7\.6\.3<\/small><\/h1>/.test(fonte) &&
+      topo.principais === 1 && topo.tourOculto &&
+      topo.saibaHoje >= 1 && !/v7\.2\.1|v7\.4/.test(topo.textoHoje),
+      JSON.stringify({ versao: topo.versao, saibaHoje: topo.saibaHoje }));
+    for (const modo of ['dia-a-dia', 'completo']) {
+      await cel.page.click(`button[data-v74-modo="${modo}"]`);
+      await cel.page.waitForTimeout(350);
+      for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+        await cel.page.click(`#v52Nav [data-v74-area="${area}"]`);
+        await cel.page.waitForTimeout(300);
+        const m = await cel.page.evaluate((areaAtual) => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          const visivel = [...document.querySelectorAll('.v74-area')]
+            .filter(e => getComputedStyle(e).display !== 'none');
+          const ultimo = visivel.length
+            ? visivel[0].lastElementChild.getBoundingClientRect() : null;
+          const resumo = document.querySelector(
+            '#v74-area-' + areaAtual + ' .v74-resumo');
+          const frases = resumo ? [...resumo.querySelectorAll(':scope > p')]
+            .map(p => p.textContent.trim()) : [];
+          const saiba = resumo
+            ? resumo.querySelector('details.v75-saiba') : null;
+          const textoPrincipal = resumo
+            ? [...resumo.querySelectorAll(':scope > p, .v74-atalho')]
+              .map(e => e.textContent).join(' ') : '';
+          const atalho = resumo
+            ? resumo.querySelector('.v74-atalho') : null;
+          const pequeno = atalho ? atalho.querySelector('small') : null;
+          return { altura: document.documentElement.scrollHeight,
+            telas: document.documentElement.scrollHeight / 844,
+            rolagem: Math.max(document.documentElement.scrollWidth,
+              document.querySelector('.main').scrollWidth),
+            areasVisiveis: visivel.map(e => e.id),
+            abertos: document.querySelectorAll('details.v74-detalhe[open]').length,
+            fimVisivel: ultimo ? ultimo.bottom <= innerHeight + 2 : false,
+            frases, temSaiba: !!saiba,
+            saibaTexto: saiba ? saiba.textContent.replace(/\s+/g, ' ') : '',
+            textoPrincipal,
+            fonteAtalho: atalho
+              ? parseFloat(getComputedStyle(atalho).fontSize) : 0,
+            fontePequeno: pequeno
+              ? parseFloat(getComputedStyle(pequeno).fontSize) : 0,
+            corPequeno: pequeno ? getComputedStyle(pequeno).color : '',
+            corAtalho: atalho ? getComputedStyle(atalho).color : '' };
+        }, area);
+        registrar(`v7.5 rolagem 390px ${modo}/${area}: ≤5 telas, uma área por vez, sem rolagem horizontal, fim não cortado`,
+          m.telas <= 5 && m.areasVisiveis.length === 1 &&
+          m.areasVisiveis[0] === 'v74-area-' + area && m.abertos === 0 &&
+          m.rolagem <= 392 && m.fimVisivel,
+          `${m.altura}px = ${m.telas.toFixed(2)} telas`);
+        if (area !== 'hoje' && modo === 'dia-a-dia') {
+          registrar(`v7.5 E ${area}: uma frase curta por bloco, Saiba mais presente, sem versão/formato no texto principal, texto grande sem cinza apagado`,
+            m.frases.length === 2 &&
+            m.frases.every(f => f.length <= 90) && m.temSaiba &&
+            !/v7\.|formato 9|homologação|cenário financeiro/.test(m.textoPrincipal) &&
+            m.fonteAtalho >= 17 && m.fontePequeno >= 16 &&
+            m.corPequeno === m.corAtalho,
+            JSON.stringify(m.frases));
+        }
+        if (area === 'mais' && modo === 'dia-a-dia') {
+          registrar('v7.5 E Mais: versão, etapa e formato do backup ficam no Saiba mais (sobre), sem apagar informação',
+            /v8\.0\.1/.test(m.saibaTexto) && /etapa 4 de 4/.test(m.saibaTexto) &&
+            /manual único/.test(m.saibaTexto) && /formato 9/.test(m.saibaTexto) &&
+            /Curso Sabrina Nunes/.test(m.saibaTexto), '');
+        }
+        await cel.page.evaluate(() => window.scrollTo(0, 0));
+      }
+    }
+    await cel.page.click('button[data-v74-modo="dia-a-dia"]');
+    await cel.page.waitForTimeout(300);
+    /* Registrar rápido em ≤3 toques a partir da Hoje. */
+    let toques = 0;
+    await cel.page.click('#v52Nav [data-v74-area="hoje"]'); toques++;
+    await cel.page.click('#v52Nav [data-v74-area="produtos"]'); toques++;
+    await cel.page.click('#v74-area-produtos [data-v75-abrir-registrar]');
+    toques++;
+    await cel.page.waitForTimeout(500);
+    const reg = await cel.page.evaluate(() => ({
+      aberto: document.querySelector('[data-v75-registrar]').open,
+      texto: document.getElementById('registrar-rapido-v75')
+        .textContent.replace(/\s+/g, ' '),
+      arquivo: !!document.querySelector('[data-v75-imp-arquivo]'),
+      colar: !!document.querySelector('[data-v75-imp-texto]'),
+    }));
+    registrar('v7.5 F Registrar rápido em 3 toques (≤3): colar, CSV e perguntas, sem dado urgente inventado',
+      reg.aberto && toques <= 3 && reg.arquivo && reg.colar &&
+      /Nada urgente/.test(reg.texto) && /Colar tabela ou abrir CSV/.test(reg.texto),
+      toques + ' toques');
+    registrar('v7.5 celular sem dados: zero erros e zero diálogos nativos',
+      cel.erros.length === 0 && cel.dialogosNativos.length === 0,
+      cel.erros.concat(cel.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await cel.context.close().catch(() => {}); }
+
+  /* ---- EXEMPLO: pergunta por vez, conhecido sem redigitar ---- */
+  const ex = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await ex.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const modelo = (id, p) => ({ id, nome: 'EXEMPLO — Bolsa transversal',
+        periodoDias: p, posicao: 2, preco: 119.9, vendas: 1200,
+        fontesConfirmam: 3, visualizacoes: 50000, curtidas: 2000,
+        salvamentos: 800, comentarios: 120, plataforma: 'tiktok-shop',
+        link: '', gancho: 'Olha o que cabe' });
+      localStorage.setItem('mafe_v62_pesquisas', JSON.stringify([
+        { id: 'ex-p1', tipo: 'tiktok-3-periodos', categoria: 'bolsas',
+          plataforma: 'tiktok-shop', criadoEm: agora, atualizadoEm: agora,
+          modelos: [modelo('ex-m7', 7), modelo('ex-m30', 30), modelo('ex-m90', 90)] }]));
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'ex-c1', nome: 'EXEMPLO — Bolsa transversal',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 45,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+      const velho = new Date(Date.now() - 3 * 86400000).toISOString();
+      localStorage.setItem('mafe_v5_fichas', JSON.stringify({
+        'ex-video-1': { identificacao: { produto: 'EXEMPLO — Bolsa transversal',
+          status: 'Publicado', publicadoEm: velho } } }));
+    });
+    await ex.page.reload({ waitUntil: 'load' });
+    await ex.page.waitForTimeout(1600);
+    const fila = await ex.page.evaluate(() =>
+      window.RadarV75.perguntas().map(q => q.tipo + ':' + (q.campo || '')));
+    registrar('v7.5 F fila só do que muda a decisão: amostra, fornecedor, contas reais e métrica vencida (custo já conhecido não pergunta)',
+      fila[0] === 'amostra:qualidade' && fila.includes('fornecedor:') &&
+      fila.includes('conta:precoVenda') && fila.includes('metrica:') &&
+      !fila.includes('custo:'), fila.join(' '));
+    await ex.page.click('#v52Nav [data-v74-area="produtos"]');
+    await ex.page.click('#v74-area-produtos [data-v75-abrir-registrar]');
+    await ex.page.waitForTimeout(500);
+    const primeira = await ex.page.evaluate(() => ({
+      texto: document.querySelector('[data-v75-pergunta]').textContent
+        .replace(/\s+/g, ' '),
+      notas: [...document.querySelectorAll('[data-v75-nota]')]
+        .map(b => Math.round(b.getBoundingClientRect().height)),
+      datalistProdutos: [...document.querySelectorAll(
+        '#v75-conhecidos-produtos option')].map(o => o.value),
+      datalistFornecedores: [...document.querySelectorAll(
+        '#v75-conhecidos-fornecedores option')].map(o => o.value),
+    }));
+    registrar('v7.5 F uma pergunta por vez com conhecido preenchido (fornecedor/preço/custo) e notas grandes; preenchimento automático conhece produto/fornecedor',
+      /Pergunta 1 de/.test(primeira.texto) &&
+      /qualidade da amostra/.test(primeira.texto) &&
+      /Fornecedor EXEMPLO/.test(primeira.texto) &&
+      /R\$ 119,90/.test(primeira.texto) &&
+      /não precisa digitar de novo/.test(primeira.texto) &&
+      primeira.notas.length === 5 && primeira.notas.every(h => h >= 56) &&
+      primeira.datalistProdutos.includes('EXEMPLO — Bolsa transversal') &&
+      primeira.datalistFornecedores.includes('Fornecedor EXEMPLO'),
+      JSON.stringify(primeira.notas));
+    /* Responde as 3 notas da amostra: uma por vez, mesmo registro. */
+    for (const nota of ['5', '4', '5']) {
+      await ex.page.click(`[data-v75-nota="${nota}"]`);
+      await ex.page.waitForTimeout(450);
+    }
+    const amostra = await ex.page.evaluate(() => ({
+      amostras: JSON.parse(localStorage.getItem('mafe_v67_amostras') || '[]'),
+      pergunta: (document.querySelector('[data-v75-pergunta]') || {})
+        .textContent.replace(/\s+/g, ' '),
+    }));
+    registrar('v7.5 F amostra completa salva num registro só (sem duplicar) e próxima pergunta é o fornecedor',
+      amostra.amostras.length === 1 && amostra.amostras[0].qualidade === 5 &&
+      amostra.amostras[0].acabamento === 4 && amostra.amostras[0].nota === 5 &&
+      amostra.amostras[0].fornecedor === 'Fornecedor EXEMPLO' &&
+      /conferiu este fornecedor/.test(amostra.pergunta),
+      JSON.stringify(amostra.amostras));
+    await ex.page.click('[data-v75-fornecedor-sim]');
+    await ex.page.waitForTimeout(450);
+    const conta = await ex.page.evaluate(() => ({
+      homolog: JSON.parse(localStorage.getItem(
+        'mafe_v72_homologacao_fornecedor') || '{}'),
+      pergunta: (document.querySelector('[data-v75-pergunta]') || {})
+        .textContent.replace(/\s+/g, ' '),
+      preenchido: (document.querySelector('[data-v75-resposta]') || {}).value,
+    }));
+    registrar('v7.5 F fornecedor conferido grava a homologação explícita; conta real vem com preço conhecido preenchido',
+      Object.values(conta.homolog).includes(true) &&
+      /preço de venda de verdade/.test(conta.pergunta) &&
+      conta.preenchido === '119,9', JSON.stringify(conta));
+    /* Vazio não salva nem vira zero; depois salva a conta inteira. */
+    await ex.page.fill('[data-v75-resposta]', '');
+    await ex.page.click('[data-v75-salvar]');
+    await ex.page.waitForTimeout(400);
+    const vazio = await ex.page.evaluate(() => ({
+      aviso: document.querySelector('[data-v75-aviso]').textContent,
+      financeiro: JSON.parse(localStorage.getItem('mafe_v70_financeiro') || '[]'),
+    }));
+    registrar('v7.5 F resposta vazia não vira zero nem salva conta',
+      /Vazio não vira zero/.test(vazio.aviso) && vazio.financeiro.length === 0,
+      vazio.aviso);
+    const valoresConta = ['119,90', '45,00', '5,00', '2,00', '6', '10',
+      '1,00', '0', '8,00', '0'];
+    for (const valor of valoresConta) {
+      await ex.page.fill('[data-v75-resposta]', valor);
+      await ex.page.click('[data-v75-salvar]');
+      await ex.page.waitForTimeout(420);
+    }
+    const depoisConta = await ex.page.evaluate(() => ({
+      financeiro: JSON.parse(localStorage.getItem('mafe_v70_financeiro') || '[]'),
+      pergunta: (document.querySelector('[data-v75-pergunta]') || {})
+        .textContent.replace(/\s+/g, ' '),
+      fila: window.RadarV75.perguntas().map(q => q.tipo),
+    }));
+    registrar('v7.5 F conta real completa num registro só (zero só quando digitado) e sobra a métrica vencida',
+      depoisConta.financeiro.length === 1 &&
+      depoisConta.financeiro[0].natureza === 'real' &&
+      depoisConta.financeiro[0].freteSubsidiado === 0 &&
+      depoisConta.financeiro[0].descontoPct === 0 &&
+      /visualizações este vídeo teve em 48 horas/.test(depoisConta.pergunta) &&
+      depoisConta.fila.join() === 'metrica',
+      JSON.stringify(depoisConta.fila));
+    await ex.page.fill('[data-v75-resposta]', '12000');
+    await ex.page.click('[data-v75-salvar]');
+    await ex.page.waitForTimeout(500);
+    const metrica = await ex.page.evaluate(() => ({
+      obs: JSON.parse(localStorage.getItem('mafe_v5_observacoes') || '[]'),
+      fila: window.RadarV75.perguntas().length,
+      texto: document.getElementById('registrar-rapido-v75').textContent
+        .replace(/\s+/g, ' '),
+    }));
+    registrar('v7.5 F métrica vencida registrada como observação de 48 h e fila fecha',
+      metrica.obs.length === 1 && metrica.obs[0].video === 'ex-video-1' &&
+      metrica.obs[0].periodo === '48 h' &&
+      metrica.obs[0].metricas.Views === 12000 && metrica.fila === 0 &&
+      /Nada urgente/.test(metrica.texto), JSON.stringify(metrica.obs));
+    registrar('v7.5 EXEMPLO perguntas: zero erros e zero diálogos nativos',
+      ex.erros.length === 0 && ex.dialogosNativos.length === 0,
+      ex.erros.concat(ex.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await ex.context.close().catch(() => {}); }
+
+  /* ---- importação de bolsas: prévia, erro, aplicar, desfazer ---- */
+  const imp = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await imp.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+    });
+    await imp.page.reload({ waitUntil: 'load' });
+    await imp.page.waitForTimeout(1500);
+    await imp.page.click('#v52Nav [data-v74-area="produtos"]');
+    await imp.page.click('#v74-area-produtos [data-v75-abrir-registrar]');
+    await imp.page.waitForTimeout(450);
+    await imp.page.fill('[data-v75-imp-texto]',
+      'bolsa;fornecedor;custo;preco;estoque\n' +
+      'EXEMPLO — Bolsa transversal;Fornecedor EXEMPLO;;99,90;\n' +
+      'EXEMPLO — Bolsa nova;Fornecedor EXEMPLO;38,50;99,90;5\n' +
+      'EXEMPLO — Linha com erro;Fornecedor EXEMPLO;abc;;\n' +
+      'EXEMPLO — Bolsa nova;Outro;;;\n' +
+      ';Fornecedor EXEMPLO;10;;');
+    await imp.page.click('[data-v75-imp-conferir]');
+    await imp.page.waitForTimeout(450);
+    const previa = await imp.page.evaluate(() => ({
+      texto: document.getElementById('registrar-rapido-v75').textContent
+        .replace(/\s+/g, ' '),
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+    }));
+    registrar('v7.5 F prévia conferível antes de aplicar: válida/atualiza sem duplicar, erro claro por linha, vazio é não informado, nada salvo ainda',
+      /2 linha\(s\) válida\(s\), 3 com erro/.test(previa.texto) &&
+      /Já existe no Radar: vai atualizar/.test(previa.texto) &&
+      /Custo: não informado/.test(previa.texto) &&
+      /Linha 4 — ❌ com erro/.test(previa.texto) &&
+      /não é um número/.test(previa.texto) &&
+      /bolsa repetida nesta colagem/.test(previa.texto) &&
+      /nome da bolsa não informado/.test(previa.texto) &&
+      previa.produtos.length === 1 && previa.produtos[0].preco === 119.9,
+      '');
+    await imp.page.click('[data-v75-imp-aplicar]');
+    await imp.page.waitForTimeout(500);
+    const aplicado = await imp.page.evaluate(() => ({
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+      candidatos: JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]'),
+      fornecedores: JSON.parse(localStorage.getItem('mafe_v71_fornecedores') || '[]'),
+      texto: document.getElementById('registrar-rapido-v75').textContent
+        .replace(/\s+/g, ' '),
+    }));
+    const transversal = aplicado.produtos
+      .find(p => p.nome === 'EXEMPLO — Bolsa transversal');
+    const nova = aplicado.produtos.find(p => p.nome === 'EXEMPLO — Bolsa nova');
+    registrar('v7.5 F aplicar só válidas: atualiza mantendo ID e custo vazio não apaga, cria nova com ID estável, fornecedor sem duplicar',
+      aplicado.produtos.length === 2 && transversal.id === 'ex-pr1' &&
+      transversal.custo === 45 && transversal.preco === 99.9 &&
+      transversal.estoque === 8 && nova && nova.custo === 38.5 &&
+      nova.estoque === 5 && aplicado.candidatos.length === 2 &&
+      aplicado.fornecedores.length === 1 &&
+      /Desfazer última importação/.test(aplicado.texto),
+      JSON.stringify(aplicado.produtos));
+    await imp.page.click('[data-v75-imp-desfazer]');
+    await imp.page.waitForTimeout(500);
+    const desfeito = await imp.page.evaluate(() => ({
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+      candidatos: JSON.parse(localStorage.getItem('mafe_v60_candidatos') || '[]'),
+      texto: document.getElementById('registrar-rapido-v75').textContent
+        .replace(/\s+/g, ' '),
+    }));
+    registrar('v7.5 F desfazer restaura bolsas/candidatos de antes da importação',
+      desfeito.produtos.length === 1 && desfeito.produtos[0].preco === 119.9 &&
+      desfeito.candidatos.length === 0 &&
+      /Importação desfeita/.test(desfeito.texto), '');
+    /* CSV por arquivo cai na mesma prévia. */
+    await imp.page.setInputFiles('[data-v75-imp-arquivo]', {
+      name: 'bolsas-exemplo.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('bolsa,fornecedor,custo,preco,estoque\n' +
+        '"EXEMPLO — Bolsa do CSV","Fornecedor EXEMPLO",40.00,89.90,3\n'),
+    });
+    await imp.page.waitForTimeout(600);
+    const csv = await imp.page.evaluate(() => ({
+      texto: document.getElementById('registrar-rapido-v75').textContent
+        .replace(/\s+/g, ' '),
+      produtos: JSON.parse(localStorage.getItem('mafe_v5_produtos') || '[]'),
+    }));
+    registrar('v7.5 F CSV aberto vai para a mesma prévia conferível (aspas e vírgula), sem salvar antes de aplicar',
+      /bolsas-exemplo\.csv/.test(csv.texto) &&
+      /EXEMPLO — Bolsa do CSV/.test(csv.texto) &&
+      /1 linha\(s\) válida\(s\)/.test(csv.texto) &&
+      csv.produtos.length === 1, '');
+    /* Reuso: importações de métricas que já existiam. */
+    await imp.page.click('[data-v75-ir="importar-numeros-colando"]');
+    await imp.page.waitForTimeout(500);
+    const reuso = await imp.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      colarVisivel: document.getElementById('importar-numeros-colando')
+        .checkVisibility(),
+    }));
+    registrar('v7.5 F reusa a importação de números colando que já existia (Vídeos)',
+      reuso.area === 'videos' && reuso.colarVisivel, JSON.stringify(reuso));
+    registrar('v7.5 importação: zero erros e zero diálogos nativos',
+      imp.erros.length === 0 && imp.dialogosNativos.length === 0,
+      imp.erros.concat(imp.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await imp.context.close().catch(() => {}); }
+
+  /* ---- computador 1280px ---- */
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+  try {
+    for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+      await desk.page.click(`#v52Nav [data-v74-area="${area}"]`);
+      await desk.page.waitForTimeout(300);
+      const m = await desk.page.evaluate(() => ({
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          document.querySelector('.main').scrollWidth),
+        largura: innerWidth,
+        areasVisiveis: [...document.querySelectorAll('.v74-area')]
+          .filter(e => getComputedStyle(e).display !== 'none').length,
+      }));
+      registrar(`v7.5 computador 1280px área ${area}: uma por vez, sem rolagem horizontal`,
+        m.areasVisiveis === 1 && m.rolagem <= m.largura + 2,
+        `${m.rolagem}px × ${m.largura}px`);
+    }
+    registrar('v7.5 computador: zero erros e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+
+  /* ---- backup antigo (v7.2.1, v7.3.1 e v7.4) restaura na v7.5 ---- */
+  const { execFileSync } = require('child_process');
+  for (const tag of ['v7.2.1', 'v7.3.1', 'v7.4']) {
+    let htmlAntigo = '';
+    try {
+      htmlAntigo = execFileSync('git', ['-C', raiz, 'show', tag + ':index.html'],
+        { maxBuffer: 16 * 1024 * 1024 }).toString('utf8');
+    } catch (e) { htmlAntigo = ''; }
+    if (!htmlAntigo) {
+      registrar('v7.5 backup cruzado ' + tag + '→v7.5', false,
+        'tag ' + tag + ' não encontrada no repositório local');
+      continue;
+    }
+    const caminho = path.join(saida, 'v75-' + tag.replace(/\./g, '') + '-index.html');
+    fs.mkdirSync(saida, { recursive: true });
+    fs.writeFileSync(caminho, htmlAntigo);
+    const ctxAntigo = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    await ctxAntigo.addInitScript(() => {
+      try { localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' })); } catch (e) {}
+    });
+    const pageAntiga = await ctxAntigo.newPage();
+    await pageAntiga.goto(pathToFileURL(caminho).href,
+      { waitUntil: 'load', timeout: 60000 });
+    await pageAntiga.waitForTimeout(1600);
+    const backupAntigo = await pageAntiga.evaluate(async () => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-v75', nome: 'EXEMPLO — Bolsa do backup antigo',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-v75', nome: 'EXEMPLO — Bolsa do backup antigo',
+          custo: 40, preco: 99.9, estoque: 3, criadoEm: agora,
+          atualizadoEm: agora }]));
+      const b = await window.RadarV5.montarBackup();
+      return { json: JSON.stringify(b.payload),
+        formato: b.payload.backupFormat, versao: b.payload.appVersion };
+    });
+    await ctxAntigo.close().catch(() => {});
+    const cruz = await abrirPagina(browser, {
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    try {
+      const restaurado = await cruz.page.evaluate(async (json) => {
+        const info = await window.RadarV5.lerBackup(json, 'backup-antigo.json');
+        const local = window.RadarV5.coletarDados();
+        const analise = window.RadarV5.analisar(local, info.localData);
+        const alvo = window.RadarV5.calcularAlvo(
+          local, info.localData, analise, 'mesclar', {}).alvo;
+        Object.entries(alvo).forEach(([k, v]) => {
+          if (v === null) localStorage.removeItem(k);
+          else localStorage.setItem(k, v);
+        });
+        const b75 = await window.RadarV5.montarBackup();
+        return { integridade: info.integridade.estado,
+          candidatos: JSON.parse(
+            localStorage.getItem('mafe_v60_candidatos') || '[]').length,
+          produtos: JSON.parse(
+            localStorage.getItem('mafe_v5_produtos') || '[]').length,
+          formato75: b75.payload.backupFormat,
+          versao75: b75.payload.appVersion };
+      }, backupAntigo.json);
+      await cruz.page.reload({ waitUntil: 'load' });
+      await cruz.page.waitForTimeout(1500);
+      const depois = await cruz.page.evaluate(() => ({
+        naHoje: document.getElementById('hoje-v73').textContent
+          .indexOf('EXEMPLO — Bolsa do backup antigo') >= 0,
+      }));
+      registrar('v7.5 backup formato 9 da ' + tag +
+        ' restaura sem perda e aparece na Hoje',
+        backupAntigo.formato === 9 &&
+        restaurado.integridade === 'integro' &&
+        restaurado.candidatos === 1 && restaurado.produtos === 1 &&
+        restaurado.formato75 === 9 && restaurado.versao75 === '8.0.1' &&
+        depois.naHoje,
+        JSON.stringify({ de: backupAntigo.versao }));
+      registrar('v7.5 backup cruzado ' + tag + ': zero erros e zero diálogos',
+        cruz.erros.length === 0 && cruz.dialogosNativos.length === 0,
+        cruz.erros.concat(cruz.dialogosNativos).slice(0, 3).join(' | '));
+    } finally { await cruz.context.close().catch(() => {}); }
+  }
+}
+
+async function fase76(browser) {
+  // v7.6 Etapa 4 (G+H), final do redesign: lembrete de backup com
+  // data na Hoje e em Mais (nunca/vencido em destaque, botão só de
+  // contorno), opções para outro aparelho com custo e riscos sem
+  // conta/sync, manual único em Mais e em MANUAL.md, manuais antigos
+  // fora do pacote, critérios medidos e backup antigo restaurando.
+  // v7.6.1 (correção do item H): manual antigo também fora de dentro
+  // do sistema; links/âncoras antigos abrem o manual novo.
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  const manualMd = fs.existsSync(path.join(raiz, 'MANUAL.md'))
+    ? fs.readFileSync(path.join(raiz, 'MANUAL.md'), 'utf8') : '';
+  const antigos = ['Manual_Radar_Criativo_Mafe.html',
+    'Manual_Radar_Criativo_Mafe.pdf',
+    'Radar_Criativo_Mafe_Documentacao_Tecnica.docx',
+    'Radar_Criativo_Mafe_Documentacao_Tecnica.pdf',
+    'Radar_Criativo_Mafe_Manual_Usuario.docx',
+    'Radar_Criativo_Mafe_Manual_Usuario.pdf'];
+  const secoesManual = ['A tela Hoje', 'As cinco áreas', 'Os dois modos',
+    'Registrar rápido', 'Backup e restauração',
+    'Levar para outro aparelho', 'Quando pode comprar lote',
+    'Curso Sabrina Nunes'];
+  registrar('v7.6 texto: Etapa 4 G+H documentada, sem conta/sync ligado, zero diálogos nativos, zero dados da pesquisa antiga',
+    /Etapa 4 de 4 \(G\+H\)/.test(fonte) &&
+    /só no aparelho, sem conta/.test(fonte) &&
+    /sincronização automática está ligado/.test(fonte) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K/.test(fonte), '');
+  registrar('v7.6.1 H manual antigo fora de dentro do sistema: sem entrada, sem conteúdo, sem CSS; id antigo só no redirecionamento',
+    !/Manual completo de uso|id="guiaManual"|MANUAL-START|MANUAL-END|mafe-manual|Manual de uso — do analisar|Guia e manual|id="manual-estrategista"/.test(fonte) &&
+    (fonte.match(/manual-estrategista/g) || []).length <= 3 &&
+    /v8\.0\.1/.test(fonte) && /correção do item H/.test(fonte), '');
+  registrar('v7.6 H manuais antigos retirados do pacote e MANUAL.md único com todas as seções (2 a 4 páginas)',
+    /Versão 7\.6\.3/.test(manualMd) &&
+    antigos.every(a => !fs.existsSync(path.join(raiz, a))) &&
+    secoesManual.every(s2 => manualMd.includes(s2)) &&
+    /confirme a autorização/.test(manualMd) &&
+    manualMd.split(/\s+/).length >= 600 &&
+    manualMd.split(/\s+/).length <= 1800,
+    manualMd.split(/\s+/).length + ' palavras');
+
+  /* ---- 390px sem dados: Hoje nunca + Mais + rolagem ---- */
+  const cel = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo', tourPrimeiraVez: true,
+  });
+  try {
+    await cel.page.waitForTimeout(1400);
+    const topo = await cel.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      const blocos = [...hoje.querySelectorAll('.v73-grade > section')];
+      const backup = hoje.querySelector('.v73-backup');
+      const botao = hoje.querySelector('[data-v73-backup]');
+      const nav = document.getElementById('v52Nav');
+      return {
+        versao: window.RadarV5.APP_VERSION, titulo: document.title,
+        principais: hoje.querySelectorAll('button.v73-principal').length,
+        tourOculto: document.getElementById('v58TourFundo').hidden,
+        estado: backup.getAttribute('data-v76-backup-estado'),
+        destaque: backup.classList.contains('v73-backup-destaque'),
+        textoBackup: backup.textContent.replace(/\s+/g, ' '),
+        fundoBotao: getComputedStyle(botao).backgroundColor,
+        alturaBotao: Math.round(botao.getBoundingClientRect().height),
+        produtosBottom: Math.round(blocos[1].getBoundingClientRect().bottom),
+        navTop: Math.round(nav.getBoundingClientRect().top),
+      };
+    });
+    registrar('v7.6 Hoje sem dados: v7.6 em título/APP_VERSION, um Faça agora, tour sem abrir, Nenhum backup feito em destaque com botão só de contorno',
+      topo.versao === '8.0.1' && /v8\.0\.1/.test(topo.titulo) &&
+      /<h1>Radar Criativo Mafê <small[^>]*>v7\.6\.3<\/small><\/h1>/.test(fonte) &&
+      topo.principais === 1 && topo.tourOculto &&
+      topo.estado === 'nunca' && topo.destaque &&
+      /Nenhum backup feito/.test(topo.textoBackup) &&
+      /rgba\(0, 0, 0, 0\)|transparent/.test(topo.fundoBotao) &&
+      topo.alturaBotao >= 56, JSON.stringify(topo));
+    registrar('v7.6 critério: ação+produtos sem rolar em 390px',
+      topo.produtosBottom <= topo.navTop,
+      `produtos até ${topo.produtosBottom}px · barra em ${topo.navTop}px`);
+    for (const modo of ['dia-a-dia', 'completo']) {
+      await cel.page.click(`button[data-v74-modo="${modo}"]`);
+      await cel.page.waitForTimeout(350);
+      for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+        await cel.page.click(`#v52Nav [data-v74-area="${area}"]`);
+        await cel.page.waitForTimeout(300);
+        const m = await cel.page.evaluate((areaAtual) => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          const visivel = [...document.querySelectorAll('.v74-area')]
+            .filter(e => getComputedStyle(e).display !== 'none');
+          const ultimo = visivel.length
+            ? visivel[0].lastElementChild.getBoundingClientRect() : null;
+          return { altura: document.documentElement.scrollHeight,
+            telas: document.documentElement.scrollHeight / 844,
+            rolagem: Math.max(document.documentElement.scrollWidth,
+              document.querySelector('.main').scrollWidth),
+            areasVisiveis: visivel.map(e => e.id),
+            abertos: document.querySelectorAll('details.v74-detalhe[open]').length,
+            fimVisivel: ultimo ? ultimo.bottom <= innerHeight + 2 : false };
+        }, area);
+        registrar(`v7.6 rolagem 390px ${modo}/${area}: ≤5 telas, uma área por vez, sem rolagem horizontal, fim não cortado`,
+          m.telas <= 5 && m.areasVisiveis.length === 1 &&
+          m.areasVisiveis[0] === 'v74-area-' + area && m.abertos === 0 &&
+          m.rolagem <= 392 && m.fimVisivel,
+          `${m.altura}px = ${m.telas.toFixed(2)} telas`);
+        await cel.page.evaluate(() => window.scrollTo(0, 0));
+      }
+    }
+    /* Mais: cartão de backup + opções + manual em ≤3 toques. */
+    await cel.page.click('button[data-v74-modo="dia-a-dia"]');
+    let toques = 0;
+    await cel.page.click('#v52Nav [data-v74-area="hoje"]'); toques++;
+    await cel.page.click('#v52Nav [data-v74-area="mais"]'); toques++;
+    await cel.page.waitForTimeout(400);
+    const mais = await cel.page.evaluate(() => {
+      const cartao = document.querySelector('[data-v76-cartao]');
+      const botao = cartao.querySelector('[data-v76-backup]');
+      return {
+        estado: cartao.getAttribute('data-v76-backup-estado'),
+        destaque: cartao.classList.contains('v76-cartao-destaque'),
+        titulo: cartao.querySelector('[data-v76-backup-titulo]').textContent,
+        fundoBotao: getComputedStyle(botao).backgroundColor,
+        alturaBotao: Math.round(botao.getBoundingClientRect().height),
+        opcoes: cartao.querySelector('[data-v76-opcoes]').textContent
+          .replace(/\s+/g, ' '),
+        manual: cartao.querySelector('[data-v76-manual]').textContent
+          .replace(/\s+/g, ' '),
+        curso: !!document.querySelector(
+          '#v74-area-mais [data-v74-abrir="curso-sabrina-nunes"]'),
+      };
+    });
+    registrar('v7.6 G Mais sem dados: Nenhum backup feito em destaque, botão só de contorno e grande, curso continua em Mais',
+      mais.estado === 'nunca' && mais.destaque &&
+      /Nenhum backup feito/.test(mais.titulo) &&
+      /rgba\(0, 0, 0, 0\)|transparent/.test(mais.fundoBotao) &&
+      mais.alturaBotao >= 56 && mais.curso, JSON.stringify(mais).slice(0,300));
+    registrar('v7.6 G opções em Mais: arquivo manual, nuvem própria e conta futura, cada uma com custo e risco, sem ligar sync',
+      /Arquivo manual \(o jeito atual\)/.test(mais.opcoes) &&
+      /Sua nuvem própria/.test(mais.opcoes) &&
+      /Conta com sincronização \(futuro/.test(mais.opcoes) &&
+      (mais.opcoes.match(/Custo:/g) || []).length >= 3 &&
+      (mais.opcoes.match(/Risco:/g) || []).length >= 3 &&
+      /só no aparelho, sem conta/.test(mais.opcoes) &&
+      /Não está implementado/.test(mais.opcoes), '');
+    registrar('v7.6 H manual dentro do sistema: Hoje, cinco áreas, dois modos, Registrar rápido, backup/restauração, lote/confiança, curso com lembrete de autorização',
+      ['A tela Hoje', 'As cinco áreas', 'Os dois modos',
+        'Registrar rápido', 'Backup e restauração',
+        'Quando pode comprar lote', 'Curso Sabrina Nunes',
+        'confirme a autorização', 'não informado'].every(
+          s2 => mais.manual.includes(s2)), '');
+    await cel.page.click('[data-v76-manual] > summary'); toques++;
+    await cel.page.waitForTimeout(400);
+    const manualAberto = await cel.page.evaluate(() =>
+      document.querySelector('[data-v76-manual]').open);
+    registrar('v7.6 critério: manual em 3 toques a partir da Hoje (≤3)',
+      manualAberto && toques <= 3, toques + ' toques');
+    const soNovo = await cel.page.evaluate(() => {
+      const textos = [...document.querySelectorAll(
+        '#v74-area-mais summary, #v74-area-mais .v74-atalho, #sidebar a')]
+        .map(e => e.textContent.replace(/\s+/g, ' ').trim());
+      return {
+        comManual: textos.filter(x => /manual/i.test(x)),
+        comGuia: textos.filter(x => /guia/i.test(x)),
+        secaoAntiga: !!document.getElementById('manual-estrategista'),
+        conteudoAntigo: !!document.getElementById('guiaManual'),
+        mapeadaAntiga: window.RadarV74.secoesMapeadas
+          .includes('manual-estrategista'),
+        guiaPassos: document.querySelectorAll('#guiaPassos .g-step').length,
+        manuaisNovos: document.querySelectorAll('[data-v76-manual]').length,
+      };
+    });
+    registrar('v7.6.1 Mais/menu: só o Manual do Radar; guia de 7 passos sem manual; seção antiga fora do mapa',
+      soNovo.comManual.length === 1 &&
+      /Manual do Radar/.test(soNovo.comManual[0]) &&
+      soNovo.comGuia.every(x => !/manual/i.test(x)) &&
+      !soNovo.secaoAntiga && !soNovo.conteudoAntigo &&
+      !soNovo.mapeadaAntiga && soNovo.guiaPassos === 7 &&
+      soNovo.manuaisNovos === 1, JSON.stringify(soNovo));
+    await cel.page.evaluate(() => {
+      document.querySelector('[data-v76-manual]').open = false;
+      window.RadarV74.abrirArea('hoje', false);
+      const a = document.createElement('a');
+      a.href = '#manual-estrategista'; a.textContent = 'link antigo';
+      a.id = 'linkManualAntigoTeste'; document.body.appendChild(a);
+      a.click();
+    });
+    await cel.page.waitForTimeout(500);
+    const redirecionado = await cel.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      manualAberto: document.querySelector('[data-v76-manual]').open,
+    }));
+    registrar('v7.6.1 link antigo #manual-estrategista abre o manual novo em Mais, sem quebrar a navegação',
+      redirecionado.area === 'mais' && redirecionado.manualAberto,
+      JSON.stringify(redirecionado));
+    await cel.page.evaluate(() => {
+      document.querySelector('[data-v76-manual]').open = false;
+      window.mafeIrPara('m-1');
+    });
+    await cel.page.waitForTimeout(400);
+    const ancoraAntiga = await cel.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      manualAberto: document.querySelector('[data-v76-manual]').open,
+    }));
+    registrar('v7.6.1 âncora interna antiga do manual (#m-1) também abre o manual novo',
+      ancoraAntiga.area === 'mais' && ancoraAntiga.manualAberto,
+      JSON.stringify(ancoraAntiga));
+    registrar('v7.6 celular sem dados: zero erros e zero diálogos nativos',
+      cel.erros.length === 0 && cel.dialogosNativos.length === 0,
+      cel.erros.concat(cel.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await cel.context.close().catch(() => {}); }
+
+  /* ---- hash antigo direto na abertura ---- */
+  const hashAntigo = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await hashAntigo.page.goto(indexUrl + '#manual-estrategista',
+      { waitUntil: 'load', timeout: 60000 });
+    await hashAntigo.page.waitForTimeout(1600);
+    const direto = await hashAntigo.page.evaluate(() => ({
+      area: document.body.dataset.v74Area,
+      manualAberto: document.querySelector('[data-v76-manual]').open,
+      guiaResumo: document.getElementById('guiaResumo').textContent,
+    }));
+    registrar('v7.6.1 abrir com #manual-estrategista cai no manual novo em Mais; guia de 7 passos intacto',
+      direto.area === 'mais' && direto.manualAberto &&
+      /de 7 passos feitos/.test(direto.guiaResumo),
+      JSON.stringify(direto));
+    registrar('v7.6.1 hash antigo: zero erros e zero diálogos nativos',
+      hashAntigo.erros.length === 0 &&
+      hashAntigo.dialogosNativos.length === 0,
+      hashAntigo.erros.concat(hashAntigo.dialogosNativos)
+        .slice(0, 3).join(' | '));
+  } finally { await hashAntigo.context.close().catch(() => {}); }
+
+  /* ---- EXEMPLO: vencido e em dia, com data do último ---- */
+  const ex = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await ex.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex-pr1', nome: 'EXEMPLO — Bolsa transversal', custo: 45,
+          preco: 119.9, estoque: 8, criadoEm: agora, atualizadoEm: agora }]));
+      const velho = new Date(Date.now() - 10 * 86400000).toISOString();
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: velho, arquivo: 'exemplo.json', impressoes: {} }));
+    });
+    await ex.page.reload({ waitUntil: 'load' });
+    await ex.page.waitForTimeout(1600);
+    const vencido = await ex.page.evaluate(() => {
+      const backup = document.querySelector('#hoje-v73 .v73-backup');
+      const cartao = document.querySelector('[data-v76-cartao]');
+      return {
+        estadoHoje: backup.getAttribute('data-v76-backup-estado'),
+        textoHoje: backup.textContent.replace(/\s+/g, ' '),
+        destaqueHoje: backup.classList.contains('v73-backup-destaque'),
+        principais: document.querySelectorAll(
+          '#hoje-v73 button.v73-principal').length,
+        estadoMais: cartao.getAttribute('data-v76-backup-estado'),
+        tituloMais: cartao.querySelector(
+          '[data-v76-backup-titulo]').textContent,
+        api: window.RadarV76.estadoBackup(),
+      };
+    });
+    registrar('v7.6 G EXEMPLO vencido: Hoje e Mais mostram Backup vencido com data e dias, destaque sem competir (um só Faça agora)',
+      vencido.estadoHoje === 'vencido' && vencido.destaqueHoje &&
+      /Backup vencido — último backup: \d{2}\/\d{2}\/\d{4} \(há 10 dias\)/
+        .test(vencido.textoHoje) &&
+      vencido.estadoMais === 'vencido' &&
+      /Backup vencido/.test(vencido.tituloMais) &&
+      vencido.principais === 1 && vencido.api.tipo === 'vencido',
+      vencido.textoHoje);
+    await ex.page.evaluate(() => {
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: new Date().toISOString(), arquivo: 'exemplo.json',
+          impressoes: {} }));
+    });
+    await ex.page.reload({ waitUntil: 'load' });
+    await ex.page.waitForTimeout(1600);
+    const emDia = await ex.page.evaluate(() => {
+      const backup = document.querySelector('#hoje-v73 .v73-backup');
+      const cartao = document.querySelector('[data-v76-cartao]');
+      return {
+        estadoHoje: backup.getAttribute('data-v76-backup-estado'),
+        textoHoje: backup.textContent.replace(/\s+/g, ' '),
+        destaqueHoje: backup.classList.contains('v73-backup-destaque'),
+        estadoMais: cartao.getAttribute('data-v76-backup-estado'),
+        tituloMais: cartao.querySelector(
+          '[data-v76-backup-titulo]').textContent,
+        destaqueMais: cartao.classList.contains('v76-cartao-destaque'),
+      };
+    });
+    registrar('v7.6 G EXEMPLO em dia: Hoje e Mais mostram a data do último backup, sem destaque de alerta',
+      emDia.estadoHoje === 'em-dia' && !emDia.destaqueHoje &&
+      /Último backup: \d{2}\/\d{2}\/\d{4}/.test(emDia.textoHoje) &&
+      emDia.estadoMais === 'em-dia' && !emDia.destaqueMais &&
+      /Último backup:/.test(emDia.tituloMais), emDia.textoHoje);
+    registrar('v7.6 EXEMPLO: zero erros e zero diálogos nativos',
+      ex.erros.length === 0 && ex.dialogosNativos.length === 0,
+      ex.erros.concat(ex.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await ex.context.close().catch(() => {}); }
+
+  /* ---- computador 1280px ---- */
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 }, timezoneId: 'America/Sao_Paulo' });
+  try {
+    for (const area of ['hoje', 'produtos', 'videos', 'dinheiro', 'mais']) {
+      await desk.page.click(`#v52Nav [data-v74-area="${area}"]`);
+      await desk.page.waitForTimeout(300);
+      const m = await desk.page.evaluate(() => ({
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          document.querySelector('.main').scrollWidth),
+        largura: innerWidth,
+        areasVisiveis: [...document.querySelectorAll('.v74-area')]
+          .filter(e => getComputedStyle(e).display !== 'none').length,
+      }));
+      registrar(`v7.6 computador 1280px área ${area}: uma por vez, sem rolagem horizontal`,
+        m.areasVisiveis === 1 && m.rolagem <= m.largura + 2,
+        `${m.rolagem}px × ${m.largura}px`);
+    }
+    registrar('v7.6 computador: zero erros e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+
+  /* ---- backup antigo (v7.2.1 a v7.6) restaura na v7.6.1 ---- */
+  const { execFileSync } = require('child_process');
+  for (const tag of ['v7.2.1', 'v7.3.1', 'v7.4', 'v7.5', 'v7.6', 'v7.6.1']) {
+    let htmlAntigo = '';
+    try {
+      htmlAntigo = execFileSync('git', ['-C', raiz, 'show', tag + ':index.html'],
+        { maxBuffer: 16 * 1024 * 1024 }).toString('utf8');
+    } catch (e) { htmlAntigo = ''; }
+    if (!htmlAntigo) {
+      registrar('v7.6 backup cruzado ' + tag + '→v7.6', false,
+        'tag ' + tag + ' não encontrada no repositório local');
+      continue;
+    }
+    const caminho = path.join(saida, 'v76-' + tag.replace(/\./g, '') + '-index.html');
+    fs.mkdirSync(saida, { recursive: true });
+    fs.writeFileSync(caminho, htmlAntigo);
+    const ctxAntigo = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    await ctxAntigo.addInitScript(() => {
+      try { localStorage.setItem('mafe_v58_tour',
+        JSON.stringify({ vistoEm: '2026-12-16T00:00:00.000Z' })); } catch (e) {}
+    });
+    const pageAntiga = await ctxAntigo.newPage();
+    await pageAntiga.goto(pathToFileURL(caminho).href,
+      { waitUntil: 'load', timeout: 60000 });
+    await pageAntiga.waitForTimeout(1600);
+    const backupAntigo = await pageAntiga.evaluate(async () => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'cand-v76', nome: 'EXEMPLO — Bolsa do backup antigo',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'prod-v76', nome: 'EXEMPLO — Bolsa do backup antigo',
+          custo: 40, preco: 99.9, estoque: 3, criadoEm: agora,
+          atualizadoEm: agora }]));
+      const b = await window.RadarV5.montarBackup();
+      return { json: JSON.stringify(b.payload),
+        formato: b.payload.backupFormat, versao: b.payload.appVersion };
+    });
+    await ctxAntigo.close().catch(() => {});
+    const cruz = await abrirPagina(browser, {
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      timezoneId: 'America/Sao_Paulo' });
+    try {
+      const restaurado = await cruz.page.evaluate(async (json) => {
+        const info = await window.RadarV5.lerBackup(json, 'backup-antigo.json');
+        const local = window.RadarV5.coletarDados();
+        const analise = window.RadarV5.analisar(local, info.localData);
+        const alvo = window.RadarV5.calcularAlvo(
+          local, info.localData, analise, 'mesclar', {}).alvo;
+        Object.entries(alvo).forEach(([k, v]) => {
+          if (v === null) localStorage.removeItem(k);
+          else localStorage.setItem(k, v);
+        });
+        const b76 = await window.RadarV5.montarBackup();
+        return { integridade: info.integridade.estado,
+          candidatos: JSON.parse(
+            localStorage.getItem('mafe_v60_candidatos') || '[]').length,
+          produtos: JSON.parse(
+            localStorage.getItem('mafe_v5_produtos') || '[]').length,
+          formato76: b76.payload.backupFormat,
+          versao76: b76.payload.appVersion };
+      }, backupAntigo.json);
+      await cruz.page.reload({ waitUntil: 'load' });
+      await cruz.page.waitForTimeout(1500);
+      const depois = await cruz.page.evaluate(() => ({
+        naHoje: document.getElementById('hoje-v73').textContent
+          .indexOf('EXEMPLO — Bolsa do backup antigo') >= 0,
+      }));
+      registrar('v7.6 backup formato 9 da ' + tag +
+        ' restaura sem perda e aparece na Hoje',
+        backupAntigo.formato === 9 &&
+        restaurado.integridade === 'integro' &&
+        restaurado.candidatos === 1 && restaurado.produtos === 1 &&
+        restaurado.formato76 === 9 && restaurado.versao76 === '8.0.1' &&
+        depois.naHoje,
+        JSON.stringify({ de: backupAntigo.versao }));
+      registrar('v7.6 backup cruzado ' + tag + ': zero erros e zero diálogos',
+        cruz.erros.length === 0 && cruz.dialogosNativos.length === 0,
+        cruz.erros.concat(cruz.dialogosNativos).slice(0, 3).join(' | '));
+    } finally { await cruz.context.close().catch(() => {}); }
+  }
+}
+
+async function fase762(browser) {
+  // v7.6.2 correções pedidas pelo Rafa sobre a v7.6.1:
+  // 1) toque no produto/Faça agora abre exatamente ele, destacado
+  //    no topo do destino (2º, 3º e último provados por ID);
+  // 2) "Não avançar" com "Entendi, arquivar" + desfazer/restaurar,
+  //    sem apagar, diário e backup formato 9;
+  // 3) Hoje 390x844 com 5 produtos: Faça agora + ≥3 produtos sem
+  //    rolar, medido em pixels;
+  // 4) produtos em avaliação × bolsas cadastradas, mesmo nome e
+  //    explicação em todas as telas. Dados EXEMPLO, perfil isolado.
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  const manualMd = fs.readFileSync(path.join(raiz, 'MANUAL.md'), 'utf8');
+  registrar('v7.6.2 texto: correções documentadas, arquivar/diário/backup 9, terminologia única, zero diálogos nativos, zero dados da pesquisa antiga',
+    /v7\.6\.2:correcoes-hoje-produto-arquivar/.test(fonte) &&
+    /Entendi, arquivar/.test(fonte) && /mafe_v762_arquivados/.test(fonte) &&
+    /produtos em avaliação/.test(fonte) && /bolsas cadastradas/.test(fonte) &&
+    /Versão 7\.6\.3/.test(manualMd) && /Entendi, arquivar/.test(manualMd) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte) &&
+    !/TOMI MITO|Tote Aurora|user7040877423458|31\.7K/.test(fonte), '');
+
+  const semearCinco = async (page) => {
+    await page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify(
+        [1, 2, 3, 4, 5].map(i => ({ id: 'ex762-c' + i,
+          nome: 'EXEMPLO — Bolsa ' + i, fornecedor: 'Fornecedor EXEMPLO',
+          link: '', precoCotado: 40 + i, status: 'candidato',
+          criadoEm: agora, atualizadoEm: agora }))));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex762-pr1', nome: 'EXEMPLO — Bolsa 1', custo: 41,
+          preco: 99.9, estoque: 5, criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo762', arquivo: 'exemplo.json',
+          total: 6, impressoes: {} }));
+    });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(1400);
+    await page.waitForFunction(() => window.RadarV70 &&
+      window.RadarV70.analiseCentral().avaliadas.length === 5,
+      null, { timeout: 20000, polling: 700 });
+    await page.evaluate(() => window.RadarV73.render());
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+  };
+
+  /* ---- 3) + 4) Hoje 390x844 com 5 produtos, medido em pixels ---- */
+  const cel = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await semearCinco(cel.page);
+    const m = await cel.page.evaluate(() => {
+      const r = el => { const b = el.getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom),
+          altura: Math.round(b.height) }; };
+      const hoje = document.getElementById('hoje-v73');
+      const itens = [...hoje.querySelectorAll('[data-v73-produto]')];
+      return {
+        versao: window.RadarV5.APP_VERSION, titulo: document.title,
+        innerH: window.innerHeight, scrollY: window.scrollY,
+        acaoBloco: r(hoje.querySelector('.v73-bloco-acao')),
+        principal: r(hoje.querySelector('[data-v73-acao-principal]')),
+        principalTexto: hoje.querySelector('[data-v73-acao-principal]')
+          .textContent.trim(),
+        acao: window.RadarV73.acaoAtual(),
+        contagem: (hoje.querySelector('[data-v762-contagem]') || {})
+          .textContent || '',
+        itens: itens.map(el => ({ id: el.getAttribute('data-v73-produto'),
+          nome: el.querySelector('b').textContent.trim(), ...r(el) })),
+        nav: r(document.getElementById('v52Nav')),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    const visiveis = m.itens.filter(i => i.bottom <= m.nav.top);
+    registrar('v7.6.2 Hoje 390x844 com 5 produtos: Faça agora inteiro e pelo menos 3 produtos sem rolar (pixels)',
+      m.versao === '8.0.1' && /v8\.0\.1/.test(m.titulo) &&
+      m.scrollY === 0 && m.principal.top >= 0 &&
+      m.principal.bottom <= m.nav.top && visiveis.length >= 3 &&
+      m.itens.length === 5 && m.itens.every(i => i.altura >= 56) &&
+      m.rolagem <= m.largura + 2,
+      `viewport ${m.innerH}px · Faça agora ${m.principal.top}-${m.principal.bottom}px` +
+      ` · produtos ${m.itens.map(i => i.top + '-' + i.bottom).join(' ')}px` +
+      ` · barra inferior topo ${m.nav.top}px · ${visiveis.length} produtos inteiros sem rolar`);
+    registrar('v7.6.2 contagem na Hoje: 5 produtos em avaliação · 1 bolsa cadastrada (mesmo cadastro)',
+      /5 produtos em avaliação · 1 bolsa cadastrada/.test(m.contagem),
+      m.contagem);
+    fs.mkdirSync(saida, { recursive: true });
+    await cel.page.screenshot({
+      path: path.join(saida, 'v762-celular-hoje-5-produtos.png') });
+
+    /* ---- 1) 2º, 3º e último: identidade por ID + destaque no topo ---- */
+    for (const indice of [1, 2, 4]) {
+      const esperado = m.itens[indice];
+      await cel.page.evaluate(() => window.scrollTo(0, 0));
+      await cel.page.waitForTimeout(200);
+      await cel.page.click(
+        `#hoje-v73 [data-v73-produto="${esperado.id}"]`);
+      await cel.page.waitForTimeout(900);
+      const dest = await cel.page.evaluate(() => {
+        const motor = document.getElementById('motor-decisao-produtos');
+        const card = motor.querySelector('[data-v762-destacado]');
+        const grade = card ? card.parentNode : null;
+        return {
+          area: document.body.dataset.v74Area,
+          motorVisivel: motor.checkVisibility(),
+          destacadoId: card ? card.getAttribute('data-v762-destacado') : '',
+          cardEntidade: card ? card.getAttribute('data-v70-entidade') : '',
+          nome: card ? card.querySelector('h3').textContent.trim() : '',
+          selo: !!(card && card.querySelector('[data-v762-selo-destaque]')),
+          primeiroDaLista: !!(card && grade &&
+            grade.firstElementChild === card),
+          top: card ? Math.round(card.getBoundingClientRect().top) : -1,
+          bottom: card ? Math.round(card.getBoundingClientRect().bottom) : -1,
+          navTop: Math.round(
+            document.getElementById('v52Nav').getBoundingClientRect().top),
+        };
+      });
+      registrar(`v7.6.2 toque no ${indice + 1}º produto (${esperado.nome}): abre exatamente ele, destacado no topo do motor`,
+        dest.area === 'produtos' && dest.motorVisivel &&
+        dest.destacadoId === esperado.id &&
+        dest.cardEntidade === esperado.id &&
+        dest.nome === esperado.nome && dest.selo &&
+        dest.primeiroDaLista && dest.top >= 0 && dest.top < dest.navTop,
+        JSON.stringify(dest));
+      if (indice === 2)
+        await cel.page.screenshot({
+          path: path.join(saida, 'v762-celular-produto-destacado.png') });
+      await cel.page.click('#v52Nav button[data-v74-area="hoje"]');
+      await cel.page.waitForTimeout(500);
+      await cel.page.evaluate(() => window.scrollTo(0, 0));
+      await cel.page.waitForTimeout(200);
+    }
+
+    /* ---- 1b) botão do Faça agora abre o produto da ação no destino ---- */
+    const acaoAntes = await cel.page.evaluate(() =>
+      window.RadarV73.acaoAtual());
+    await cel.page.click('#hoje-v73 [data-v73-acao-principal]');
+    await cel.page.waitForTimeout(900);
+    const banner = await cel.page.evaluate((secao) => {
+      const el = document.getElementById(secao);
+      /* Motor: o próprio cartão destacado no topo. Outra tela:
+         faixa no topo identificando o produto da ação. */
+      const b = el ? (el.querySelector('[data-v762-banner]') ||
+        el.querySelector('[data-v762-destacado]')) : null;
+      return {
+        secaoVisivel: !!(el && el.checkVisibility()),
+        bannerId: b ? (b.getAttribute('data-v762-banner') ||
+          b.getAttribute('data-v762-destacado')) : '',
+        texto: b ? b.textContent.replace(/\s+/g, ' ') : '',
+        top: b ? Math.round(b.getBoundingClientRect().top) : -1,
+        navTop: Math.round(
+          document.getElementById('v52Nav').getBoundingClientRect().top),
+      };
+    }, acaoAntes.secao);
+    registrar('v7.6.2 botão do Faça agora: destino abre com o produto da ação destacado no topo (mesmo ID)',
+      !!acaoAntes.entidadeId && banner.secaoVisivel &&
+      banner.bannerId === acaoAntes.entidadeId &&
+      banner.texto.indexOf(acaoAntes.produto) >= 0 &&
+      banner.top >= 0 && banner.top < banner.navTop,
+      JSON.stringify({ acao: acaoAntes.titulo, secao: acaoAntes.secao,
+        produto: acaoAntes.produto, bannerTop: banner.top }));
+    await cel.page.screenshot({
+      path: path.join(saida, 'v762-celular-faca-agora-destino.png') });
+    registrar('v7.6.2 celular 5 produtos: zero erros e zero diálogos nativos',
+      cel.erros.length === 0 && cel.dialogosNativos.length === 0,
+      cel.erros.concat(cel.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await cel.context.close().catch(() => {}); }
+
+  /* ---- 2) Não avançar: Entendi, arquivar + desfazer/restaurar ---- */
+  const arq = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  let backupComArquivado = '';
+  try {
+    await arq.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'ex762-ruim', nome: 'EXEMPLO — Bolsa que não compensa',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora },
+        { id: 'ex762-boa', nome: 'EXEMPLO — Bolsa para investigar',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 45,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'ex762-am1', modelo: 'EXEMPLO — Bolsa que não compensa',
+          fornecedor: 'Fornecedor EXEMPLO', qualidade: 1, acabamento: 2,
+          nota: 1, custoFinal: 40, em: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo762', arquivo: 'exemplo.json',
+          total: 3, impressoes: {} }));
+    });
+    await arq.page.reload({ waitUntil: 'load' });
+    await arq.page.waitForTimeout(1400);
+    await arq.page.waitForFunction(() => window.RadarV70 &&
+      window.RadarV70.analiseCentral().avaliadas
+        .some(x => x.av.estado === 'Não avançar'),
+      null, { timeout: 20000, polling: 700 });
+    await arq.page.evaluate(() => window.RadarV73.render());
+    await arq.page.waitForTimeout(400);
+    const antes = await arq.page.evaluate(() => ({
+      acao: window.RadarV73.acaoAtual(),
+      arquivar: !!document.querySelector(
+        '#hoje-v73 [data-v762-arquivar]'),
+      arquivarTexto: (document.querySelector(
+        '#hoje-v73 [data-v762-arquivar]') || {}).textContent || '',
+      lista: [...document.querySelectorAll('#hoje-v73 [data-v73-produto] b')]
+        .map(b => b.textContent.trim()),
+    }));
+    registrar('v7.6.2 Não avançar ocupa o Faça agora com "Entendi, arquivar" secundário',
+      antes.acao.titulo === 'Não avançar com este modelo' &&
+      antes.arquivar && /Entendi, arquivar/.test(antes.arquivarTexto) &&
+      antes.lista.some(n => /não compensa/.test(n)),
+      JSON.stringify(antes.acao));
+    await arq.page.screenshot({
+      path: path.join(saida, 'v762-celular-nao-avancar.png') });
+
+    await arq.page.click('#hoje-v73 [data-v762-arquivar]');
+    await arq.page.waitForTimeout(700);
+    const depois = await arq.page.evaluate(() => {
+      const hoje = document.getElementById('hoje-v73');
+      const aviso = document.getElementById('v762Aviso');
+      return {
+        acao: window.RadarV73.acaoAtual(),
+        lista: [...hoje.querySelectorAll('[data-v73-produto] b')]
+          .map(b => b.textContent.trim()),
+        contagem: (hoje.querySelector('[data-v762-contagem]') || {})
+          .textContent || '',
+        arquivados: hoje.querySelector('[data-v762-arquivados]')
+          ? hoje.querySelector('[data-v762-arquivados]')
+            .textContent.replace(/\s+/g, ' ') : '',
+        avisoVisivel: !!(aviso &&
+          aviso.classList.contains('v762-aviso-visivel')),
+        desfazer: !!(aviso &&
+          aviso.querySelector('[data-v762-desfazer]')),
+        chave: JSON.parse(localStorage.getItem(
+          'mafe_v762_arquivados') || '{}'),
+        diario: JSON.parse(localStorage.getItem(
+          'mafe_v67_decisoes') || '[]').map(d => d.titulo),
+        candidatos: JSON.parse(localStorage.getItem(
+          'mafe_v60_candidatos') || '[]').length,
+        amostras: JSON.parse(localStorage.getItem(
+          'mafe_v67_amostras') || '[]').length,
+      };
+    });
+    registrar('v7.6.2 arquivar: sai do Faça agora e da lista, aviso com Desfazer, nada apagado, decisão no diário',
+      depois.acao.titulo !== 'Não avançar com este modelo' &&
+      !depois.lista.some(n => /não compensa/.test(n)) &&
+      depois.lista.some(n => /investigar/.test(n)) &&
+      /1 arquivado/.test(depois.contagem) &&
+      /Produtos arquivados \(1\)/.test(depois.arquivados) &&
+      depois.avisoVisivel && depois.desfazer &&
+      Object.keys(depois.chave).length === 1 &&
+      depois.diario.some(t => /Arquivar produto:/.test(t)) &&
+      depois.candidatos === 2 && depois.amostras === 1,
+      JSON.stringify({ acao: depois.acao.titulo,
+        contagem: depois.contagem, diario: depois.diario }));
+    await arq.page.screenshot({
+      path: path.join(saida, 'v762-celular-arquivado-desfazer.png') });
+
+    // Backup formato 9 leva o arquivado; restaura em perfil novo.
+    backupComArquivado = await arq.page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      return JSON.stringify(b.payload);
+    });
+    const payload = JSON.parse(backupComArquivado);
+    registrar('v7.6.2 backup formato 9 inclui mafe_v762_arquivados',
+      payload.backupFormat === 9 && payload.appVersion === '8.0.1' &&
+      !!(payload.localData && payload.localData.mafe_v762_arquivados),
+      'formato ' + payload.backupFormat + ' · versão ' + payload.appVersion);
+
+    // Desfazer traz de volta na hora.
+    await arq.page.click('#v762Aviso [data-v762-desfazer]');
+    await arq.page.waitForTimeout(700);
+    const desfeito = await arq.page.evaluate(() => ({
+      acao: window.RadarV73.acaoAtual(),
+      lista: [...document.querySelectorAll('#hoje-v73 [data-v73-produto] b')]
+        .map(b => b.textContent.trim()),
+      chave: JSON.parse(localStorage.getItem(
+        'mafe_v762_arquivados') || '{}'),
+      diario: JSON.parse(localStorage.getItem(
+        'mafe_v67_decisoes') || '[]').map(d => d.titulo),
+    }));
+    registrar('v7.6.2 desfazer: produto volta à lista e ao Faça agora, restauração no diário',
+      desfeito.lista.some(n => /não compensa/.test(n)) &&
+      desfeito.acao.titulo === 'Não avançar com este modelo' &&
+      Object.keys(desfeito.chave).length === 0 &&
+      desfeito.diario.some(t => /Restaurar produto arquivado:/.test(t)),
+      JSON.stringify(desfeito.diario));
+
+    // Arquiva de novo e restaura pela lista de arquivados da Hoje.
+    await arq.page.click('#hoje-v73 [data-v762-arquivar]');
+    await arq.page.waitForTimeout(700);
+    await arq.page.evaluate(() => {
+      const det = document.querySelector(
+        '#hoje-v73 [data-v762-arquivados]');
+      if (det) det.open = true;
+    });
+    await arq.page.waitForTimeout(300);
+    await arq.page.click('#hoje-v73 [data-v762-restaurar]');
+    await arq.page.waitForTimeout(700);
+    const restauradoHoje = await arq.page.evaluate(() => ({
+      lista: [...document.querySelectorAll('#hoje-v73 [data-v73-produto] b')]
+        .map(b => b.textContent.trim()),
+      chave: JSON.parse(localStorage.getItem(
+        'mafe_v762_arquivados') || '{}'),
+    }));
+    registrar('v7.6.2 restaurar pela lista de arquivados da Hoje traz o produto de volta',
+      restauradoHoje.lista.some(n => /não compensa/.test(n)) &&
+      Object.keys(restauradoHoje.chave).length === 0,
+      JSON.stringify(restauradoHoje.lista));
+    registrar('v7.6.2 arquivar/desfazer: zero erros e zero diálogos nativos',
+      arq.erros.length === 0 && arq.dialogosNativos.length === 0,
+      arq.erros.concat(arq.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await arq.context.close().catch(() => {}); }
+
+  /* ---- backup com arquivado restaura em perfil novo ---- */
+  const cruz = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    const rest = await cruz.page.evaluate(async (json) => {
+      const info = await window.RadarV5.lerBackup(json, 'backup762.json');
+      const local = window.RadarV5.coletarDados();
+      const analise = window.RadarV5.analisar(local, info.localData);
+      const alvo = window.RadarV5.calcularAlvo(
+        local, info.localData, analise, 'mesclar', {}).alvo;
+      Object.entries(alvo).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k);
+        else localStorage.setItem(k, v);
+      });
+      return { integridade: info.integridade.estado,
+        arquivados: Object.keys(JSON.parse(localStorage.getItem(
+          'mafe_v762_arquivados') || '{}')).length };
+    }, backupComArquivado);
+    await cruz.page.reload({ waitUntil: 'load' });
+    await cruz.page.waitForTimeout(1600);
+    await cruz.page.evaluate(() => window.RadarV73.render());
+    await cruz.page.waitForTimeout(400);
+    const depoisCruz = await cruz.page.evaluate(() => ({
+      acao: window.RadarV73.acaoAtual(),
+      lista: [...document.querySelectorAll('#hoje-v73 [data-v73-produto] b')]
+        .map(b => b.textContent.trim()),
+      arquivados: (document.querySelector(
+        '#hoje-v73 [data-v762-arquivados]') || {}).textContent || '',
+    }));
+    registrar('v7.6.2 backup com arquivado restaura sem perda: continua fora da lista e restaurável',
+      rest.integridade === 'integro' && rest.arquivados === 1 &&
+      !depoisCruz.lista.some(n => /não compensa/.test(n)) &&
+      depoisCruz.arquivados.indexOf('não compensa') >= 0 &&
+      depoisCruz.acao.titulo !== 'Não avançar com este modelo',
+      JSON.stringify({ acao: depoisCruz.acao.titulo }));
+  } finally { await cruz.context.close().catch(() => {}); }
+
+  /* ---- 1c) Faça agora para outra tela: faixa do produto no topo ---- */
+  const fin = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await fin.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify([
+        { id: 'ex762-fin', nome: 'EXEMPLO — Bolsa margem negativa',
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 150,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_produtos', JSON.stringify([
+        { id: 'ex762-fin-pr', nome: 'EXEMPLO — Bolsa margem negativa',
+          custo: 150, preco: 100, estoque: 5, criadoEm: agora,
+          atualizadoEm: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo762', arquivo: 'exemplo.json',
+          total: 2, impressoes: {} }));
+    });
+    await fin.page.reload({ waitUntil: 'load' });
+    await fin.page.waitForTimeout(1400);
+    await fin.page.waitForFunction(() => window.RadarV73 &&
+      window.RadarV73.acaoAtual() &&
+      window.RadarV73.acaoAtual().secao === 'financeiro-v70',
+      null, { timeout: 20000, polling: 700 });
+    await fin.page.evaluate(() => window.RadarV73.render());
+    await fin.page.waitForTimeout(400);
+    const acaoFin = await fin.page.evaluate(() =>
+      window.RadarV73.acaoAtual());
+    await fin.page.click('#hoje-v73 [data-v73-acao-principal]');
+    await fin.page.waitForTimeout(900);
+    const faixa = await fin.page.evaluate(() => {
+      const el = document.getElementById('financeiro-v70');
+      const b = el ? el.querySelector('[data-v762-banner]') : null;
+      return {
+        visivel: !!(el && el.checkVisibility()),
+        bannerId: b ? b.getAttribute('data-v762-banner') : '',
+        texto: b ? b.textContent.replace(/\s+/g, ' ') : '',
+        top: b ? Math.round(b.getBoundingClientRect().top) : -1,
+        navTop: Math.round(
+          document.getElementById('v52Nav').getBoundingClientRect().top),
+      };
+    });
+    registrar('v7.6.2 Faça agora para o financeiro: faixa no topo com exatamente o produto da ação (mesmo ID)',
+      faixa.visivel && faixa.bannerId === acaoFin.entidadeId &&
+      faixa.texto.indexOf('EXEMPLO — Bolsa margem negativa') >= 0 &&
+      faixa.top >= 0 && faixa.top < faixa.navTop,
+      JSON.stringify({ acao: acaoFin.titulo, faixaTop: faixa.top }));
+    await fin.page.screenshot({
+      path: path.join(saida, 'v762-celular-faca-agora-financeiro.png') });
+    registrar('v7.6.2 financeiro: zero erros e zero diálogos nativos',
+      fin.erros.length === 0 && fin.dialogosNativos.length === 0,
+      fin.erros.concat(fin.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await fin.context.close().catch(() => {}); }
+
+  /* ---- 4) terminologia nas outras telas + computador ---- */
+  const desk = await abrirPagina(browser, {
+    viewport: { width: 1280, height: 900 },
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await semearCinco(desk.page);
+    const termos = await desk.page.evaluate(async () => {
+      const produtos = document.querySelector(
+        '#v74-area-produtos [data-v74-contagem]');
+      window.RadarV74.abrirSecao('central-inteligencia');
+      await new Promise(r => setTimeout(r, 600));
+      const central = document.getElementById('central-inteligencia')
+        .textContent.replace(/\s+/g, ' ');
+      window.RadarV74.abrirSecao('motor-decisao-produtos');
+      await new Promise(r => setTimeout(r, 600));
+      const motor = document.getElementById('motor-decisao-produtos')
+        .textContent.replace(/\s+/g, ' ');
+      return {
+        contagemProdutos: produtos ? produtos.textContent : '',
+        central: central.slice(
+          Math.max(0, central.indexOf('produto(s) em avaliação') - 4),
+          central.indexOf('produto(s) em avaliação') + 260),
+        motorTemFrase: /Produto em avaliação é todo modelo/.test(motor) &&
+          /bolsa cadastrada é só a que já entrou/.test(motor),
+      };
+    });
+    registrar('v7.6.2 terminologia consistente: Produtos, Central e motor com os dois números e a mesma explicação',
+      /1 bolsa cadastrada · 5 produtos em avaliação/
+        .test(termos.contagemProdutos) &&
+      /5 produto\(s\) em avaliação/.test(termos.central) &&
+      /um cadastro só, sem duplicar/.test(termos.central) &&
+      termos.motorTemFrase,
+      JSON.stringify(termos).slice(0, 300));
+    await desk.page.evaluate(() => {
+      window.RadarV74.abrirArea('hoje');
+      window.scrollTo(0, 0);
+    });
+    await desk.page.waitForTimeout(500);
+    await desk.page.screenshot({
+      path: path.join(saida, 'v762-computador-hoje-5-produtos.png') });
+    const itensDesk = await desk.page.evaluate(() =>
+      [...document.querySelectorAll('#hoje-v73 [data-v73-produto]')]
+        .map(el => ({ id: el.getAttribute('data-v73-produto'),
+          nome: el.querySelector('b').textContent.trim() })));
+    await desk.page.click(
+      `#hoje-v73 [data-v73-produto="${itensDesk[2].id}"]`);
+    await desk.page.waitForTimeout(900);
+    const destDesk = await desk.page.evaluate(() => {
+      const card = document.querySelector(
+        '#motor-decisao-produtos [data-v762-destacado]');
+      return {
+        id: card ? card.getAttribute('data-v762-destacado') : '',
+        nome: card ? card.querySelector('h3').textContent.trim() : '',
+        top: card ? Math.round(card.getBoundingClientRect().top) : -1,
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    registrar('v7.6.2 computador: toque no 3º produto abre ele destacado, sem rolagem horizontal',
+      destDesk.id === itensDesk[2].id &&
+      destDesk.nome === itensDesk[2].nome &&
+      destDesk.top >= 0 && destDesk.rolagem <= destDesk.largura + 2,
+      JSON.stringify(destDesk));
+    await desk.page.screenshot({
+      path: path.join(saida, 'v762-computador-produto-destacado.png') });
+    registrar('v7.6.2 computador: zero erros e zero diálogos nativos',
+      desk.erros.length === 0 && desk.dialogosNativos.length === 0,
+      desk.erros.concat(desk.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await desk.context.close().catch(() => {}); }
+}
+
+async function fase763(browser) {
+  // v7.6.3 ajuste do Rafa: Faça agora com "Entendi, arquivar" compacto
+  // em 390x844 — explicação no Saiba mais, botões lado a lado >=56px,
+  // ação + pelo menos 3 de 5 produtos sem rolar. EXEMPLO isolado.
+  const fonte = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  registrar('v7.6.3 texto: bloco compacto documentado, explicação no Saiba mais, zero diálogos nativos',
+    /v7\.6\.3:hoje-arquivar-compacto/.test(fonte) &&
+    /v763-acao-arquivar/.test(fonte) &&
+    !/(^|[^A-Za-z_.])(alert|confirm|prompt)\s*\(/.test(fonte), '');
+  const cel = await abrirPagina(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Sao_Paulo',
+  });
+  try {
+    await cel.page.evaluate(() => {
+      const agora = new Date().toISOString();
+      const nomes = ['EXEMPLO — Bolsa que não compensa', 'EXEMPLO — Bolsa 2',
+        'EXEMPLO — Bolsa 3', 'EXEMPLO — Bolsa 4', 'EXEMPLO — Bolsa 5'];
+      localStorage.setItem('mafe_v60_candidatos', JSON.stringify(
+        nomes.map((nome, i) => ({ id: 'ex763-c' + (i + 1), nome,
+          fornecedor: 'Fornecedor EXEMPLO', link: '', precoCotado: 40 + i,
+          status: 'candidato', criadoEm: agora, atualizadoEm: agora }))));
+      localStorage.setItem('mafe_v67_amostras', JSON.stringify([
+        { id: 'ex763-am1', modelo: nomes[0],
+          fornecedor: 'Fornecedor EXEMPLO', qualidade: 1, acabamento: 2,
+          nota: 1, custoFinal: 40, em: agora }]));
+      localStorage.setItem('mafe_v5_ultimo_backup', JSON.stringify(
+        { em: agora, backupId: 'exemplo763', arquivo: 'exemplo.json',
+          total: 6, impressoes: {} }));
+    });
+    await cel.page.reload({ waitUntil: 'load' });
+    await cel.page.waitForTimeout(1400);
+    await cel.page.waitForFunction(() => window.RadarV73 &&
+      window.RadarV73.acaoAtual() &&
+      window.RadarV73.acaoAtual().titulo === 'Não avançar com este modelo',
+      null, { timeout: 20000, polling: 700 });
+    await cel.page.evaluate(() => { window.RadarV73.render();
+      window.scrollTo(0, 0); });
+    await cel.page.waitForTimeout(400);
+    const m = await cel.page.evaluate(() => {
+      const r = el => { const b = el.getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom),
+          altura: Math.round(b.height), largura: Math.round(b.width) }; };
+      const hoje = document.getElementById('hoje-v73');
+      const bloco = hoje.querySelector('.v73-bloco-acao');
+      const nota = bloco.querySelector('.v762-arquivar-nota');
+      const saiba = bloco.querySelector('details.v73-saiba');
+      return {
+        versao: window.RadarV5.APP_VERSION, scrollY: window.scrollY,
+        acao: window.RadarV73.acaoAtual(),
+        bloco: r(bloco),
+        principal: r(bloco.querySelector('[data-v73-acao-principal]')),
+        arquivar: r(bloco.querySelector('[data-v762-arquivar]')),
+        notaNoSaiba: !!(nota && saiba && saiba.contains(nota)),
+        notaVisivelFechado: !!(nota && nota.checkVisibility()),
+        saibaAberto: !!(saiba && saiba.open),
+        itens: [...hoje.querySelectorAll('[data-v73-produto]')]
+          .map(el => ({ nome: el.querySelector('b').textContent.trim(),
+            ...r(el) })),
+        nav: r(document.getElementById('v52Nav')),
+        rolagem: Math.max(document.documentElement.scrollWidth,
+          (document.querySelector('.main') || document.body).scrollWidth),
+        largura: window.innerWidth,
+      };
+    });
+    const visiveis = m.itens.filter(i => i.bottom <= m.nav.top);
+    registrar('v7.6.3 Hoje 390x844, 5 produtos e Não avançar no Faça agora: ação + pelo menos 3 produtos sem rolar (pixels)',
+      m.versao === '8.0.1' && m.scrollY === 0 && m.itens.length === 5 &&
+      m.principal.bottom <= m.nav.top && visiveis.length >= 3 &&
+      m.itens.every(i => i.altura >= 56) && m.rolagem <= m.largura + 2,
+      `Faça agora bloco ${m.bloco.top}-${m.bloco.bottom}px · principal ` +
+      `${m.principal.top}-${m.principal.bottom}px · arquivar ` +
+      `${m.arquivar.top}-${m.arquivar.bottom}px · produtos ` +
+      m.itens.map(i => i.top + '-' + i.bottom).join(' ') +
+      `px · barra topo ${m.nav.top}px · ${visiveis.length} inteiros sem rolar`);
+    registrar('v7.6.3 botões lado a lado, nenhum abaixo de 56px',
+      Math.abs(m.principal.top - m.arquivar.top) <= 2 &&
+      m.principal.altura >= 56 && m.arquivar.altura >= 56,
+      `principal ${m.principal.largura}x${m.principal.altura}px · ` +
+      `arquivar ${m.arquivar.largura}x${m.arquivar.altura}px`);
+    registrar('v7.6.3 explicação sobre arquivar só no Saiba mais fechado',
+      m.notaNoSaiba && !m.saibaAberto && !m.notaVisivelFechado,
+      JSON.stringify({ notaNoSaiba: m.notaNoSaiba,
+        notaVisivelFechado: m.notaVisivelFechado }));
+    await cel.page.screenshot({
+      path: path.join(saida, 'v763-celular-nao-avancar-5-produtos.png') });
+    await cel.page.click('#hoje-v73 .v73-bloco-acao details.v73-saiba summary');
+    await cel.page.waitForTimeout(400);
+    const aberta = await cel.page.evaluate(() => {
+      const nota = document.querySelector(
+        '#hoje-v73 .v73-bloco-acao .v762-arquivar-nota');
+      return { visivel: !!(nota && nota.checkVisibility()),
+        texto: nota ? nota.textContent.trim() : '' };
+    });
+    registrar('v7.6.3 abrir o Saiba mais mostra a explicação sobre arquivar',
+      aberta.visivel && /sem apagar nada/.test(aberta.texto) &&
+      /desfazer e restaurar/.test(aberta.texto), aberta.texto);
+    await cel.page.screenshot({
+      path: path.join(saida, 'v763-celular-saiba-mais-arquivar.png') });
+    // Arquivar continua funcionando e viaja no backup formato 9.
+    await cel.page.evaluate(() => window.scrollTo(0, 0));
+    await cel.page.waitForTimeout(200);
+    await cel.page.click('#hoje-v73 [data-v762-arquivar]');
+    await cel.page.waitForTimeout(700);
+    const depois = await cel.page.evaluate(async () => {
+      const b = await window.RadarV5.montarBackup();
+      return { acao: window.RadarV73.acaoAtual().titulo,
+        formato: b.payload.backupFormat, versao: b.payload.appVersion,
+        arquivados: !!(b.payload.localData &&
+          b.payload.localData.mafe_v762_arquivados) };
+    });
+    registrar('v7.6.3 arquivar segue igual e backup formato 9 compatível',
+      depois.acao !== 'Não avançar com este modelo' &&
+      depois.formato === 9 && depois.versao === '8.0.1' && depois.arquivados,
+      JSON.stringify(depois));
+    registrar('v7.6.3 celular: zero erros e zero diálogos nativos',
+      cel.erros.length === 0 && cel.dialogosNativos.length === 0,
+      cel.erros.concat(cel.dialogosNativos).slice(0, 3).join(' | '));
+  } finally { await cel.context.close().catch(() => {}); }
+}
 
 (async () => {
   let browser;
@@ -5569,7 +9330,7 @@ async function fase641(browser) {
         .map(x => x.trim()).filter(Boolean);
       const fases = { '55': fase55, '56': fase56, '56c': fase56Correcoes,
         '57': fase57, '58': fase58, '59': fase59, '60': fase60,
-        '60a': fase60Avatar, '61': fase61, '62': fase62, '63': fase63, '64': fase64, '641': fase641, '65': fase65, '66': fase66, '67': fase67, '68': fase68, '69': fase69 };
+        '60a': fase60Avatar, '61': fase61, '62': fase62, '63': fase63, '64': fase64, '641': fase641, '65': fase65, '66': fase66, '67': fase67, '68': fase68, '69': fase69, '70': fase70, '71': fase71, '72': fase72, '721': fase721, '73': fase73, '74': fase74, '75': fase75, '76': fase76, '762': fase762, '763': fase763 };
       for (const nome of Object.keys(fases)) {
         if (!fasesPedidas.length || fasesPedidas.includes(nome))
           await fases[nome](browser);

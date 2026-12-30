@@ -11,7 +11,11 @@
   "scripts": {
     "test": "node ferramentas/testes/rodar-todos.js",
     "test:sem-navegador": "node ferramentas/testes/rodar-todos.js --sem-navegador",
-    "verificar-videos": "node ferramentas/verificar-videos.js"
+    "verificar-videos": "node ferramentas/verificar-videos.js",
+    "test:v78": "node ferramentas/testes/v78-videos-campeoes.js",
+    "test:v79": "node ferramentas/testes/v79-analisar-meu-video.js",
+    "test:v80": "node ferramentas/testes/v80-criar-video-inspirado.js",
+    "test:v801": "node ferramentas/testes/v801-regressoes.js"
   },
-  "version": "6.9"
+  "version": "8.0.1"
 }
