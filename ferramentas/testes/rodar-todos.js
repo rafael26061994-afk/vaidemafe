@@ -50,6 +50,11 @@ etapa('Espelho dados/videos.json confere com o index.html', () => {
     { stdio: 'inherit' });
 });
 
+etapa('Regressões de segurança e UX da v8.0.1', () => {
+  execFileSync(process.execPath, [path.join(__dirname, 'v801-regressoes.js')],
+    { stdio: 'inherit' });
+});
+
 if (!process.argv.includes('--sem-navegador')) {
   etapa('Smoke em navegador real (desktop, escuro e celular)', () => {
     execFileSync(process.execPath, [path.join(__dirname, 'smoke.js')], { stdio: 'inherit' });
