@@ -1,3 +1,21 @@
+# Radar Criativo Mafê v8.0.4 — pesquisa e criação de vídeos
+
+Esta versão concentra o trabalho na área de vídeos:
+
+- O ranking pode ser montado por visualizações, curtidas, compartilhamentos, salvamentos, comentários ou conversão. Cada importação recebe um identificador de pesquisa; Buscar, Analisar e Criar usam o lote atual e mostram sua origem.
+- O importador aceita impressões e cliques de produto, CTR, pedidos atribuídos, taxa de conversão, GMV, tempo médio assistido e conclusão do vídeo. Métricas privadas de venda só entram quando o usuário importa um relatório autorizado do TikTok Shop Analytics; o Radar mostra que essa origem foi declarada e não autenticada.
+- Uma conta TikTok pessoal criada para pesquisa pode ser usada em navegação manual. O Radar não faz login, rastreia a conta nem lê dados privados. Não cole senha, token, cookie ou chave no Muse. Vídeos públicos de terceiros não revelam suas vendas.
+- Criar vídeo começa pela seleção de um produto cadastrado, carrega somente atributos confirmados e escolhe uma referência do lote atual conforme a meta. O pedido ao Muse gera um roteiro gravável curto, de 15 a 25 segundos, com cenas, ganchos e CTA alinhados ao objetivo. A gravação real com a voz dela é o padrão; a concordância específica continua obrigatória.
+- A análise do vídeo usa referências do lote atual da pesquisa. O envio ao endpoint de IA exige confirmação específica para o arquivo e mostra o destino antes da transferência.
+
+**Validação desta entrega:** testes estáticos e verificação do pacote executados; Chromium e capturas de navegador ainda dependem da execução no CI. Nada foi publicado no GitHub.
+
+Consulte RELATORIO-V8.0.4.md e MANUAL.md.
+
+Para testes locais sem navegador, use npm run test:sem-navegador. O CI do GitHub instala Chromium e executa os fluxos de interface.
+
+---
+
 # Radar Criativo Mafê
 
 - **v8.0.1 — correções de segurança da decisão, privacidade e UX após a auditoria da base v8.0.0 (local; arquivo único/offline preservado):** a amostra só é completa com fornecedor, três notas, prazo real (1–365 dias), custo final com frete e oito conferências físicas (fotos, medidas, material/cor, costuras, forro/bolsos, ferragens, alças/fixação e teste de uso); amostra incompleta bloqueia piloto e lote e limita confiança a Baixa. A homologação é vinculada ao mesmo fornecedor indicado na amostra. Registros antigos com responsável em texto livre são sanitizados; quando não há função verificável, a homologação volta a rascunho e precisa ser refeita. O formulário passa a armazenar função, não nome pessoal. Simulação financeira parcial ganha aviso explícito de que não autoriza lote. A ação de desfazer restauração fica visível no cartão principal de backup quando existe cópia reversível. Alvos de toque mobile das áreas receberam mínimo de 56px em botões, abas, links de navegação e controles expansíveis (summary). Validador da amostra compartilhado corretamente entre os módulos da decisão e da confiança. Testes executados nesta entrega: sintaxe 59 JS + 2 JSON; espelho de vídeos 26×34; regressões estáticas 19/19; navegador Chromium via `set_content` em 390×844 e 1280×900, navegando pelas cinco áreas nos modos Dia a dia e Completo, sem erros de JavaScript ou rolagem horizontal; maior página mobile observada 2.482px (2,94 telas); amostra incompleta resultou em “Validar amostra” (confiança 30), amostra completa isolada não aprovou compra (estado “Investigar”), migração de responsável pessoal removeu o nome e rebaixou homologação sem função para rascunho, e ação de desfazer ficou visível. Limites: não foi possível navegar por `file://`/HTTP local devido à política do Chromium do ambiente; o HTML foi inserido diretamente em `about:blank` com `localStorage` de teste simulado. Safari/iPhone, Android, leitor de tela e compra real não homologados.
@@ -119,6 +137,22 @@ cache em `sw.js` (`radar-mafe-vX.Y-N`) para o aplicativo atualizar.
 O painel não transcreve fala nem reconhece o produto na imagem. Se valer a pena, o caminho seguro é **fora do HTML**: um servidor próprio (ex.: função na Cloudflare ou Netlify) que recebe o vídeo, chama um serviço de transcrição e de visão com a chave guardada **no servidor**, e devolve JSON com: transcrição com tempos, contagem da palavra-chave na fala, momento em que o produto aparece e texto na tela. O Centro de Inteligência V4 já tem o campo de endereço e o contrato de resposta. Custos, privacidade (vídeo sai do aparelho) e consentimento precisam ser decididos antes. Nada disso foi implementado.
 
 ## Histórico
+
+### v8.0.4 — pesquisa e criação profissional de vídeo (local, aguardando aprovação)
+
+- Objetivo do ranking separado: visualizações, curtidas, compartilhamentos, salvamentos, comentários ou pedidos atribuídos.
+- Métricas ampliadas com origem, lote de pesquisa identificado e comparação do vídeo enviado com referências desse mesmo lote.
+- Conta pessoal limitada a pesquisa manual; métricas privadas só por importação de relatório Shop Analytics autorizado, sem alegar autenticação local.
+- Seleção rápida de produto cadastrado e roteiro de 15–25 segundos orientado à meta. Consentimento da esposa continua obrigatório antes do envio de vídeo/voz.
+- Testes de fonte e contratos executados; navegador e capturas ainda pendentes nesta máquina. Nada foi publicado.
+
+### v8.0.3 — interface guiada de Vídeos campeões (local, aguardando aprovação)
+
+- Três ferramentas em abas exclusivas; passos com Voltar/Continuar e valores preservados. Corrigido o erro de sintaxe que impedia Vídeos campeões de carregar.
+- Ranking começa com cinco resultados e oferece Ver mais.
+- Hoje compacta os cartões para mostrar três produtos; Claro/Escuro cabe no botão; prompts do Muse usam “Cole a resposta do Muse”.
+- Produtos com amostra incompleta listam as conferências que faltam.
+- Teste Chromium 390×844 e capturas adicionados ao workflow; execução visual ainda pendente.
 
 ### v6.2 — Pesquisa Avançada dentro do Radar (28/12/2026, local, aguardando aprovação)
 

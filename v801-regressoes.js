@@ -1,0 +1,1 @@
+#!/usr/bin/env node\n'use strict';\n// Compatibilidade: executa a bateria vigente da versão instalada.\nrequire('./v803-regressoes.js');\n

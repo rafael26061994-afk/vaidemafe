@@ -1,5 +1,5 @@
 {
-  "description": "Painel HTML de análise e criação de vídeos para o TikTok Shop da Mafê Bolsas (arquivo único, offline). Este package.json serve só para as ferramentas de teste.",
+  "description": "Painel principal em HTML único e offline para o Radar Criativo Mafê; ferramentas de manutenção, testes e documentação ficam no pacote.",
   "devDependencies": {
     "playwright-core": "^1.66.0"
   },
@@ -15,7 +15,12 @@
     "test:v78": "node ferramentas/testes/v78-videos-campeoes.js",
     "test:v79": "node ferramentas/testes/v79-analisar-meu-video.js",
     "test:v80": "node ferramentas/testes/v80-criar-video-inspirado.js",
-    "test:v801": "node ferramentas/testes/v801-regressoes.js"
+    "test:v801": "npm run test:v803",
+    "test:v802": "npm run test:v803",
+    "build": "node ferramentas/build.js",
+    "build:check": "node ferramentas/build.js --check",
+    "test:v803": "node ferramentas/testes/v803-regressoes.js && node ferramentas/testes/v803-profissional-plus.js",
+    "test:v804": "node ferramentas/testes/v804-video-profissional.js"
   },
-  "version": "8.0.1"
+  "version": "8.0.4"
 }

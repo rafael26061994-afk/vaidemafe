@@ -1,6 +1,6 @@
 # Manual do Radar Criativo Mafê
 
-Versão 8.0.1 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
+Versão 8.0.4 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
 sistema, em **Mais → Manual do Radar**. Os manuais antigos foram retirados
 do pacote e de dentro do sistema: este é o único que vale.
 
@@ -9,6 +9,8 @@ gravar, usando só os números que você registrou. Ele funciona sem
 internet, num arquivo só, e os dados ficam **só neste aparelho, sem
 conta**. Campo vazio aparece como **“não informado”** — nunca vira zero
 e nunca vira chute.
+
+O Radar ajuda a decidir qual bolsa comprar, quanto cobrar e qual vídeo gravar usando os números que você registra. O uso básico funciona sem internet; os dados ficam neste aparelho por padrão, sem conta. Análise de vídeo e sincronização são opcionais: antes de enviar, confira o destino e os dados indicados na tela. Campo vazio aparece como “não informado” — nunca vira zero nem chute.
 
 ## A tela Hoje
 
@@ -154,27 +156,44 @@ Se uma tela antiga for necessária, ela continua em “Ver detalhes” da
 esperar, siga o Faça agora da Hoje: ele já junta risco de dinheiro,
 decisão travada, prazo, trilha e melhoria opcional, nessa ordem.
 
-## Vídeos campeões (v7.8.0, Função 1)
+## Vídeos campeões (Funções 1–3)
 
-Em **Vídeos → 🏆 Vídeos campeões**: escolha bolsa ou mochila feminina, tamanho P/M/G ou o nome livre do produto e o período (7, 30 ou 90 dias). Copie o pedido gerado e cole para o Muse — ele já leva as regras: autorização por pesquisa, conta de pesquisa só de leitura, nunca inventar, origem de cada número, popularidade nunca é venda e parar em verificação. O Radar não acessa o TikTok.
+Em **Vídeos → 🏆 Vídeos campeões → Buscar**, escolha bolsa ou mochila, tamanho P/M/G e um produto cadastrado ou escreva o nome. Selecione período e objetivo: visualizações, curtidas, compartilhamentos, salvamentos, comentários ou vendas/conversão. Depois de copiar o pedido, o Radar cria um ID para essa pesquisa. Ao importar os resultados, o ranking abre esse lote; você também pode escolher todos os lotes.
 
-Quando o resultado voltar, cole o JSON ou a tabela (ou escolha o arquivo), confira a prévia linha por linha — linha com erro fica de fora e link repetido não duplica — e só então aplique os válidos. Dá para desfazer a última importação na mesma sessão. No ranking, ordene por visualizações, curtidas, salvamentos, compartilhamentos, comentários ou vendas; “não informado” vai para o fim, nunca conta como zero, e cada número mostra o selo de origem (exibido no TikTok, estimado por ferramenta nomeada ou não informado). Os detalhes de cada vídeo (data, duração, preço, gancho, estrutura, fala resumida e CTA) ficam recolhidos no cartão.
+A conta TikTok pessoal criada para pesquisa só pode ser usada por você em navegação manual. O Radar não entra na conta nem consulta dados privados. Não informe senha, token, cookie ou código ao Muse. Views e interações públicas não comprovam vendas. O ranking de conversão usa **pedidos atribuídos** somente quando vierem de relatório autorizado do TikTok Shop Analytics. O rótulo indica que a origem foi declarada no arquivo importado; o Radar não autentica o relatório.
 
-## Analisar meu vídeo (v7.9.0, Função 3)
+O importador aceita views, curtidas, salvamentos, compartilhamentos, comentários, impressões e cliques de produto, CTR, pedidos atribuídos, taxa de conversão, GMV, tempo médio assistido e taxa de conclusão. Abra **Detalhes e métricas avançadas** no cartão para ver o restante. Métrica vazia não vira zero; valores estimados são separados de dados públicos e de métricas de Shop Analytics declaradas.
 
-Em **Vídeos → 🏆 Vídeos campeões → 5. Analisar meu vídeo**: escolha o objetivo (curtidas, salvamentos, compartilhamentos, comentários ou vendas), bolsa ou mochila feminina, tamanho P/M/G/todos ou o nome livre do produto, e informe as métricas reais que já tem (opcional — campo vazio é **“não informado”**, nunca zero). Toque nos vídeos campeões que servirão de referência (ou declare outras, uma por linha): o pedido declara **quantas e quais** são; sem nenhuma, declara 0 e não há comparação.
+Em **Analisar meu vídeo**, o briefing compara com os melhores resultados do lote atual da pesquisa, de acordo com a meta escolhida. Se o lote não tem pedidos atribuídos autorizados, o Radar diz que não há benchmark de conversão; não troca essa ausência por popularidade. Antes de anexar o vídeo/voz da sua esposa a um serviço externo, confirme que ela autorizou aquele arquivo e aquele destino. O envio direto ao endpoint exige a caixa de autorização e uma segunda confirmação do destino. O Radar não envia o vídeo sem isso.
 
-Copie o pedido e envie **o seu vídeo junto no chat** com o Muse. A autorização do pedido vale só para aquela análise daquele vídeo — não autoriza publicar, gerar versão melhorada nem acessar conta alguma — e o pedido proíbe inventar número e fazer promessa ou previsão de resultado. O Radar não analisa o vídeo sozinho nem acessa o TikTok.
+Em **Criar vídeo**, escolha primeiro a meta e depois um produto cadastrado para carregar o nome e os atributos confirmados. O Radar escolhe a referência do lote atual conforme a meta. Para vendas sem dados atribuídos, uma referência pública pode inspirar a estrutura, mas fica marcada como popularidade e não prova conversão. O padrão é um roteiro de gravação real com a voz dela, curto (15–25 segundos), com 4–6 cenas, três ganchos alternativos e uma CTA de acordo com o objetivo:
 
-Quando o resultado voltar, cole o JSON ou a tabela (ou escolha o arquivo), confira a prévia linha por linha — linha com erro fica de fora e análise repetida não duplica — e aplique só as válidas; dá para desfazer a última importação na mesma sessão. O cartão da análise mostra a **nota por critério** (0 a 10; não avaliado fica “não avaliado”, nunca zero), **pontos positivos**, **pontos negativos**, **melhorias priorizadas** (hipóteses para testar, sem garantia), as **métricas reais incluídas** e as **referências usadas**.
+- Curtidas: identificação e reação real.
+- Compartilhamentos: situação útil ou reconhecível para enviar a alguém.
+- Salvamentos: demonstração consultável, como medidas ou o que cabe, usando fatos confirmados.
+- Comentários: pergunta específica e honesta após a demonstração.
+- Vendas/conversão: produto visível, benefício confirmado, uma objeção respondida e CTA clara para a oferta, sem prometer resultado.
 
-No fim do cartão, a pergunta **“Quer uma versão melhorada deste vídeo (Função 2)?”** só registra a sua intenção — **Sim**, **Não** ou **Depois**. Nada é gerado nesta seção; criar de verdade é na Função 2 abaixo.
+A concordância dela com esta criação é obrigatória antes de copiar o pedido. Se houver envio de foto, vídeo ou voz, o destino e os arquivos precisam de autorização específica. Clone e conteúdo gerado por IA exigem os passos de confirmação e rotulagem já apresentados na tela. Não basta trocar algumas palavras de um vídeo de referência: o conceito, a sequência e as falas precisam ser materialmente originais.
+
+Na interface guiada, **Buscar**, **Analisar meu vídeo** e **Criar vídeo** ficam em abas separadas. Use **Voltar** e **Continuar**; o texto permanece ao navegar. O ranking começa com cinco vídeos e **Ver mais** abre os seguintes.
 
 
-## Criar vídeo inspirado (v8.0.1, Função 2)
+## Plano & qualidade — v8.0.4
 
-Em **Vídeos → 🏆 Vídeos campeões → 6. Criar vídeo inspirado**: título, um campeão importado ou referência manual e o produto fiel (nome, tamanho, cor, material, capacidade — vazio = **não informado** — e fotos reais). Inspiração só de **gancho, ritmo e ordem**; o resto é novo, e copiar ou escapar de detecção é proibido. Se a IA alterar o produto, pare e confira contra as fotos reais.
+A aba **Mais → Gestão profissional → Plano & qualidade** conecta evidências, fornecedores, amostras, finanças e publicações. Ela organiza o trabalho e deixa pendências visíveis; aprovação final continua humana.
 
-Formatos: **a)** real com a voz dela; **b)** real sem áudio + clone da voz; **c)** clone de imagem + voz; **d)** foto animada. Em a/b, **roteiro cena a cena** (enquadramento, gesto, tempo, fala); em c/d, **roteiro + prévia** primeiro, final só após prévia aprovada e nova concordância.
+1. **Fornecedores e cotações:** um produto aceita vários fornecedores com IDs e revisões separados. Para comparar, preencha preço unitário, frete total, MOQ, prazo, origem e data. O custo posto exibido é preço unitário + frete dividido pelo MOQ; confirme impostos, taxas, embalagem e unidade nos documentos. A menor cotação não aprova compra.
+2. **Inspeções:** selecione o ID exato da amostra, não apenas o produto. Uma nova inspeção cria uma revisão e preserva até duas revisões anteriores, incluindo medidas, defeitos e fotos. O prazo de entrega é comparado com o prazo da mesma amostra.
+3. **Premissas financeiras:** o cenário base usa valores informados e conferidos pela equipe. A contribuição por pedido e o ponto de equilíbrio são projeções gerenciais; não são lucro realizado nem contabilidade reconciliada. Resultados observados por vídeo ficam em registros próprios e dependem do relatório e da atribuição da plataforma.
+4. **Inteligência:** a tela de pesquisas e a esteira leem o mesmo limite de atualidade configurado no motor. Link, origem, data e vendas públicas ainda dependem de conferência humana.
+5. **Planejador e métricas:** a pauta conserva o mesmo ID ao passar de Planejado para Produzido, Publicado e Medido. As edições mantêm revisões e mudanças de status. Métricas exigem plataforma, tráfego, janela, fonte e data; a coleta não pode anteceder a publicação.
+6. **Comparador A–D:** só agrupa vídeos com produto, objetivo, plataforma, tráfego, janela e faixa de idade do vídeo iguais. Conclusão e tempo médio são ponderados por visualizações e mostram registros e denominadores. O resultado é descritivo, não prova causal nem declara vencedor com amostra pequena.
+7. **Trilha e dossiê:** o dossiê reúne fornecedores, inspeção, premissas e eventos do produto. A trilha local registra IDs e impressões dos estados anterior/atual; exporte-a para revisão. Ela ajuda a detectar alterações acidentais, mas não é assinatura digital nem prova independente contra edição local.
+8. **Backup e restauração:** exportação, snapshots locais, importação e restauração V4 usam o mecanismo transacional do núcleo: validação, cópia do estado atual e retorno automático quando uma gravação falha. A restauração informa coleções ausentes. SHA-256 ajuda a detectar alteração acidental; não é assinatura e os arquivos não são cifrados.
 
-Antes de cada vídeo novo — e de qualquer clone — registre a **concordância datada** dela com aquela criação; mudar qualquer campo apaga a confirmação. Sem ela, o pedido fica bloqueado. O clone não afirma uso/teste que ela não fez, conteúdo com IA leva o **rótulo de IA** e em **live nunca** vai voz clonada ou gravada. Escolha Muse ou outra IA nomeada e liste os arquivos a enviar: o Radar mostra o destino e pede **autorização específica registrada** antes de copiar. O roteiro/prévia/resultado volta colado (JSON/tabela), com prévia e desfazer; resultado com clone sem rótulo, sem fidelidade conferida ou (c/d) sem prévia aprovada e concordância final fica de fora. O Radar não gera vídeo nem acessa o TikTok.
+**Privacidade e operação:** o uso básico é local-first e funciona offline. Enviar vídeo para análise ou sincronizar dados são funções opcionais de rede; antes do envio, confira destino e conteúdo descritos na confirmação. A aplicação não autentica usuários nem prova a veracidade das informações inseridas.
+
+**Manutenção:** o HTML final continua único e offline. A fonte da camada profissional fica em ferramentas/v81-profissional-plus.js; execute npm run build para atualizá-la dentro de index.html. Use npm run build:check para verificar o espelho.
+
+**Limites da entrega:** a bateria de Chromium roda no CI com Playwright instalado. Este pacote não foi homologado em Safari/iPhone, Android físico, leitor de tela, compra real nem reconciliação com extratos. A versão não recebe nota 10 sem essa evidência.
