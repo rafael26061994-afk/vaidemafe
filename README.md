@@ -1,4 +1,4 @@
-# Radar Criativo Mafê v8.0.6 — resposta e inicialização
+# Radar Criativo Mafê v8.3.1 — uso e inicialização
 
 ## Abrir o Radar
 
@@ -21,6 +21,25 @@ Esta versão concentra o trabalho na área de vídeos:
 Consulte RELATORIO-V8.0.6.md e MANUAL.md.
 
 Para testes locais sem navegador, use npm run test:sem-navegador. O CI do GitHub instala Chromium e executa os fluxos de interface.
+
+# Radar Criativo Mafê v8.3.1 — pacote de uso e manutenção
+
+O Radar é um painel local para a Mafê Bolsas. O arquivo principal continua sendo `index.html`, com uso diário offline e dados guardados no aparelho/navegador. Não exige conta, servidor ou sincronização.
+
+## Abrir
+
+Extraia o ZIP e abra `index.html` no Chrome ou Edge. Para publicar/atualizar no GitHub Pages, siga [`ABRIR-O-RADAR.md`](ABRIR-O-RADAR.md).
+
+## Manutenção e testes
+
+- `npm run build`: incorpora `v81-profissional-plus.js` ao HTML principal.
+- `npm run build:check`: verifica se a fonte e o HTML estão sincronizados.
+- `npm run test:sem-navegador`: executa as verificações estáticas, de dados e de segurança.
+- `npm test`: executa a suíte completa, incluindo os testes de navegador (requer dependência `playwright-core` e Chromium).
+
+Consulte [`MANUAL.md`](MANUAL.md) e [`RELATORIO-FINAL.md`](RELATORIO-FINAL.md).
+
+**Nota:** a importação rápida de bolsas aceita CSV/tabela colada. A importação de referências de vídeos campeões também contempla XLSX. Para uma planilha de produtos, salve no Excel como CSV antes de importar.
 
 ---
 

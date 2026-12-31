@@ -1,6 +1,6 @@
 # Manual do Radar Criativo Mafê
 
-Versão 8.3.0 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
+Versão 8.3.1 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
 sistema, em **Mais → Manual do Radar**. Os manuais antigos foram retirados
 do pacote e de dentro do sistema: este é o único que vale.
 
@@ -172,7 +172,7 @@ Em **Buscar**, passo 3, há dois caminhos que se completam. **Modo A:** copie o 
 
 Em **Analisar meu vídeo**, escolha primeiro o objetivo — curtidas, salvamentos, compartilhamentos ou vendas. O Radar seleciona automaticamente até 5 campeões cadastrados de melhor desempenho nesse objetivo (compatíveis com tipo/tamanho quando possível), declarando quantos e quais, com métrica e origem; vendas de ferramenta entram como estimativa rotulada. Você pode ajustar a seleção. Copie o pedido e envie o seu vídeo junto no chat: a autorização vale só para aquela análise. O resultado importado traz nota por gancho dos primeiros 3 segundos, ritmo, demonstração do produto, CTA e legenda, positivos, negativos, plano de melhorias priorizado e métricas reais (vazio = não informado), sem promessa nem previsão. O botão **Gerar Nova Versão Melhorada** só prepara o pedido com as regras da Função 2 — nada é processado sem sua aprovação explícita antes de gerar, usar clone, enviar arquivos ou gastar créditos.
 
-### Variação Original Anti-Plágio (v8.3.0, Etapa 3)
+### Variação Original Anti-Plágio (v8.3.1, Etapa 3)
 
 Em cada cartão do ranking de **Buscar**, o botão **Criar Variação Original (Anti-Plágio)** abre **Criar vídeo** com aquele campeão como referência. Preserve somente **gancho, ritmo e ordem das cenas**; troque apresentadora, cenário (campo **Cenário novo**, obrigatório nesta variação) e produto pelo produto cadastrado fiel, com roteiro, fala, texto na tela e legenda **novos e substancialmente diferentes** — não é reescrita leve. Formatos a–d, concordância datada dela antes de clone/cada vídeo, prévia antes do final em c/d e autorização específica de envio continuam obrigatórios; mudar referência, produto, formato, destino ou arquivos apaga as confirmações. Em **6.6.1**, escolha **HeyGen**, **Kling AI** ou **CapCut** para baixar/copiar o pacote de prompts com arquivos listados; sem concordância/autorização o pacote fica bloqueado e o Radar não envia nada. Conteúdo com clone/IA leva rótulo de IA e live nunca usa voz clonada ou gravada.
 
@@ -191,7 +191,7 @@ A concordância dela com esta criação é obrigatória antes de copiar o pedido
 Na interface guiada, **Buscar**, **Analisar meu vídeo** e **Criar vídeo** ficam em abas separadas. Use **Voltar** e **Continuar**; o texto permanece ao navegar. O ranking começa com cinco vídeos e **Ver mais** abre os seguintes.
 
 
-## Plano & qualidade — v8.3.0
+## Plano & qualidade — v8.3.1
 
 A aba **Mais → Gestão profissional → Plano & qualidade** conecta evidências, fornecedores, amostras, finanças e publicações. Ela organiza o trabalho e deixa pendências visíveis; aprovação final continua humana.
 
@@ -208,6 +208,6 @@ No celular, botões, campos, listas de escolha, caixas de marcar (pelo rótulo) 
 
 **Privacidade e operação:** o uso básico é local-first e funciona offline. Enviar vídeo para análise ou sincronizar dados são funções opcionais de rede; antes do envio, confira destino e conteúdo descritos na confirmação. A aplicação não autentica usuários nem prova a veracidade das informações inseridas.
 
-**Manutenção:** o HTML final continua único e offline. A fonte da camada profissional fica em ferramentas/v81-profissional-plus.js; execute npm run build para atualizá-la dentro de index.html. Use npm run build:check para verificar o espelho.
+**Manutenção:** o HTML final continua único e offline. A fonte da camada profissional fica em v81-profissional-plus.js; execute npm run build para atualizá-la dentro de index.html. Use npm run build:check para verificar o espelho.
 
 **Limites da entrega:** a bateria de Chromium roda no CI com Playwright instalado. Este pacote não foi homologado em Safari/iPhone, Android físico, leitor de tela, compra real nem reconciliação com extratos. A versão não recebe nota 10 sem essa evidência.
