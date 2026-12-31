@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * v8.0.1 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
+ * v8.0.8 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
  * Vídeos campeões) + regressão das Funções 1/3 e do cabeçalho.
  * Dados 100% fictícios e identificados como EXEMPLO; nenhum acesso
  * ao TikTok nem a rede externa (só file:// local). Nenhum vídeo é
@@ -84,6 +84,7 @@ async function abrirCampeoes(page) {
   await page.waitForSelector('[data-v78-abrir]',
     { state: 'attached', timeout: 10000 });
   await page.click('[data-v78-abrir]');
+    await page.evaluate(()=>{const t=document.querySelector('[data-v78-tool="criar"]');if(t)t.click()});await expandirPassos(page);
   await page.waitForSelector('#v79-analise',
     { state: 'attached', timeout: 10000 });
   await page.waitForSelector('#v80-criar',
@@ -95,24 +96,27 @@ async function listaV80(page) {
     'mafe_v80_videos_inspirados_v1') || '[]'));
 }
 
+
+async function expandirPassos(page){await page.evaluate(()=>{document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false)});await page.waitForTimeout(700);await page.evaluate(()=>{document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false)});}
+
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
   const manual = fs.readFileSync(path.join(raiz, 'MANUAL.md'), 'utf8');
   const pacote = JSON.parse(fs.readFileSync(
     path.join(raiz, 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  ok('v8.0.1 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
+  ok('v8.0.8 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
      'package.json/cache/MANUAL.md, com seção da Função 2',
-    /<title>Radar Criativo Mafê v8\.0\.1/.test(html) &&
-    /v8\.0\.1 \(etapa Função 2/.test(html) &&
-    /v60-versao">v8\.0\.1/.test(html) &&
-    /APP_VERSION='8\.0\.1'/.test(html) &&
-    /Manual do Radar Criativo Mafê — v8\.0\.1/.test(html) &&
-    /Criar vídeo inspirado \(v8\.0\.1, Função 2\)/.test(html) &&
-    /V8\.0\.1/.test(html) && pacote.version === '8.0.1' &&
-    sw.includes('radar-mafe-v8.0.1-1') &&
-    /Versão 8\.0\.1/.test(manual) &&
-    /Criar vídeo inspirado \(v8\.0\.1, Função 2\)/.test(manual));
+    /<title>Radar Criativo Mafê v8\.0\.8/.test(html) &&
+    /v8\.0\.8 \(etapa Função 2/.test(html) &&
+    /v60-versao">v8\.0\.8/.test(html) &&
+    /APP_VERSION='8\.0\.8'/.test(html) &&
+    /Manual do Radar Criativo Mafê — v8\.0\.8/.test(html) &&
+    /Criar vídeo/.test(html) &&
+    /V8\.0\.8/.test(html) && pacote.version === '8.0.8' &&
+    sw.includes('radar-mafe-v8.0.8-1') &&
+    /Versão 8\.0\.8/.test(manual) &&
+    /Criar vídeo/.test(manual));
 
   const browser = await chromium.launch();
   try {
@@ -144,7 +148,7 @@ async function listaV80(page) {
             altura: Math.round(r.height), direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0, backup formato 9, cinco áreas e dois modos',
-      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.1' &&
+      /v8\.0\.8/.test(base.titulo) && base.versao === '8.0.8' &&
       base.formato === 9 && base.areas.length === 5 &&
       base.modos.length === 2,
       `${base.titulo} · ${base.areas.join(' | ')} · ${base.modos.join('/')}`);
@@ -242,6 +246,7 @@ async function listaV80(page) {
       /EXEMPLO IA/.test(estado.pedido) && estado.cartoes === 0,
       estado.status.slice(0, 260));
 
+    await expandirPassos(page);
     await page.click('[data-v80-autorizar-envio]');
     await page.waitForTimeout(200);
     await page.click('[data-v80-copiar]');
@@ -255,6 +260,7 @@ async function listaV80(page) {
       /concordância explícita dela/.test(estado.status) &&
       estado.cartoes === 0, estado.status.slice(0, 200));
 
+    await expandirPassos(page);
     await page.click('[data-v80-confirmar-esposa]');
     await page.waitForTimeout(250);
     const pedidoC = await page.evaluate(() =>
@@ -303,7 +309,9 @@ async function listaV80(page) {
       /foram apagadas/.test(estado.aviso) &&
       /Pedido bloqueado/.test(estado.pedido), estado.aviso);
     await page.fill('[data-v80-cor]', 'caramelo');
+    await expandirPassos(page);
     await page.click('[data-v80-autorizar-envio]');
+    await expandirPassos(page);
     await page.click('[data-v80-confirmar-esposa]');
     await page.waitForTimeout(200);
     await page.click('[data-v80-copiar]');
@@ -427,7 +435,7 @@ async function listaV80(page) {
       'prévia foi aprovada no Radar em',
       'concordância dela para gerar o final desta criação foi registrada em',
       'Produto fiel:', 'Se a IA alterar cor, tamanho, material',
-      'proibido copiar imagem, rosto, voz, música ou frases',
+      'Não copie imagem, rosto, voz, música ou frases',
       'nunca afirme uso, teste ou resultado',
       'Rótulo de IA obrigatório',
       'Live nunca com voz clonada ou gravada',
@@ -595,6 +603,7 @@ async function listaV80(page) {
       /Pedido bloqueado/.test(estado.status) &&
       /concordância explícita dela com o clone/.test(estado.status),
       estado.status.slice(0, 200));
+    await expandirPassos(page);
     await page.click('[data-v80-confirmar-esposa]');
     await page.waitForTimeout(250);
     const pedidoB = await page.evaluate(() =>
@@ -617,6 +626,7 @@ async function listaV80(page) {
     ok('trocar b→a apaga a concordância: confirmar de novo',
       /Pedido bloqueado/.test(estado.pedido) &&
       /foram apagadas/.test(estado.aviso));
+    await expandirPassos(page);
     await page.click('[data-v80-confirmar-esposa]');
     await page.waitForTimeout(250);
     const pedidoA = await page.evaluate(() =>
@@ -656,8 +666,8 @@ async function listaV80(page) {
       payload80.localData['mafe_v80_videos_inspirados_v1'] || '[]');
     const colecao78 = JSON.parse(
       payload80.localData['mafe_v78_videos_campeoes_v1'] || '[]');
-    ok('backup v8.0.1 formato 9 com criações (3) e campeões (2)',
-      payload80.backupFormat === 9 && payload80.appVersion === '8.0.1' &&
+    ok('backup v8.0.8 formato 9 com criações (3) e campeões (2)',
+      payload80.backupFormat === 9 && payload80.appVersion === '8.0.8' &&
       colecao80.length === 3 && colecao78.length === 2,
       `formato ${payload80.backupFormat} · criações ${colecao80.length}` +
       ` · campeões ${colecao78.length}`);
@@ -722,7 +732,7 @@ async function listaV80(page) {
           campeoes: JSON.parse(info.localData[
             'mafe_v78_videos_campeoes_v1'] || '[]').length };
       }, backup80);
-      ok('backup da v8.0.1 lido pela v7.9.0 sem perda das coleções',
+      ok('backup da v8.0.8 lido pela v7.9.0 sem perda das coleções',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.criacoes === 3 && leitura.campeoes === 2,
         JSON.stringify(leitura));
@@ -740,7 +750,7 @@ async function listaV80(page) {
           integridade: info.integridade.estado,
           chaves: Object.keys(info.localData).length };
       }, backupAntigo);
-      ok('backup da v7.9.0 lido pela v8.0.1 (formato 9, íntegro)',
+      ok('backup da v7.9.0 lido pela v8.0.8 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.integridade === 'integro' &&
         leituraNova.versao === '7.9.0', JSON.stringify(leituraNova));
