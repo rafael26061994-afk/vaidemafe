@@ -1,4 +1,4 @@
-# Radar Criativo Mafê v8.4.0 — uso e inicialização
+# Radar Criativo Mafê v8.4.1 — uso e inicialização
 
 ## Abrir o Radar
 
@@ -22,7 +22,7 @@ Consulte RELATORIO-V8.0.6.md e MANUAL.md.
 
 Para testes locais sem navegador, use npm run test:sem-navegador. O CI do GitHub instala Chromium e executa os fluxos de interface.
 
-# Radar Criativo Mafê v8.4.0 — pacote de uso e manutenção
+# Radar Criativo Mafê v8.4.1 — pacote de uso e manutenção
 
 O Radar é um painel local para a Mafê Bolsas. O arquivo principal continua sendo `index.html`, com uso diário offline e dados guardados no aparelho/navegador. Não exige conta, servidor ou sincronização.
 
