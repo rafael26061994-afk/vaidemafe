@@ -98,6 +98,9 @@ async function irArea(page, area) {
   await page.waitForTimeout(350);
 }
 
+
+async function expandirPassos(page){await page.evaluate(()=>{document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false)});await page.waitForTimeout(700);await page.evaluate(()=>{document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false)});}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -132,7 +135,7 @@ async function irArea(page, area) {
             direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0 e backup formato 9',
-      /v8\.0\.1/.test(base.titulo) && base.versao === '8.0.1' &&
+      /v8\.0\.8/.test(base.titulo) && base.versao === '8.0.8' &&
       base.formato === 9, `${base.titulo} · formato ${base.formato}`);
     ok('cinco áreas e dois modos preservados',
       base.areas.length === 5 && base.modos.length === 2,
@@ -164,6 +167,7 @@ async function irArea(page, area) {
       /Vídeos campeões/.test(botao.texto) && /nenhum vídeo/.test(botao.texto),
       `${botao.texto} · ${Math.round(botao.altura)}px`);
     await page.click('[data-v78-abrir]');
+    await expandirPassos(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(saida, '02-videos-campeoes-vazio-390.png') });
 
@@ -315,7 +319,7 @@ async function irArea(page, area) {
     const colecao = JSON.parse(
       payload78.localData['mafe_v78_videos_campeoes_v1'] || '[]');
     ok('backup v8.0 formato 9 com a coleção de vídeos campeões',
-      payload78.backupFormat === 9 && payload78.appVersion === '8.0.1' &&
+      payload78.backupFormat === 9 && payload78.appVersion === '8.0.8' &&
       colecao.length === 3,
       `formato ${payload78.backupFormat} · ${colecao.length} registros`);
 
@@ -340,6 +344,7 @@ async function irArea(page, area) {
     }, null);
     await irArea(desk.page, 'videos');
     await desk.page.click('[data-v78-abrir]');
+    await expandirPassos(desk.page);
     await desk.page.fill('[data-v78-importar]',
       JSON.stringify(EXEMPLO.slice(0, 2)));
     await desk.page.click('[data-v78-conferir]');

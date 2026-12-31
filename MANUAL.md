@@ -1,6 +1,6 @@
 # Manual do Radar Criativo Mafê
 
-Versão 8.0.6 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
+Versão 8.0.8 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
 sistema, em **Mais → Manual do Radar**. Os manuais antigos foram retirados
 do pacote e de dentro do sistema: este é o único que vale.
 
@@ -179,9 +179,11 @@ A concordância dela com esta criação é obrigatória antes de copiar o pedido
 Na interface guiada, **Buscar**, **Analisar meu vídeo** e **Criar vídeo** ficam em abas separadas. Use **Voltar** e **Continuar**; o texto permanece ao navegar. O ranking começa com cinco vídeos e **Ver mais** abre os seguintes.
 
 
-## Plano & qualidade — v8.0.6
+## Plano & qualidade — v8.0.8
 
 A aba **Mais → Gestão profissional → Plano & qualidade** conecta evidências, fornecedores, amostras, finanças e publicações. Ela organiza o trabalho e deixa pendências visíveis; aprovação final continua humana.
+
+No celular, botões, campos, listas de escolha, caixas de marcar (pelo rótulo) e links-botão têm alvo de toque de pelo menos 56 px, para usar com uma mão. Ao tocar em **Copiar o pedido** em Vídeos campeões, o botão e o aviso confirmam na hora se copiou ou se o texto ficou selecionado para copiar na mão.
 
 1. **Fornecedores e cotações:** um produto aceita vários fornecedores com IDs e revisões separados. Para comparar, preencha preço unitário, frete total, MOQ, prazo, origem e data. O custo posto exibido é preço unitário + frete dividido pelo MOQ; confirme impostos, taxas, embalagem e unidade nos documentos. A menor cotação não aprova compra.
 2. **Inspeções:** selecione o ID exato da amostra, não apenas o produto. Uma nova inspeção cria uma revisão e preserva até duas revisões anteriores, incluindo medidas, defeitos e fotos. O prazo de entrega é comparado com o prazo da mesma amostra.
