@@ -4,7 +4,7 @@
  * Vídeos campeões) + regressão da Função 1 e do cabeçalho mobile.
  * Dados 100% fictícios e identificados como EXEMPLO; nenhum acesso
  * ao TikTok nem a rede externa (só file:// local). A pergunta
- * final só registra a intenção; criar é na Função 2 (v8.3.0).
+ * final só registra a intenção; criar é na Função 2 (v8.3.1).
  * Uso: node ferramentas/testes/v79-analisar-meu-video.js [index.html] [pasta-capturas]
  */
 'use strict';
@@ -122,17 +122,17 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
   const pacote = JSON.parse(fs.readFileSync(
     path.join(raiz, 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  ok('v8.3.0 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
+  ok('v8.3.1 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
      'package.json/cache/MANUAL.md, com seção da Função 3',
-    /<title>Radar Criativo Mafê v8\.3\.0/.test(html) &&
-    /v8\.3\.0 \(Etapa 3 — Variação Original/.test(html) &&
-    /v60-versao">v8\.3\.0/.test(html) &&
-    /APP_VERSION='8\.3\.0'/.test(html) &&
-    /Manual do Radar Criativo Mafê — v8\.3\.0/.test(html) &&
+    /<title>Radar Criativo Mafê v8\.3\.1/.test(html) &&
+    /v8\.3\.1 \(Etapa 3 — Variação Original/.test(html) &&
+    /v60-versao">v8\.3\.1/.test(html) &&
+    /APP_VERSION='8\.3\.1'/.test(html) &&
+    /Manual do Radar Criativo Mafê — v8\.3\.1/.test(html) &&
     /Analisar meu vídeo/.test(html) &&
-    /V8\.3\.0/.test(html) && pacote.version === '8.3.0' &&
-    sw.includes('radar-mafe-v8.3.0-1') &&
-    /Versão 8\.3\.0/.test(manual) &&
+    /V8\.3\.1/.test(html) && pacote.version === '8.3.1' &&
+    sw.includes('radar-mafe-v8.3.1-2') &&
+    /Versão 8\.3\.1/.test(manual) &&
     /Analisar meu vídeo/.test(manual));
 
   const browser = await chromium.launch();
@@ -165,7 +165,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
             altura: Math.round(r.height), direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0, backup formato 9, cinco áreas e dois modos',
-      /v8\.3\.0/.test(base.titulo) && base.versao === '8.3.0' &&
+      /v8\.3\.1/.test(base.titulo) && base.versao === '8.3.1' &&
       base.formato === 9 && base.areas.length === 5 &&
       base.modos.length === 2,
       `${base.titulo} · ${base.areas.join(' | ')} · ${base.modos.join('/')}`);
@@ -486,8 +486,8 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
       payload79.localData['mafe_v79_analises_meu_video_v1'] || '[]');
     const colecao78 = JSON.parse(
       payload79.localData['mafe_v78_videos_campeoes_v1'] || '[]');
-    ok('backup v8.3.0 formato 9 com análises (3) e campeões (2)',
-      payload79.backupFormat === 9 && payload79.appVersion === '8.3.0' &&
+    ok('backup v8.3.1 formato 9 com análises (3) e campeões (2)',
+      payload79.backupFormat === 9 && payload79.appVersion === '8.3.1' &&
       colecao79.length === 3 && colecao78.length === 2,
       `formato ${payload79.backupFormat} · análises ${colecao79.length}` +
       ` · campeões ${colecao78.length}`);
@@ -550,7 +550,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
           campeoes: JSON.parse(info.localData[
             'mafe_v78_videos_campeoes_v1'] || '[]').length };
       }, backup79);
-      ok('backup da v8.3.0 lido pela v7.9.0 sem perda das coleções',
+      ok('backup da v8.3.1 lido pela v7.9.0 sem perda das coleções',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.analises === 3 && leitura.campeoes === 2,
         JSON.stringify(leitura));
@@ -568,7 +568,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
           integridade: info.integridade.estado,
           chaves: Object.keys(info.localData).length };
       }, backupAntigo);
-      ok('backup da v7.9.0 lido pela v8.3.0 (formato 9, íntegro)',
+      ok('backup da v7.9.0 lido pela v8.3.1 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.integridade === 'integro' &&
         leituraNova.versao === '7.9.0', JSON.stringify(leituraNova));

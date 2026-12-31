@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.3.0 Etapa 3 — Variação Original Anti-Plágio. EXEMPLO fictício. */
+/* v8.3.1 Etapa 3 — Variação Original Anti-Plágio. EXEMPLO fictício. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -29,9 +29,9 @@ async function videos(page){
  await page.evaluate(()=>document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false));}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.3.0 Etapa 3 em título/APP_VERSION/manual',
-  /v8\.3\.0 — Variação Original/.test(html)&&/APP_VERSION='8\.3\.0'/.test(html)&&
-  /Variação Original Anti-Plágio \(v8\.3\.0, Etapa 3\)/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
+ ok('v8.3.1 Etapa 3 em título/APP_VERSION/manual',
+  /v8\.3\.1 — Variação Original/.test(html)&&/APP_VERSION='8\.3\.1'/.test(html)&&
+  /Variação Original Anti-Plágio \(v8\.3\.1, Etapa 3\)/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
  const browser=await chromium.launch();
  try{
   const mob=await abrir(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});

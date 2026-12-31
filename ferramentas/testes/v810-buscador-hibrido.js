@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.3.0 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
+/* v8.3.1 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
    modelo CSV, importação CSV/XLSX no aparelho com prévia, fonte
    declarada, mapeamento Kalodata/FastMoss, estimativas rotuladas,
    ordenação por conversão estimada, desfazer, abas, 390x844 e
@@ -159,8 +159,8 @@ async function expandirPassos(page) {
         document.body.scrollWidth) - innerWidth,
       modelo: window.RadarV78 && window.RadarV78.MODELO_CSV
     }));
-    ok('390px: v8.3.0, backup 9, cinco áreas, sem rolagem horizontal',
-      /v8\.3\.0/.test(base.titulo) && base.versao === '8.3.0' &&
+    ok('390px: v8.3.1, backup 9, cinco áreas, sem rolagem horizontal',
+      /v8\.3\.1/.test(base.titulo) && base.versao === '8.3.1' &&
       base.formato === 9 && base.areas === 5 && base.overflow <= 2,
       JSON.stringify(base).slice(0, 200));
     ok('colunas exatas do modelo CSV', base.modelo === MODELO, base.modelo);
@@ -423,15 +423,15 @@ async function expandirPassos(page) {
     ok('390px: zero erros de console/página', mob.erros.length === 0,
       [...new Set(mob.erros)].join(' | ') || 'nenhum');
 
-    /* backup da v8.3.0 (formato 9, com estimativas) */
+    /* backup da v8.3.1 (formato 9, com estimativas) */
     const backupNovo = await mob.page.evaluate(async () => {
       const { payload } = await window.RadarV5.montarBackup();
       return JSON.stringify(payload);
     });
     const payloadNovo = JSON.parse(backupNovo);
-    ok('backup v8.3.0 formato 9 com a coleção de campeões',
+    ok('backup v8.3.1 formato 9 com a coleção de campeões',
       payloadNovo.backupFormat === 9 &&
-      payloadNovo.appVersion === '8.3.0' &&
+      payloadNovo.appVersion === '8.3.1' &&
       JSON.parse(payloadNovo.localData[
         'mafe_v78_videos_campeoes_v1'] || '[]').length === 3);
     await mob.context.close();
@@ -495,7 +495,7 @@ async function expandirPassos(page) {
             lista[0].metricas.vendasEstimadas &&
             lista[0].metricas.vendasEstimadas.valor };
       }, backupNovo);
-      ok('backup v8.3.0 lido pela v8.0.8 sem perda (formato 9)',
+      ok('backup v8.3.1 lido pela v8.0.8 sem perda (formato 9)',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.registros === 3 && leitura.estimativa === 120,
         JSON.stringify(leitura));
@@ -511,7 +511,7 @@ async function expandirPassos(page) {
         return { formato: info.formato, versao: info.appVersion,
           integridade: info.integridade.estado };
       }, backupAntigo);
-      ok('backup v8.0.8 lido pela v8.3.0 (formato 9, íntegro)',
+      ok('backup v8.0.8 lido pela v8.3.1 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.versao === '8.0.8' &&
         leituraNova.integridade === 'integro',
@@ -521,7 +521,7 @@ async function expandirPassos(page) {
   } finally {
     await browser.close();
   }
-  console.log(falhas ? `\n${falhas} teste(s) da v8.3.0 com falha.`
-    : '\nTodos os testes da v8.3.0 aprovados.');
+  console.log(falhas ? `\n${falhas} teste(s) da v8.3.1 com falha.`
+    : '\nTodos os testes da v8.3.1 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

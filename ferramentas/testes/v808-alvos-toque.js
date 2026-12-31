@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.3.0 — alvos de toque >=56px no celular nas sub-telas citadas
+/* v8.3.1 — alvos de toque >=56px no celular nas sub-telas citadas
    pela auditoria (trilha, fornecedores, Dinheiro, Novo vídeo, Guia,
    Curso, Calendário, Pesquisa Avançada), feedback visível do
    "Copiar o pedido", Hoje com 5 produtos, cabeçalho em uma linha,
@@ -30,7 +30,7 @@ const quebrados = scriptsTeste.filter(([, cmd]) =>
   [...cmd.matchAll(/ferramentas\/testes\/([\w.-]+\.js)/g)]
     .some(m => !fs.existsSync(path.join(raiz, 'ferramentas', 'testes', m[1]))));
 ok('scripts test* apontam só para suítes existentes',
-  quebrados.length === 0 && pkg.version === '8.3.0',
+  quebrados.length === 0 && pkg.version === '8.3.1',
   quebrados.map(([n]) => n).join(',') || 'nenhum quebrado');
 
 const MEDIR = (seletor) => {
@@ -84,8 +84,8 @@ const MEDIR = (seletor) => {
     overflow: Math.max(document.documentElement.scrollWidth,
       document.body.scrollWidth) - innerWidth
   }));
-  ok('390px: v8.3.0, backup 9, cinco áreas, sem rolagem horizontal',
-    base.versao === '8.3.0' && base.formato === 9 && base.areas === 5 &&
+  ok('390px: v8.3.1, backup 9, cinco áreas, sem rolagem horizontal',
+    base.versao === '8.3.1' && base.formato === 9 && base.areas === 5 &&
     base.overflow <= 2, JSON.stringify(base));
 
   const cab = await page.evaluate(() => {
@@ -319,15 +319,15 @@ const MEDIR = (seletor) => {
     overflow: Math.max(document.documentElement.scrollWidth,
       document.body.scrollWidth) - innerWidth
   }));
-  ok('1280px: v8.3.0, backup 9, cinco áreas, sem rolagem horizontal',
-    pc.versao === '8.3.0' && pc.formato === 9 && pc.areas === 5 &&
+  ok('1280px: v8.3.1, backup 9, cinco áreas, sem rolagem horizontal',
+    pc.versao === '8.3.1' && pc.formato === 9 && pc.areas === 5 &&
     pc.overflow <= 2, JSON.stringify(pc));
   await page2.screenshot({ path: path.join(saida, 'hoje-computador.png') });
   ok('1280px: zero erros de console/página', erros2.length === 0,
     [...new Set(erros2)].join(' | ') || 'nenhum');
   await ctx2.close();
   await browser.close();
-  console.log(falhas ? `\n${falhas} falha(s) na v8.3.0.` :
-    '\nTodas as verificações da v8.3.0 aprovadas.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.3.1.` :
+    '\nTodas as verificações da v8.3.1 aprovadas.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
