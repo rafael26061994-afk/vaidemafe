@@ -114,7 +114,7 @@ async function conferirTela(browser, rotulo, opcoes, captura) {
       temRadarV5: !!window.RadarV5,
       versao: window.RadarV5 ? window.RadarV5.APP_VERSION : null,
     }));
-    registrar(`${rotulo}: título e versão`, /v8\.3\.1/.test(info.titulo), info.titulo);
+    registrar(`${rotulo}: título e versão`, /v8\.4\.0/.test(info.titulo), info.titulo);
     registrar(`${rotulo}: painel carregou`, info.secoes >= 50 && info.temRadarV5,
       `${info.secoes} seções · versão ${info.versao}`);
     registrar(`${rotulo}: sem rolagem horizontal`,
@@ -3491,7 +3491,7 @@ async function fase62(browser) {
     });
     registrar('v6.2 botão Pesquisa Avançada visível no Início, alvo grande, versão no título',
       /Pesquisa Avançada/.test(inicio.texto) && inicio.altura >= 54 &&
-      /v8\.3\.1/.test(inicio.titulo) && inicio.versao === '8.3.1' &&
+      /v8\.4\.0/.test(inicio.titulo) && inicio.versao === '8.4.0' &&
       inicio.rolagem <= inicio.largura + 2,
       `alvo ${inicio.altura}px · ${inicio.titulo}`);
     fs.mkdirSync(saida, { recursive: true });
@@ -3955,7 +3955,7 @@ async function fase63(browser) {
     });
     registrar('v6.3 botão Curso Sabrina Nunes no Início, alvo grande, versão no título',
       /Curso Sabrina Nunes/.test(inicio.texto) && /0 de 8 etapas/.test(inicio.texto) &&
-      inicio.altura >= 54 && /v8\.3\.1/.test(inicio.titulo) && inicio.versao === '8.3.1' &&
+      inicio.altura >= 54 && /v8\.4\.0/.test(inicio.titulo) && inicio.versao === '8.4.0' &&
       inicio.rolagem <= inicio.largura + 2,
       `alvo ${inicio.altura}px · ${inicio.titulo}`);
 
@@ -4282,7 +4282,7 @@ async function fase64(browser) {
       ini.cats===6 && ini.plats===0 && ini.pers===0 && ini.iniciar &&
       /TikTok Shop Brasil/.test(ini.texto) && /3 blocos separados/.test(ini.texto) &&
       /Bolsas femininas médias · Shopee · últimos 30 dias/.test(ini.texto) &&
-      /v8\.3\.1/.test(ini.titulo) && ini.versao==='8.3.1' && ini.rolagem<=ini.largura+2,
+      /v8\.4\.0/.test(ini.titulo) && ini.versao==='8.4.0' && ini.rolagem<=ini.largura+2,
       JSON.stringify(ini).slice(0,220));
     await page.click('[data-v62-categoria="bolsas-pequenas"]');
     const hab = await page.evaluate(() => !document.querySelector('[data-v62-iniciar]').disabled);
@@ -4405,7 +4405,7 @@ async function fase65(browser) {
       /Como ler:/.test(g.texto) && /O que decidir com isso:/.test(g.texto) &&
       /Evitar por enquanto/.test(g.texto) && /Bolsa Saco Antiga/.test(g.texto) &&
       g.barras>=8 && g.cartoes===3 && g.glossario &&
-      /v8\.3\.1/.test(g.titulo) && g.versao==='8.3.1' && g.rolagem<=g.largura+2,
+      /v8\.4\.0/.test(g.titulo) && g.versao==='8.4.0' && g.rolagem<=g.largura+2,
       JSON.stringify({barras:g.barras,cartoes:g.cartoes,rolagem:g.rolagem}).slice(0,200));
     registrar('v6.5 segurança: nome escapado e link javascript não vira clicável',
       !g.perigosoHtml && !g.linkPerigoso && /Modelo Perigoso/.test(g.secao));
@@ -4517,7 +4517,7 @@ async function fase66(browser) {
       f.links[4].href==='https://www.mercadolivre.com.br/mais-vendidos' &&
       f.links[5].href==='https://www.amazon.com.br/gp/bestsellers/fashion/' &&
       f.links.every(l=>l.target==='_blank' && /noopener/.test(l.rel)) &&
-      /v8\.3\.1/.test(f.titulo) && f.versao==='8.3.1' && f.rolagem<=f.largura+2,
+      /v8\.4\.0/.test(f.titulo) && f.versao==='8.4.0' && f.rolagem<=f.largura+2,
       JSON.stringify(f.links).slice(0,240));
     fs.mkdirSync(saida,{recursive:true});
     await page.evaluate(()=>document.querySelector('[data-v66-fontes]').scrollIntoView());
@@ -4703,7 +4703,7 @@ async function fase67(browser) {
       ini.alertas === 3 && /Modelo que vende acabando/.test(ini.textoAlertas) &&
       /só 2 unidades/.test(ini.textoAlertas) && /sem números de 48 h/.test(ini.textoAlertas) &&
       /Amostra pedida parada/.test(ini.textoAlertas) && /há 10 dias/.test(ini.textoAlertas) &&
-      ini.botoesDiario === 1 && /v8\.3\.1/.test(ini.titulo) && ini.versao === '8.3.1' &&
+      ini.botoesDiario === 1 && /v8\.4\.0/.test(ini.titulo) && ini.versao === '8.4.0' &&
       rIni.rolagem <= rIni.largura + 2,
       JSON.stringify(ini).slice(0, 240));
     await page.evaluate(() => document.querySelector('[data-v67-alertas]').scrollIntoView());
@@ -5112,7 +5112,7 @@ async function fase68(browser) {
       /fora do fluxo padrão/.test(tela.texto) &&
       /onde a Mafê vai vender/.test(tela.texto) &&
       /cruzamento entre fontes/.test(tela.texto) &&
-      /v8\.3\.1/.test(tela.titulo) && tela.versao === '8.3.1' &&
+      /v8\.4\.0/.test(tela.titulo) && tela.versao === '8.4.0' &&
       tela.rolagem <= tela.largura + 2,
       JSON.stringify(tela.itens).slice(0, 240));
     registrar('v6.8 conta: orientação honesta sem login embutido (pública sem conta; conta só fora do Radar, navegador seguro, só leitura, sem guardar senha)',
@@ -5320,7 +5320,7 @@ async function fase68(browser) {
     });
     registrar('v6.8 computador 1280px: plataformas em 2 colunas, orientação de conta visível, sem rolagem horizontal',
       d.colunas === 2 && d.itens === 4 && d.conta &&
-      /v8\.3\.1/.test(d.titulo) && d.versao === '8.3.1' && d.rolagem <= d.largura + 2,
+      /v8\.4\.0/.test(d.titulo) && d.versao === '8.4.0' && d.rolagem <= d.largura + 2,
       JSON.stringify(d));
     await desk.page.evaluate(() => document.querySelector('[data-v68-ordem]').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -5377,7 +5377,7 @@ async function fase69(browser) {
       tela.linksFontes[1] === 'https://www.kalodata.com/product' &&
       /mascarados/.test(tela.texto) && /posição e nome no ranking/.test(tela.texto) &&
       tela.rels.every(r => /noopener/.test(r) && /_blank/.test(r)) &&
-      tela.senhas === 0 && /v8\.3\.1/.test(tela.titulo) && tela.versao === '8.3.1' &&
+      tela.senhas === 0 && /v8\.4\.0/.test(tela.titulo) && tela.versao === '8.4.0' &&
       tela.rolagem <= tela.largura + 2,
       JSON.stringify(tela.itens).slice(0, 240));
     await page.evaluate(() => document.querySelector('[data-v66-fontes]').scrollIntoView());
@@ -5555,7 +5555,7 @@ async function fase69(browser) {
     registrar('v6.9 computador 1280px: tabela de 9 colunas, fontes em 2 colunas, sem rolagem horizontal',
       d.colunas === 2 && d.itens === 4 && d.cabecalhos === 9 &&
       /11\.100/.test(d.texto) && /não exibido/.test(d.texto) &&
-      /v8\.3\.1/.test(d.titulo) && d.versao === '8.3.1' && d.rolagem <= d.largura + 2,
+      /v8\.4\.0/.test(d.titulo) && d.versao === '8.4.0' && d.rolagem <= d.largura + 2,
       JSON.stringify({ c: d.colunas, i: d.itens, h: d.cabecalhos, r: d.rolagem }));
     await desk.page.evaluate(() => document.querySelector('[data-v69-tabela]').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -5587,7 +5587,7 @@ async function fase641(browser) {
       registrar(`v7.4 Dia a dia ${largura}px: sem vazio de 260px, centrado, nav de desktop no topo`,
         si.conteudo.x < 130 && Math.abs(si.conteudo.x - (largura - si.conteudo.right)) <= 2 &&
         si.nav.y < 200 && si.navPos === 'sticky' && si.rolagem <= largura + 2 &&
-        /v8\.3\.1/.test(si.titulo) && si.versao === '8.3.1', JSON.stringify(si).slice(0, 220));
+        /v8\.4\.0/.test(si.titulo) && si.versao === '8.4.0', JSON.stringify(si).slice(0, 220));
       await page.screenshot({ path: path.join(saida, `v641-computador-simples-${largura}.png`) });
       await page.evaluate(() => window.RadarV74.abrirSecao('curso-sabrina-nunes')); await page.waitForTimeout(700);
       const cu = await medir();
@@ -5653,7 +5653,7 @@ async function fase70(browser) {
     });
     registrar('v7.1 Central sem dados: frase exata de dados insuficientes, versão e sem rolagem (390px)',
       /Dados insuficientes para recomendar uma decisão\./.test(vazio.texto) &&
-      vazio.visivel && /v8\.3\.1/.test(vazio.titulo) && vazio.versao === '8.3.1' &&
+      vazio.visivel && /v8\.4\.0/.test(vazio.titulo) && vazio.versao === '8.4.0' &&
       vazio.formato === 9 && vazio.rolagem <= vazio.largura + 2,
       JSON.stringify({ r: vazio.rolagem, l: vazio.largura }));
     await page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
@@ -5920,7 +5920,7 @@ async function fase70(browser) {
           .find(r => r.id === 'v70-p-2812') || {}).modelos };
     });
     registrar('v7.1 backup formato 9 aditivo e pesquisa fictícia legível',
-      backup.formato === 9 && backup.versao === '8.3.1' &&
+      backup.formato === 9 && backup.versao === '8.4.0' &&
       backup.chaves.includes('mafe_v70_conteudos') &&
       backup.chaves.includes('mafe_v70_financeiro') &&
       backup.chaves.includes('mafe_v70_coletas') &&
@@ -5954,7 +5954,7 @@ async function fase70(browser) {
       largura: innerWidth, titulo: document.title, versao: window.RadarV5.APP_VERSION,
     }));
     registrar('v7.1 computador 1280px: Central sem rolagem, texto escapado, sem script injetado',
-      d.rolagem <= d.largura + 2 && /v8\.3\.1/.test(d.titulo) && d.versao === '8.3.1' &&
+      d.rolagem <= d.largura + 2 && /v8\.4\.0/.test(d.titulo) && d.versao === '8.4.0' &&
       d.scriptsInjetados === 0 && /Bolsa <script>/.test(d.texto),
       JSON.stringify({ r: d.rolagem, l: d.largura }));
     await desk.page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
@@ -5998,7 +5998,7 @@ async function fase71(browser) {
     registrar('v7.1 cabeçalho celular 390px: uma linha, altura ≤ 84px, alvos ≥ 44px (fase 59 corrigida)',
       cab.altura <= 84 && Math.abs(cab.topoTitulo - cab.topoZoom) <= 12 &&
       Math.abs(cab.topoZoom - cab.topoToggle) <= 6 && cab.menorAlvo >= 44 &&
-      cab.rolagem <= cab.largura + 2 && /v8\.3\.1/.test(cab.titulo) && cab.versao === '8.3.1' &&
+      cab.rolagem <= cab.largura + 2 && /v8\.4\.0/.test(cab.titulo) && cab.versao === '8.4.0' &&
       cab.modos === 'Dia a dia|Completo',
       JSON.stringify(cab));
     await page.screenshot({ path: path.join(saida, 'v71-celular-inicio.png') });
@@ -6326,7 +6326,7 @@ async function fase71(browser) {
         chaves: Object.keys(b.localData).filter(k => k.indexOf('mafe_v71_') === 0) };
     });
     registrar('v7.1 backup formato 9 aditivo com vínculos e fornecedores',
-      backup.formato === 9 && backup.versao === '8.3.1' &&
+      backup.formato === 9 && backup.versao === '8.4.0' &&
       backup.chaves.includes('mafe_v71_vinculos') &&
       backup.chaves.includes('mafe_v71_fornecedores'), JSON.stringify(backup.chaves));
     // Importação com dado FICTÍCIO rotulado e isolado (nenhum dado de
@@ -6417,7 +6417,7 @@ async function fase71(browser) {
       curso: document.querySelector('#v74-area-mais [data-v74-abrir="curso-sabrina-nunes"]').textContent.trim(),
       central: !!document.getElementById('central-inteligencia') }));
     registrar('v7.4 computador 1280px: sem rolagem, Curso no menu de Mais, Central presente',
-      d.rolagem <= d.largura + 2 && /v8\.3\.1/.test(d.titulo) && d.versao === '8.3.1' &&
+      d.rolagem <= d.largura + 2 && /v8\.4\.0/.test(d.titulo) && d.versao === '8.4.0' &&
       /Curso Sabrina Nunes/.test(d.curso) && d.central, JSON.stringify(d));
     await desk.page.evaluate(() => document.getElementById('central-inteligencia').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -6606,7 +6606,7 @@ async function fase72(browser) {
         rotina: JSON.parse(localStorage.getItem('mafe_v72_rotina') || '[]').length };
     });
     registrar('v7.2 backup: adulterado bloqueado, segredo/endpoint fora, __proto__ inerte, mesclar preserva',
-      backup72.formato === 9 && backup72.versao === '8.3.1' &&
+      backup72.formato === 9 && backup72.versao === '8.4.0' &&
       backup72.chaves.includes('mafe_v72_rotina') && backup72.integridade === 'alterado' &&
       !backup72.chavesImportadas.includes('mafe_v4_ai_token') &&
       !backup72.chavesImportadas.includes('mafe_v4_ai_endpoint') &&
@@ -6691,7 +6691,7 @@ async function fase72(browser) {
       rotina: !!document.getElementById('rotina-15'),
       central: !!document.getElementById('central-inteligencia') }));
     registrar('v7.2 computador 1280px: sem rolagem, Central e Rotina presentes',
-      d.rolagem <= d.largura + 2 && /v8\.3\.1/.test(d.titulo) && d.versao === '8.3.1' &&
+      d.rolagem <= d.largura + 2 && /v8\.4\.0/.test(d.titulo) && d.versao === '8.4.0' &&
       d.rotina && d.central, JSON.stringify(d));
     await desk.page.evaluate(() => document.getElementById('rotina-15').scrollIntoView());
     await desk.page.waitForTimeout(400);
@@ -6749,7 +6749,7 @@ async function fase721(browser) {
       semNada.faltando.some(f => /homologação explícita/.test(f)) &&
       semNada.faltando.some(f => /cenário financeiro REAL/.test(f)) &&
       semNada.score <= 69 && /^média \(sem homologação/.test(semNada.confianca) &&
-      semNada.versao === '8.3.1' && /v8\.3\.1/.test(semNada.titulo),
+      semNada.versao === '8.4.0' && /v8\.4\.0/.test(semNada.titulo),
       JSON.stringify(semNada));
     // só homologação: continua sem aprovar e sem confiança alta
     await page.evaluate((id) => {
@@ -6800,7 +6800,7 @@ async function fase721(browser) {
         lidoHomolog: Object.keys(info.localData).includes('mafe_v72_homologacao_fornecedor') };
     });
     registrar('v7.2.1 backup formato 9 com homologação, legível na volta',
-      backup.formato === 9 && backup.versao === '8.3.1' &&
+      backup.formato === 9 && backup.versao === '8.4.0' &&
       backup.temHomolog && backup.lidoHomolog, JSON.stringify(backup));
     registrar('v7.2.1 celular: zero erros de console e zero diálogos nativos',
       erros.length === 0 && dialogosNativos.length === 0,
@@ -6861,7 +6861,7 @@ async function fase73(browser) {
       registrar(`v7.3.1 primeira abertura limpa ${rotulo}: sem mafe_v58_tour, Hoje visível, modal oculto, um só botão principal forte`,
         antes.chaveTour === null && antes.modalOculto &&
         antes.hojeVisivel && antes.principaisVisiveis.length === 1 &&
-        antes.versao === '8.3.1', JSON.stringify(antes));
+        antes.versao === '8.4.0', JSON.stringify(antes));
       registrar(`v7.3.1 Como funciona ${rotulo}: botão secundário discreto na Hoje, alvo ≥48px, sem fundo forte`,
         antes.comoTexto === 'Como funciona' && antes.comoAltura >= 48 &&
         /rgba\(0, 0, 0, 0\)|transparent/.test(antes.comoFundo) &&
@@ -7215,8 +7215,8 @@ async function fase73(browser) {
     });
     registrar('v7.3.1 computador 1280px: Hoje em duas colunas, um principal, sem rolagem horizontal, versão 7.3.1',
       d.visivel && d.principais === 1 && d.duasColunas &&
-      d.rolagem <= d.largura + 2 && /v8\.3\.1/.test(d.titulo) &&
-      d.versao === '8.3.1', JSON.stringify(d));
+      d.rolagem <= d.largura + 2 && /v8\.4\.0/.test(d.titulo) &&
+      d.versao === '8.4.0', JSON.stringify(d));
     await desk.page.screenshot({ path: path.join(saida, 'v73-computador-hoje-exemplo.png') });
     registrar('v7.3 computador: zero erros de console e zero diálogos nativos',
       desk.erros.length === 0 && desk.dialogosNativos.length === 0,
@@ -7398,7 +7398,7 @@ async function fase73(browser) {
         backup721.formato === 9 && backup721.versao === '7.2.1' &&
         restaurado.integridade === 'integro' &&
         restaurado.candidatos === 1 && restaurado.produtos === 1 && naHoje &&
-        restaurado.formato73 === 9 && restaurado.versao73 === '8.3.1',
+        restaurado.formato73 === 9 && restaurado.versao73 === '8.4.0',
         JSON.stringify({ de: backup721.versao, para: restaurado.versao73,
           integridade: restaurado.integridade }));
       registrar('v7.3 backup cruzado: zero erros de console e zero diálogos nativos',
@@ -7467,7 +7467,7 @@ async function fase74(browser) {
       topo.principais[0].altura >= 56 &&
       topo.backup && /rgba\(0, 0, 0, 0\)|transparent/.test(topo.backup.fundo) &&
       topo.backup.altura >= 48 && topo.comoFunciona >= 48 &&
-      topo.versao === '8.3.1' && /v8\.3\.1/.test(topo.titulo),
+      topo.versao === '8.4.0' && /v8\.4\.0/.test(topo.titulo),
       JSON.stringify(topo.principais));
 
     for (const modo of ['dia-a-dia', 'completo']) {
@@ -7795,7 +7795,7 @@ async function fase74(browser) {
         restaurado.integridade === 'integro' &&
         restaurado.candidatos === 1 && restaurado.produtos === 1 &&
         restaurado.modoAntigo === 'avancado' &&
-        restaurado.formato74 === 9 && restaurado.versao74 === '8.3.1' &&
+        restaurado.formato74 === 9 && restaurado.versao74 === '8.4.0' &&
         depois.modo === 'completo' && depois.naHoje,
         JSON.stringify({ de: backupAntigo.versao, modo: depois.modo }));
       registrar('v7.4 backup cruzado ' + tag + ': zero erros e zero diálogos',
@@ -7834,7 +7834,7 @@ async function fase75(browser) {
         .replace(/\s+/g, ' '),
     }));
     registrar('v7.5 Hoje preservada: v7.6 em título/h1/APP_VERSION, um Faça agora, tour sem abrir sozinho, Saiba mais nos blocos',
-      topo.versao === '8.3.1' && /v8\.3\.1/.test(topo.titulo) &&
+      topo.versao === '8.4.0' && /v8\.4\.0/.test(topo.titulo) &&
       /<h1>Radar Criativo Mafê <small[^>]*>v7\.6\.3<\/small><\/h1>/.test(fonte) &&
       topo.principais === 1 && topo.tourOculto &&
       topo.saibaHoje >= 1 && !/v7\.2\.1|v7\.4/.test(topo.textoHoje),
@@ -7896,7 +7896,7 @@ async function fase75(browser) {
         }
         if (area === 'mais' && modo === 'dia-a-dia') {
           registrar('v7.5 E Mais: versão, etapa e formato do backup ficam no Saiba mais (sobre), sem apagar informação',
-            /v8\.3\.1/.test(m.saibaTexto) && /etapa 4 de 4/.test(m.saibaTexto) &&
+            /v8\.4\.0/.test(m.saibaTexto) && /etapa 4 de 4/.test(m.saibaTexto) &&
             /manual único/.test(m.saibaTexto) && /formato 9/.test(m.saibaTexto) &&
             /Curso Sabrina Nunes/.test(m.saibaTexto), '');
         }
@@ -8272,7 +8272,7 @@ async function fase75(browser) {
         backupAntigo.formato === 9 &&
         restaurado.integridade === 'integro' &&
         restaurado.candidatos === 1 && restaurado.produtos === 1 &&
-        restaurado.formato75 === 9 && restaurado.versao75 === '8.3.1' &&
+        restaurado.formato75 === 9 && restaurado.versao75 === '8.4.0' &&
         depois.naHoje,
         JSON.stringify({ de: backupAntigo.versao }));
       registrar('v7.5 backup cruzado ' + tag + ': zero erros e zero diálogos',
@@ -8312,7 +8312,7 @@ async function fase76(browser) {
   registrar('v7.6.1 H manual antigo fora de dentro do sistema: sem entrada, sem conteúdo, sem CSS; id antigo só no redirecionamento',
     !/Manual completo de uso|id="guiaManual"|MANUAL-START|MANUAL-END|mafe-manual|Manual de uso — do analisar|Guia e manual|id="manual-estrategista"/.test(fonte) &&
     (fonte.match(/manual-estrategista/g) || []).length <= 3 &&
-    /v8\.3\.1/.test(fonte) && /correção do item H/.test(fonte), '');
+    /v8\.4\.0/.test(fonte) && /correção do item H/.test(fonte), '');
   registrar('v7.6 H manuais antigos retirados do pacote e MANUAL.md único com todas as seções (2 a 4 páginas)',
     /Versão 7\.6\.3/.test(manualMd) &&
     antigos.every(a => !fs.existsSync(path.join(raiz, a))) &&
@@ -8349,7 +8349,7 @@ async function fase76(browser) {
       };
     });
     registrar('v7.6 Hoje sem dados: v7.6 em título/APP_VERSION, um Faça agora, tour sem abrir, Nenhum backup feito em destaque com botão só de contorno',
-      topo.versao === '8.3.1' && /v8\.3\.1/.test(topo.titulo) &&
+      topo.versao === '8.4.0' && /v8\.4\.0/.test(topo.titulo) &&
       /<h1>Radar Criativo Mafê <small[^>]*>v7\.6\.3<\/small><\/h1>/.test(fonte) &&
       topo.principais === 1 && topo.tourOculto &&
       topo.estado === 'nunca' && topo.destaque &&
@@ -8684,7 +8684,7 @@ async function fase76(browser) {
         backupAntigo.formato === 9 &&
         restaurado.integridade === 'integro' &&
         restaurado.candidatos === 1 && restaurado.produtos === 1 &&
-        restaurado.formato76 === 9 && restaurado.versao76 === '8.3.1' &&
+        restaurado.formato76 === 9 && restaurado.versao76 === '8.4.0' &&
         depois.naHoje,
         JSON.stringify({ de: backupAntigo.versao }));
       registrar('v7.6 backup cruzado ' + tag + ': zero erros e zero diálogos',
@@ -8773,7 +8773,7 @@ async function fase762(browser) {
     });
     const visiveis = m.itens.filter(i => i.bottom <= m.nav.top);
     registrar('v7.6.2 Hoje 390x844 com 5 produtos: Faça agora inteiro e pelo menos 3 produtos sem rolar (pixels)',
-      m.versao === '8.3.1' && /v8\.3\.1/.test(m.titulo) &&
+      m.versao === '8.4.0' && /v8\.4\.0/.test(m.titulo) &&
       m.scrollY === 0 && m.principal.top >= 0 &&
       m.principal.bottom <= m.nav.top && visiveis.length >= 3 &&
       m.itens.length === 5 && m.itens.every(i => i.altura >= 56) &&
@@ -8965,7 +8965,7 @@ async function fase762(browser) {
     });
     const payload = JSON.parse(backupComArquivado);
     registrar('v7.6.2 backup formato 9 inclui mafe_v762_arquivados',
-      payload.backupFormat === 9 && payload.appVersion === '8.3.1' &&
+      payload.backupFormat === 9 && payload.appVersion === '8.4.0' &&
       !!(payload.localData && payload.localData.mafe_v762_arquivados),
       'formato ' + payload.backupFormat + ' · versão ' + payload.appVersion);
 
@@ -9249,7 +9249,7 @@ async function fase763(browser) {
     });
     const visiveis = m.itens.filter(i => i.bottom <= m.nav.top);
     registrar('v7.6.3 Hoje 390x844, 5 produtos e Não avançar no Faça agora: ação + pelo menos 3 produtos sem rolar (pixels)',
-      m.versao === '8.3.1' && m.scrollY === 0 && m.itens.length === 5 &&
+      m.versao === '8.4.0' && m.scrollY === 0 && m.itens.length === 5 &&
       m.principal.bottom <= m.nav.top && visiveis.length >= 3 &&
       m.itens.every(i => i.altura >= 56) && m.rolagem <= m.largura + 2,
       `Faça agora bloco ${m.bloco.top}-${m.bloco.bottom}px · principal ` +
@@ -9295,7 +9295,7 @@ async function fase763(browser) {
     });
     registrar('v7.6.3 arquivar segue igual e backup formato 9 compatível',
       depois.acao !== 'Não avançar com este modelo' &&
-      depois.formato === 9 && depois.versao === '8.3.1' && depois.arquivados,
+      depois.formato === 9 && depois.versao === '8.4.0' && depois.arquivados,
       JSON.stringify(depois));
     registrar('v7.6.3 celular: zero erros e zero diálogos nativos',
       cel.erros.length === 0 && cel.dialogosNativos.length === 0,
