@@ -1,6 +1,6 @@
 # Manual do Radar Criativo Mafê
 
-Versão 8.0.8 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
+Versão 8.3.0 · Manual único (2 a 4 páginas). O mesmo manual fica dentro do
 sistema, em **Mais → Manual do Radar**. Os manuais antigos foram retirados
 do pacote e de dentro do sistema: este é o único que vale.
 
@@ -164,6 +164,18 @@ A conta TikTok pessoal criada para pesquisa só pode ser usada por você em nave
 
 O importador aceita views, curtidas, salvamentos, compartilhamentos, comentários, impressões e cliques de produto, CTR, pedidos atribuídos, taxa de conversão, GMV, tempo médio assistido e taxa de conclusão. Abra **Detalhes e métricas avançadas** no cartão para ver o restante. Métrica vazia não vira zero; valores estimados são separados de dados públicos e de métricas de Shop Analytics declaradas.
 
+### Buscador Híbrido (v8.1.0, Etapa 1)
+
+Em **Buscar**, passo 3, há dois caminhos que se completam. **Modo A:** copie o pedido e cole para o Muse — vale só para aquela pesquisa, com a conta de pesquisa separada somente leitura (nunca curtir, comentar, seguir, publicar ou comprar, nunca a conta da loja); se aparecer verificação, pare. **Planilha:** toque em **Baixar Modelo CSV** (colunas `link_video,categoria,tamanho,nome_produto,visualizacoes,curtidas,salvamentos,compartilhamentos,comentarios,vendas_estimadas,receita_estimada`), preencha uma linha por vídeo ou exporte do Kalodata/FastMoss, declare a **fonte dos números** (planilha manual, Kalodata, FastMoss ou outra nomeada) e use **Importar Planilha CSV/XLSX**. O arquivo é lido **neste aparelho**, sem servidor nem envio. A prévia mostra quais colunas foram reconhecidas (inclusive nomes comuns do Kalodata/FastMoss em português e inglês), o erro de cada linha e só aplica as linhas válidas, sem duplicar link; **Desfazer a última importação** volta atrás na mesma sessão. Célula vazia é “não informado”, nunca zero; número sem origem declarada vira erro da linha. **Vendas e receita vindas de ferramenta são sempre estimativas rotuladas** (“estimativa de Kalodata — não é venda exibida”), e a ordenação por **conversão estimada** prioriza vendas estimadas e depois receita estimada. Filtros de bolsa/mochila, tamanho P/M/G e nome livre continuam no passo 1. Popularidade nunca é venda.
+
+### Auditoria Cruzada (v8.2.0, Etapa 2)
+
+Em **Analisar meu vídeo**, escolha primeiro o objetivo — curtidas, salvamentos, compartilhamentos ou vendas. O Radar seleciona automaticamente até 5 campeões cadastrados de melhor desempenho nesse objetivo (compatíveis com tipo/tamanho quando possível), declarando quantos e quais, com métrica e origem; vendas de ferramenta entram como estimativa rotulada. Você pode ajustar a seleção. Copie o pedido e envie o seu vídeo junto no chat: a autorização vale só para aquela análise. O resultado importado traz nota por gancho dos primeiros 3 segundos, ritmo, demonstração do produto, CTA e legenda, positivos, negativos, plano de melhorias priorizado e métricas reais (vazio = não informado), sem promessa nem previsão. O botão **Gerar Nova Versão Melhorada** só prepara o pedido com as regras da Função 2 — nada é processado sem sua aprovação explícita antes de gerar, usar clone, enviar arquivos ou gastar créditos.
+
+### Variação Original Anti-Plágio (v8.3.0, Etapa 3)
+
+Em cada cartão do ranking de **Buscar**, o botão **Criar Variação Original (Anti-Plágio)** abre **Criar vídeo** com aquele campeão como referência. Preserve somente **gancho, ritmo e ordem das cenas**; troque apresentadora, cenário (campo **Cenário novo**, obrigatório nesta variação) e produto pelo produto cadastrado fiel, com roteiro, fala, texto na tela e legenda **novos e substancialmente diferentes** — não é reescrita leve. Formatos a–d, concordância datada dela antes de clone/cada vídeo, prévia antes do final em c/d e autorização específica de envio continuam obrigatórios; mudar referência, produto, formato, destino ou arquivos apaga as confirmações. Em **6.6.1**, escolha **HeyGen**, **Kling AI** ou **CapCut** para baixar/copiar o pacote de prompts com arquivos listados; sem concordância/autorização o pacote fica bloqueado e o Radar não envia nada. Conteúdo com clone/IA leva rótulo de IA e live nunca usa voz clonada ou gravada.
+
 Em **Analisar meu vídeo**, o briefing compara com os melhores resultados do lote atual da pesquisa, de acordo com a meta escolhida. Se o lote não tem pedidos atribuídos autorizados, o Radar diz que não há benchmark de conversão; não troca essa ausência por popularidade. Antes de anexar o vídeo/voz da sua esposa a um serviço externo, confirme que ela autorizou aquele arquivo e aquele destino. O envio direto ao endpoint exige a caixa de autorização e uma segunda confirmação do destino. O Radar não envia o vídeo sem isso.
 
 Em **Criar vídeo**, escolha primeiro a meta e depois um produto cadastrado para carregar o nome e os atributos confirmados. O Radar escolhe a referência do lote atual conforme a meta. Para vendas sem dados atribuídos, uma referência pública pode inspirar a estrutura, mas fica marcada como popularidade e não prova conversão. O padrão é um roteiro de gravação real com a voz dela, curto (15–25 segundos), com 4–6 cenas, três ganchos alternativos e uma CTA de acordo com o objetivo:
@@ -179,7 +191,7 @@ A concordância dela com esta criação é obrigatória antes de copiar o pedido
 Na interface guiada, **Buscar**, **Analisar meu vídeo** e **Criar vídeo** ficam em abas separadas. Use **Voltar** e **Continuar**; o texto permanece ao navegar. O ranking começa com cinco vídeos e **Ver mais** abre os seguintes.
 
 
-## Plano & qualidade — v8.0.8
+## Plano & qualidade — v8.3.0
 
 A aba **Mais → Gestão profissional → Plano & qualidade** conecta evidências, fornecedores, amostras, finanças e publicações. Ela organiza o trabalho e deixa pendências visíveis; aprovação final continua humana.
 
