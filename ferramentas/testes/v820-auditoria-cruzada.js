@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.4.0 Etapa 2 — Auditoria Cruzada. Dados fictícios EXEMPLO. */
+/* v8.4.1 Etapa 2 — Auditoria Cruzada. Dados fictícios EXEMPLO. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -45,8 +45,8 @@ async function analisar(page){
  await page.waitForTimeout(300);}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.4.0 em título/APP_VERSION e Auditoria Cruzada no manual',
-  /v8\.4\.0 — Variação Original/.test(html)&&/APP_VERSION='8\.4\.0'/.test(html)&&/Auditoria Cruzada \(v8\.2\.0/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
+ ok('v8.4.1 em título/APP_VERSION e Auditoria Cruzada no manual',
+  /v8\.4\.1 — Variação Original/.test(html)&&/APP_VERSION='8\.4\.1'/.test(html)&&/Auditoria Cruzada \(v8\.2\.0/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
  const browser=await chromium.launch();
  try{
   const mob=await abrir(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
