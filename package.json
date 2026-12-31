@@ -23,7 +23,8 @@
     "test:v808": "node ferramentas/testes/v808-alvos-toque.js",
     "test:v810": "node ferramentas/testes/v810-buscador-hibrido.js",
     "test:v820": "node ferramentas/testes/v820-auditoria-cruzada.js",
-    "test:v830": "node ferramentas/testes/v830-variacao-original.js"
+    "test:v830": "node ferramentas/testes/v830-variacao-original.js",
+    "test:v840": "node ferramentas/testes/v840-pesquisa-worker.js"
   },
-  "version": "8.3.1"
+  "version": "8.4.0"
 }

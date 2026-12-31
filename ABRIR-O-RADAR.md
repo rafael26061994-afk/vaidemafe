@@ -1,4 +1,4 @@
-# Abrir e atualizar o Radar Criativo Mafê v8.3.1
+# Abrir e atualizar o Radar Criativo Mafê v8.4.0
 
 ## Abrir no computador
 
