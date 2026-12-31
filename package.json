@@ -20,7 +20,10 @@
     "build": "node ferramentas/build.js",
     "build:check": "node ferramentas/build.js --check",
     "test:v807": "node ferramentas/testes/v807-videos-campeoes.js",
-    "test:v808": "node ferramentas/testes/v808-alvos-toque.js"
+    "test:v808": "node ferramentas/testes/v808-alvos-toque.js",
+    "test:v810": "node ferramentas/testes/v810-buscador-hibrido.js",
+    "test:v820": "node ferramentas/testes/v820-auditoria-cruzada.js",
+    "test:v830": "node ferramentas/testes/v830-variacao-original.js"
   },
-  "version": "8.0.8"
+  "version": "8.3.0"
 }
