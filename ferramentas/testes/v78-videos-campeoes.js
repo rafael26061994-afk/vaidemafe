@@ -135,7 +135,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
             direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0 e backup formato 9',
-      /v8\.4\.1/.test(base.titulo) && base.versao === '8.4.1' &&
+      /v8\.6\.3/.test(base.titulo) && base.versao === '8.6.3' &&
       base.formato === 9, `${base.titulo} · formato ${base.formato}`);
     ok('cinco áreas e dois modos preservados',
       base.areas.length === 5 && base.modos.length === 2,
@@ -164,7 +164,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
     });
     ok('botão grande 🏆 Vídeos campeões na área Vídeos',
       botao.visivel && botao.altura >= 56 &&
-      /Vídeos campeões/.test(botao.texto) && /nenhum vídeo/.test(botao.texto),
+      /Vídeos campeões/.test(botao.texto) && /5 vídeos no ranking/.test(botao.texto),
       `${botao.texto} · ${Math.round(botao.altura)}px`);
     await page.click('[data-v78-abrir]');
     await expandirPassos(page);
@@ -306,7 +306,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
         preco: c && c.preco };
     });
     ok('tabela aplicada: "1,2 mil" = 1200, vendas vazia = não informado',
-      tabela.total === 3 && tabela.views === 1200 &&
+      tabela.total === 8 && tabela.views === 1200 &&
       tabela.vendas === null && tabela.preco === 59.9,
       JSON.stringify(tabela));
 
@@ -319,8 +319,8 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
     const colecao = JSON.parse(
       payload78.localData['mafe_v78_videos_campeoes_v1'] || '[]');
     ok('backup v8.0 formato 9 com a coleção de vídeos campeões',
-      payload78.backupFormat === 9 && payload78.appVersion === '8.4.1' &&
-      colecao.length === 3,
+      payload78.backupFormat === 9 && payload78.appVersion === '8.6.3' &&
+      colecao.length === 8,
       `formato ${payload78.backupFormat} · ${colecao.length} registros`);
 
     /* Gestão profissional em Mais + manual único com a Função 1 */
@@ -387,7 +387,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
       }, backup78);
       ok(`backup da v8.0 lido pela ${rotulo} sem perda da coleção nova`,
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
-        leitura.registros === 3, JSON.stringify(leitura));
+        leitura.registros === 8, JSON.stringify(leitura));
       const backupAntigo = await antiga.page.evaluate(async () => {
         const { payload } = await window.RadarV5.montarBackup();
         return JSON.stringify(payload);

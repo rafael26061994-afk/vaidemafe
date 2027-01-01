@@ -1,4 +1,4 @@
-# Radar Criativo Mafê v8.4.1 — uso e inicialização
+# Radar Criativo Mafê v8.6.3 — uso e inicialização
 
 ## Abrir o Radar
 
@@ -22,7 +22,7 @@ Consulte RELATORIO-V8.0.6.md e MANUAL.md.
 
 Para testes locais sem navegador, use npm run test:sem-navegador. O CI do GitHub instala Chromium e executa os fluxos de interface.
 
-# Radar Criativo Mafê v8.4.1 — pacote de uso e manutenção
+# Radar Criativo Mafê v8.6.3 — pacote de uso e manutenção
 
 O Radar é um painel local para a Mafê Bolsas. O arquivo principal continua sendo `index.html`, com uso diário offline e dados guardados no aparelho/navegador. Não exige conta, servidor ou sincronização.
 
@@ -324,3 +324,10 @@ Novas funções
 
 ### v4.1
 - Roteiro por foto e objetivo, nota do vídeo (áudio e gravação), 6 tipos de gancho, cadastro de produto, metas e rotina. Tudo roda no navegador, sem enviar arquivos.
+
+
+## Worker Serper.dev (v8.6.3)
+
+O código pronto para colar no Cloudflare e as instruções do segredo `SERPER_API_KEY` estão em `cloudflare/worker.js` e `cloudflare/README.md`. Na v8.6.3, no TikTok Shop o Worker faz 3 consultas Serper.dev separadas (vídeos pelo `/videos`, produtos/anúncios e achadinhos da categoria pelo `/search`; 3 créditos, até 10 resultados cada), junta sem repetir link (teto de 30) e declara falha parcial real se parte falhar. O modal do Radar é só TikTok Shop (categoria, objetivo e período, plataforma fixa); pesquisas antigas de outras plataformas continuam legíveis no histórico/backup. Para atualizar: Cloudflare → Worker `radar-mafe-search` → Edit code (versão mais recente) → Ctrl+A, Delete, colar o `worker.js` novo → Deploy. O segredo `SERPER_API_KEY` continua o mesmo. No Radar, repetir a mesma categoria, objetivo e período em até 24 horas usa cache local com selo de data/hora, sem gastar créditos; **Forçar Nova Busca** atualiza e gasta 3 créditos. O pacote de prompts da Variação Original inclui HeyGen, Kling AI, Google Flow e CapCut. Na v8.6.3, cada card da pesquisa tem **Adicionar/Editar métricas** para preencher visualizações, curtidas, salvamentos, compartilhamentos, comentários, vendas estimadas e preço vistos no anúncio (aceita 80,5 mil / 80.5K / 80500 e 49,90), rotulados **(manual)** e separados da **(API)**; vazio é “não informado”, nunca zero, a ordenação pelo objetivo considera manual+API declarando o critério, venda manual é estimativa declarada, dá para limpar e desfazer, e tudo viaja no cache/histórico/backup formato 9, reaplicando em busca nova só pelo link idêntico com aviso. **O Worker atual continua valendo na v8.6.3: não precisa colar código novo.**
+
+**Vídeos salvos da pesquisa de 01/01/2027 (v8.6.3):** os 5 vídeos de bolsa feminina grande coletados no TikTok ficam em **Vídeos → Vídeos campeões → ranking**, com selo, **Data da pesquisa: 01/01/2027 (coleta)**, link, autor, curtidas, comentários e compartilhamentos exibidos; salvamentos, preço e vendas são “não informado”. Eles ficam fora do cache de 24h e do histórico do Worker, não saem em limpeza automática e viajam no backup formato 9. Só Rafa exclui, em **Ver detalhes → Excluir este vídeo**, com confirmação e desfazer; a exclusão fica registrada e o vídeo não volta sozinho. No ranking, **Baixar planilha CSV/XLSX dos vídeos salvos** gera arquivo nas colunas do modelo mais `autor`, `data_pesquisa` e `origem_metricas`; célula vazia é não informado.

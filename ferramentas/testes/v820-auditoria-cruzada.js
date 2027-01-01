@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.4.1 Etapa 2 — Auditoria Cruzada. Dados fictícios EXEMPLO. */
+/* v8.6.3 Etapa 2 — Auditoria Cruzada. Dados fictícios EXEMPLO. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -45,8 +45,8 @@ async function analisar(page){
  await page.waitForTimeout(300);}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.4.1 em título/APP_VERSION e Auditoria Cruzada no manual',
-  /v8\.4\.1 — Variação Original/.test(html)&&/APP_VERSION='8\.4\.1'/.test(html)&&/Auditoria Cruzada \(v8\.2\.0/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
+ ok('v8.6.3 em título/APP_VERSION e Auditoria Cruzada no manual',
+  /v8\.6\.3 — Variação Original/.test(html)&&/APP_VERSION='8\.6\.3'/.test(html)&&/Auditoria Cruzada \(v8\.2\.0/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
  const browser=await chromium.launch();
  try{
   const mob=await abrir(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -69,9 +69,9 @@ async function analisar(page){
   const pedido=await page.evaluate(()=>document.querySelector('[data-v79-pedido]').value);
   const contagem=await page.evaluate(()=>document.querySelector('[data-v79-ref-contagem]').textContent);
   ok('cruzamento automático declara quantos/quais, ordem por vendas estimadas rotuladas',
-   pedido.includes('CRUZAMENTO AUTOMÁTICO')&&pedido.includes('Referências declaradas para comparação: 3')&&
+   pedido.includes('CRUZAMENTO AUTOMÁTICO')&&pedido.includes('Referências declaradas para comparação: 5')&&
    pedido.indexOf('EXEMPLO campeã fictícia 3')<pedido.indexOf('EXEMPLO campeã fictícia 1')&&
-   pedido.includes('Vendas estimadas (estimativa da ferramenta): 15')&&/Referências declaradas: 3/.test(contagem),contagem);
+   pedido.includes('Vendas estimadas (estimativa da ferramenta): 15')&&/Referências declaradas: 5/.test(contagem),contagem);
   ok('pedido: autorização específica, critérios e sem promessa/previsão',
    pedido.includes('AUTORIZAÇÃO ESPECÍFICA DESTA ANÁLISE')&&pedido.includes('gancho dos primeiros 3 segundos')&&
    pedido.includes('Sem promessa e sem previsão inventada')&&pedido.includes('Popularidade nunca é venda'));
