@@ -36,7 +36,12 @@
     "test:v864": "node ferramentas/testes/v864-todos-objetivos.js",
     "test:v865": "node ferramentas/testes/v865-modelo-especificacao.js",
     "test:v866": "node ferramentas/testes/v866-contraste-recentes.js",
-    "test:v867": "node ferramentas/testes/v867-download-planilha.js"
+    "test:v867": "node ferramentas/testes/v867-download-planilha.js",
+    "test:v870": "node ferramentas/testes/v870-profissional.js",
+    "test:v871": "node ferramentas/testes/v871-compacto-protecao.js",
+    "test:v872": "node ferramentas/testes/v872-criar-video-original.js",
+    "test:v874": "node ferramentas/testes/v874-criar-topo-ranking-limite.js",
+    "test:v875": "node ferramentas/testes/v875-criar-video-original-abre.js"
   },
-  "version": "8.6.7"
+  "version": "8.7.5"
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 Pesquisa avançada endpoint fixo. Respostas EXEMPLO só interceptadas no teste (mock), nunca no sistema. */
+/* v8.7.5 Pesquisa avançada endpoint fixo. Respostas EXEMPLO só interceptadas no teste (mock), nunca no sistema. */
 'use strict';const fs=require('fs'),path=require('path');const{pathToFileURL}=require('url');const{chromium}=require('playwright-core');
 const raiz=path.resolve(__dirname,'..','..'),indexPath=path.join(raiz,'index.html'),saida=path.join(__dirname,'saida','v841');fs.mkdirSync(saida,{recursive:true});
 const ENDPOINT='https://radar-mafe-search.rafael-26061994.workers.dev';
@@ -15,7 +15,7 @@ let falhas=0,total=0;function ok(n,c,d){total++;console.log(`${c?'✅':'❌'} ${
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({avisoTransparencia:'EXEMPLO aviso de transparência',resultados:[{posicao:1,titulo:'EXEMPLO Bolsa retornada',trecho:'EXEMPLO gatilho retornado',dataDetectada:'2026-12-31',link:'https://example.com/anuncio'}]})});});
   await page.goto(pathToFileURL(indexPath).href,{waitUntil:'load',timeout:60000});await page.waitForTimeout(900);
   const base=await page.evaluate(()=>({versao:window.RadarV5&&RadarV5.APP_VERSION,formato:window.RadarV5&&RadarV5.BACKUP_FORMAT,topo:!!document.getElementById('v840BtnTopo'),planejar:!!document.getElementById('v840BtnPlanejar'),campoEndpoint:!!document.getElementById('v840Endpoint'),overflow:document.documentElement.scrollWidth-innerWidth}));
-  ok(`${vp.width}px: v8.6.7, botões topo/Planejar, sem campo endpoint, backup 9, sem overflow`,base.versao==='8.6.7'&&base.formato===9&&base.topo&&base.planejar&&!base.campoEndpoint&&base.overflow<=2,JSON.stringify(base));
+  ok(`${vp.width}px: v8.7.5, botões topo/Planejar, sem campo endpoint, backup 9, sem overflow`,base.versao==='8.7.5'&&base.formato===9&&base.topo&&base.planejar&&!base.campoEndpoint&&base.overflow<=2,JSON.stringify(base));
   await page.evaluate(()=>abrirPesquisaAvancadaWorker());await page.waitForTimeout(200);
   const modal=await page.evaluate(()=>{const m=document.querySelector('.v840-modal');return{texto:m.textContent,opcoes:m.querySelectorAll('[data-v840-plataforma]').length,url:!!m.querySelector('#v840CustomUrl')}});
   ok(`${vp.width}px: modal só TikTok Shop, sem Shopee/Mercado Livre/Amazon/Outro`,modal.opcoes===0&&!modal.url&&!/Shopee|Mercado Livre|Amazon/.test(modal.texto)&&modal.texto.includes('Plataforma fixa: TikTok Shop'));
@@ -43,4 +43,4 @@ let falhas=0,total=0;function ok(n,c,d){total++;console.log(`${c?'✅':'❌'} ${
   await ctx.close();
  }
 }finally{await browser.close()}
-console.log(falhas?`\n${falhas} falha(s) na v8.6.7.`:'\nTodos os testes da v8.6.7 aprovados.');process.exit(falhas?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+console.log(falhas?`\n${falhas} falha(s) na v8.7.5.`:'\nTodos os testes da v8.7.5 aprovados.');process.exit(falhas?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — 5 vídeos reais coletados em 01/01/2027 salvos em
+/* v8.7.5 — 5 vídeos reais coletados em 01/01/2027 salvos em
    Vídeos campeões, fora do cache, excluíveis só por Rafa. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -20,9 +20,9 @@ const ESPERADOS = [
 ];
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: salvos, data da pesquisa e exclusão registrada no código/manual',
-    /v8\.6\.7/.test(html) && html.includes('Data da pesquisa:</b> 01/01/2027 (coleta)') &&
-    html.includes('não sai em limpeza automática') &&
+  ok('v8.7.5: salvos, data da pesquisa e exclusão registrada no código/manual',
+    /v8\.7\.5/.test(html) && html.includes('📌 Salvo da pesquisa de 01/01/2027') &&
+    html.includes('não saem sozinhos') &&
     html.includes('mafe_v863_videos_salvos_excluidos') &&
     html.includes('Vídeos salvos da pesquisa de 01/01/2027') &&
     html.includes('Baixar planilha CSV atualizada (recentes + salvos)') &&
@@ -62,14 +62,14 @@ const ESPERADOS = [
           cartoes: document.querySelectorAll('[data-v78-cartao]').length,
           texto: document.querySelector('[data-v78-cartoes]').textContent,
           datas: [...document.querySelectorAll('[data-v78-cartao]')].filter(c =>
-            c.textContent.includes('Data da pesquisa: 01/01/2027 (coleta)')).length,
+            c.textContent.includes('Salvo da pesquisa de 01/01/2027')).length,
           alturas: [...document.querySelectorAll('[data-v78-cartao] .v78-link')]
             .map(a => Math.round(a.getBoundingClientRect().height)),
         };
       });
-      ok(`${vp.width}px: v8.6.7 backup 9, 5 salvos visíveis com data da pesquisa, sem overflow`,
-        dados.versao === '8.6.7' && dados.formato === 9 && dados.salvos.length === 5 &&
-        dados.cartoes === 5 && dados.datas === 5 && dados.overflow <= 2 &&
+      ok(`${vp.width}px: v8.7.5 backup 9, 3 salvos visíveis (Ver mais abre os 5) com data da pesquisa, sem overflow`,
+        dados.versao === '8.7.5' && dados.formato === 9 && dados.salvos.length === 5 &&
+        dados.cartoes === 3 && dados.datas === 3 && dados.overflow <= 2 &&
         dados.alturas.every(h => h >= 56), JSON.stringify({ n: dados.salvos.length, cartoes: dados.cartoes, datas: dados.datas, overflow: dados.overflow }));
       ok(`${vp.width}px: links/autores/métricas exatos, origem TikTok, ausentes não informados`,
         ESPERADOS.every(e => {
@@ -81,6 +81,7 @@ const ESPERADOS = [
         }) && dados.texto.includes('80.500') && dados.texto.includes('exibido no TikTok') &&
         dados.texto.includes('não informado'));
       await page.screenshot({ path: path.join(saida, `videos-salvos-${vp.width}.png`), fullPage: false });
+      await page.evaluate(() => { const d = document.querySelector('.v871-ordenar-planilha'); if (d) d.open = true; });
       for (const tipo of ['csv', 'xlsx']) {
         const espera = page.waitForEvent('download');
         await page.click(`[data-v863-baixar-${tipo}]`);
@@ -119,7 +120,7 @@ const ESPERADOS = [
           temExcluidos: 'mafe_v863_videos_salvos_excluidos' in payload.localData };
       });
       ok(`${vp.width}px: backup formato 9 com os 5 salvos`, backup.formato === 9 &&
-        backup.versao === '8.6.7' && backup.salvos === 5, JSON.stringify(backup));
+        backup.versao === '8.7.5' && backup.salvos === 5, JSON.stringify(backup));
 
       /* Excluir só com confirmação; cancelar mantém; confirmar exclui;
          não volta ao recarregar; desfazer restaura. */
@@ -184,6 +185,6 @@ const ESPERADOS = [
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.7.5.` : '\nTodos os testes da v8.7.5 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

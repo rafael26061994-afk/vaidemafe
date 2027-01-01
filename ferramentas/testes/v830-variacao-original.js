@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 Etapa 3 — Variação Original Anti-Plágio. EXEMPLO fictício. */
+/* v8.7.5 Etapa 3 — Criar vídeo original. EXEMPLO fictício. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -29,9 +29,9 @@ async function videos(page){
  await page.evaluate(()=>document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false));}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.6.7 Etapa 3 em título/APP_VERSION/manual',
-  /v8\.6\.7 — Variação Original/.test(html)&&/APP_VERSION='8\.6\.7'/.test(html)&&
-  /Variação Original Anti-Plágio \(v8\.6\.7, Etapa 3\)/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
+ ok('v8.7.5 Criar vídeo original em título/APP_VERSION/manual',
+  /v8\.7\.5 — Pesquisa, vídeos e decisões/.test(html)&&/APP_VERSION='8\.7\.5'/.test(html)&&
+  /Criar vídeo original \(v8\.7\.5, Etapa 3\)/.test(fs.readFileSync(path.join(raiz,'MANUAL.md'),'utf8')));
  const browser=await chromium.launch();
  try{
   const mob=await abrir(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
@@ -41,7 +41,7 @@ async function videos(page){
   await page.click('[data-v78-aplicar]');await page.waitForTimeout(350);
   await page.evaluate(()=>document.querySelectorAll('[data-v803-step]').forEach(s=>s.hidden=false));
   const botoes=await page.evaluate(()=>[...document.querySelectorAll('[data-v78-variacao]')].map(b=>b.getAttribute('data-v78-variacao')+':'+b.textContent.trim()));
-  ok('botão Criar Variação Original em cada campeão',botoes.length===2&&botoes.every(t=>/Anti-Plágio/.test(t)),botoes.join(' | '));
+  ok('botão Criar vídeo original em cada campeão',botoes.length===2&&botoes.every(t=>/Criar vídeo original/.test(t)&&!/Anti-Plágio/.test(t)),botoes.join(' | '));
   await page.evaluate(()=>document.querySelector('[data-v78-variacao]').scrollIntoView({block:'center'}));await page.waitForTimeout(250);
   await page.screenshot({path:path.join(saida,'01-ranking-variacao-390.png')});
   await page.evaluate(()=>document.querySelector('[data-v78-variacao]').click());await page.waitForTimeout(500);
@@ -51,8 +51,8 @@ async function videos(page){
    titulo:document.querySelector('[data-v80-titulo]').value,
    refSelecionada:document.querySelector('[data-v80-ref][aria-pressed="true"]')?'true':'false',
    pedido:document.querySelector('[data-v80-pedido]').value}));
-  ok('clique abre Criar com referência e título da variação',
-   estado.criarVisivel&&estado.refSelecionada==='true'&&/Variação original/.test(estado.titulo),estado.titulo);
+  ok('clique abre Criar com referência e título do vídeo original',
+   estado.criarVisivel&&estado.refSelecionada==='true'&&/Vídeo original/.test(estado.titulo),estado.titulo);
   ok('sem cenário/produto/concordância o pedido fica bloqueado',
    /Pedido bloqueado/.test(estado.pedido)&&/cenário novo/.test(estado.pedido)&&/concordância/.test(estado.pedido));
   await page.fill('[data-v80-cenario-novo]','EXEMPLO mesa clara nova da Mafê');
@@ -70,7 +70,7 @@ async function videos(page){
   await page.click('[data-v80-autorizar-envio]');await page.waitForTimeout(200);
   const pedido=await page.evaluate(()=>document.querySelector('[data-v80-pedido]').value);
   ok('pedido: só gancho/ritmo/ordem, troca apresentadora/cenário/produto, textos novos substanciais',
-   pedido.includes('VARIAÇÃO ORIGINAL (ANTI-PLÁGIO)')&&pedido.includes('preserve SOMENTE o gancho')&&
+   pedido.includes('CRIAR VÍDEO ORIGINAL (sem copiar a referência)')&&pedido.includes('preserve SOMENTE o gancho')&&
    pedido.includes('Troque a apresentadora/modelo')&&pedido.includes('EXEMPLO mesa clara nova')&&
    pedido.includes('roteiro, fala, texto na tela e legenda NOVOS e substancialmente diferentes')&&
    pedido.includes('não é reescrita leve'));
@@ -86,9 +86,9 @@ async function videos(page){
   await download.saveAs(caminhoDownload);
   const pacote=fs.readFileSync(caminhoDownload,'utf8');
   ok('pacote CapCut baixado com arquivos listados e regras',
-   /capcut/.test(nomeDownload)&&pacote.includes('Pacote de prompts')&&
+   /capcut/.test(nomeDownload)&&pacote.includes('textos prontos para colar')&&
    pacote.includes('CAPCUT:')&&pacote.includes('ARQUIVOS LISTADOS')&&
-   pacote.includes('EXEMPLO foto-frente.jpg')&&pacote.includes('VARIAÇÃO ORIGINAL'));
+   pacote.includes('EXEMPLO foto-frente.jpg')&&pacote.includes('Criar vídeo original'));
   await page.evaluate(()=>document.querySelector('[data-v80-baixar-pacote]').scrollIntoView());
   await page.screenshot({path:path.join(saida,'02-pacote-prompts-390.png')});
   await page.click('[data-v80-pacote-ferramenta="HeyGen"]');await page.waitForTimeout(300);

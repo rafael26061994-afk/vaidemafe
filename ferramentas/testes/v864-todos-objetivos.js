@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — objetivo 🎯 Todos os objetivos (melhores chances de venda),
+/* v8.7.5 — objetivo 🎯 Todos os objetivos (melhores chances de venda),
    ordenação honesta por sinais, explicação por card e comparativo por
    tamanho. Mocks EXEMPLO só no teste; Worker/Serper reais nunca chamados. */
 'use strict';
@@ -25,8 +25,8 @@ const ITENS = {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: objetivo todos, comparativo e explicação no código/manual interno',
-    /v8\.6\.7/.test(html) && html.includes('Todos os objetivos — melhores chances de venda') &&
+  ok('v8.7.5: objetivo todos, comparativo e explicação no código/manual interno',
+    /v8\.7\.5/.test(html) && html.includes('Todos os objetivos — melhores chances de venda') &&
     html.includes('Comparativo por tamanho') && html.includes('Por que está nesta posição') &&
     html.includes('Sinal, não venda confirmada') && html.includes("valor:'todos'"));
 
@@ -61,7 +61,7 @@ const ITENS = {
     porLink['103'].tamanhoDetectado === 'média' && porLink['105'].tamanhoDetectado === 'não declarado' &&
     porLink['101'].precoTextoPublico === 49.9 &&
     porLink['101'].explicacaoPosicao.includes('Sinal, não venda confirmada') &&
-    porLink['101'].explicacaoPosicao.includes('salvamentos: 2000 (API)') &&
+    porLink['101'].explicacaoPosicao.includes('salvamentos: 2000 (busca pública)') &&
     porLink['102'].metricas.salvamentos === null &&
     dados.ordenacaoDescricao.includes('nunca zero'),
     JSON.stringify(dados.resultados.map(r => [r.posicao, r.link.slice(-3), r.tamanhoDetectado])));
@@ -121,8 +121,8 @@ const ITENS = {
         areas: document.querySelectorAll('#v52Nav [data-v74-area]').length,
         limpo: !document.body.textContent.includes('EXEMPLO bolsa grande achadinhos'),
       }));
-      ok(`${vp.width}px: v8.6.7 backup 9, 5 áreas, abertura limpa, sem overflow`,
-        base.versao === '8.6.7' && base.formato === 9 && base.areas === 5 && base.limpo && base.overflow <= 2,
+      ok(`${vp.width}px: v8.7.5 backup 9, 5 áreas, abertura limpa, sem overflow`,
+        base.versao === '8.7.5' && base.formato === 9 && base.areas === 5 && base.limpo && base.overflow <= 2,
         JSON.stringify(base));
       if (vp.width === 390) {
         const cab = await page.evaluate(() => {
@@ -153,7 +153,7 @@ const ITENS = {
       ok(`${vp.width}px: payload todos, ordem por chances, explicação em cada card, ausente não informado`,
         payload.objetivo === 'todos' && ordem[0].includes('bolsa grande achadinhos') &&
         explicacoes === 5 && texto.includes('Por que está nesta posição') &&
-        texto.includes('Sinal, não venda confirmada') && texto.includes('Salvamentos: 2.000 (API)') &&
+        texto.includes('Sinal, não venda confirmada') && texto.includes('Salvamentos: 2.000 (busca pública)') &&
         texto.includes('Vendas estimadas: não informado') && !texto.includes('Salvamentos: 0') &&
         texto.includes('Tamanho detectado no título/trecho: grande') &&
         texto.includes('Tamanho detectado no título/trecho: não declarado') &&
@@ -198,7 +198,7 @@ const ITENS = {
         persist.cacheKeys.some(k => k.includes('|todos|')) &&
         persist.hist.at(-1).objetivo === 'todos' &&
         persist.hist.at(-1).objetivoRotulo.includes('Todos os objetivos') &&
-        persist.backupFormato === 9 && persist.backupVersao === '8.6.7' &&
+        persist.backupFormato === 9 && persist.backupVersao === '8.7.5' &&
         persist.backupHist.includes('"objetivo":"todos"'),
         JSON.stringify(persist.cacheKeys));
       await page.evaluate(() => abrirPesquisaAvancadaWorker()); await page.waitForTimeout(120);
@@ -219,6 +219,6 @@ const ITENS = {
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.6.7.` : `\nTodos os ${total} testes da v8.6.7 aprovados.`);
+  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.7.5.` : `\nTodos os ${total} testes da v8.7.5 aprovados.`);
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
