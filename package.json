@@ -25,7 +25,14 @@
     "test:v820": "node ferramentas/testes/v820-auditoria-cruzada.js",
     "test:v830": "node ferramentas/testes/v830-variacao-original.js",
     "test:v840": "node ferramentas/testes/v840-pesquisa-worker.js",
-    "test:v841": "node ferramentas/testes/v841-pesquisa-worker-fixo.js"
+    "test:v841": "node ferramentas/testes/v841-pesquisa-worker-fixo.js",
+    "test:v850": "node ferramentas/testes/v850-worker-serper.js",
+    "test:v851": "node ferramentas/testes/v851-link-visivel-worker.js",
+    "test:v852": "node ferramentas/testes/v852-tres-consultas-tiktok.js",
+    "test:v860": "node ferramentas/testes/v860-cache-videos-google-flow.js",
+    "test:v861": "node ferramentas/testes/v861-objetivo-pesquisa.js",
+    "test:v862": "node ferramentas/testes/v862-metricas-manuais.js",
+    "test:v863": "node ferramentas/testes/v863-videos-salvos-pesquisa.js"
   },
-  "version": "8.4.1"
+  "version": "8.6.3"
 }

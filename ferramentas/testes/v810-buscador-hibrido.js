@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.4.1 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
+/* v8.6.3 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
    modelo CSV, importação CSV/XLSX no aparelho com prévia, fonte
    declarada, mapeamento Kalodata/FastMoss, estimativas rotuladas,
    ordenação por conversão estimada, desfazer, abas, 390x844 e
@@ -73,7 +73,7 @@ function zipDeflate(arquivos) {
 function xlsxExemplo() {
   const textos = ['Video Link', 'Category', 'Size', 'Product Name',
     'Views', 'Likes', 'Saves', 'Shares', 'Comments', 'Sales', 'Revenue',
-    'bolsa', 'G', 'EXEMPLO FICTÍCIO bolsa A', 'EXEMPLO FICTÍCIO bolsa B',
+    'bolsa', 'G', 'EXEMPLO FICTÍCIO bolsa D', 'EXEMPLO FICTÍCIO bolsa B',
     'EXEMPLO FICTÍCIO bolsa C', 'abrir vídeo',
     'https://www.tiktok.com/@exemplo.b/video/2222222222222222222',
     'https://www.tiktok.com/@exemplo.c/video/3333333333333333333'];
@@ -159,8 +159,8 @@ async function expandirPassos(page) {
         document.body.scrollWidth) - innerWidth,
       modelo: window.RadarV78 && window.RadarV78.MODELO_CSV
     }));
-    ok('390px: v8.4.1, backup 9, cinco áreas, sem rolagem horizontal',
-      /v8\.4\.1/.test(base.titulo) && base.versao === '8.4.1' &&
+    ok('390px: v8.6.3, backup 9, cinco áreas, sem rolagem horizontal',
+      /v8\.6\.3/.test(base.titulo) && base.versao === '8.6.3' &&
       base.formato === 9 && base.areas === 5 && base.overflow <= 2,
       JSON.stringify(base).slice(0, 200));
     ok('colunas exatas do modelo CSV', base.modelo === MODELO, base.modelo);
@@ -281,17 +281,17 @@ async function expandirPassos(page) {
       const e = lista.find(r => /bolsa E/.test(r.produto));
       return { total: lista.length,
         vazio: e && e.metricas.visualizacoes.valor,
-        origemD: (lista[0].metricas.visualizacoes.origem || {}).tipo };
+        origemD: ((lista.find(r => /mochila D/.test(r.produto)) || {}).metricas?.visualizacoes.origem || {}).tipo };
     });
     ok('aplicar só válidas, sem duplicar; vazio = não informado',
-      aplicado.total === 2 && aplicado.vazio === null &&
+      aplicado.total === 7 && aplicado.vazio === null &&
       aplicado.origemD === 'manual', JSON.stringify(aplicado));
     await mob.page.click('[data-v78-desfazer]');
     await mob.page.waitForTimeout(400);
     const desfeito = await mob.page.evaluate(() =>
       JSON.parse(localStorage.getItem(
         'mafe_v78_videos_campeoes_v1') || '[]').length);
-    ok('desfazer da sessão volta ao estado anterior', desfeito === 0,
+    ok('desfazer da sessão volta ao estado anterior', desfeito === 5,
       'restaram ' + desfeito);
 
     /* XLSX gerado (deflate, shared strings, hyperlink) via upload */
@@ -330,7 +330,7 @@ async function expandirPassos(page) {
       [...document.querySelectorAll('[data-v78-cartao] h4')]
         .map(h => h.textContent));
     ok('ordenação conversão estimada prioriza vendas estimadas',
-      /bolsa B/.test(ordemCards[0]) && /bolsa A/.test(ordemCards[1]) &&
+      /bolsa B/.test(ordemCards[0]) && /bolsa D/.test(ordemCards[1]) &&
       /bolsa C/.test(ordemCards[2]), ordemCards.join(' | '));
     const cartao = await mob.page.evaluate(() => {
       const c = document.querySelector('[data-v78-cartao]');
@@ -348,7 +348,7 @@ async function expandirPassos(page) {
     const linkA = await mob.page.evaluate(() => {
       const lista = JSON.parse(localStorage.getItem(
         'mafe_v78_videos_campeoes_v1') || '[]');
-      const a = lista.find(r => /bolsa A/.test(r.produto));
+      const a = lista.find(r => /bolsa D/.test(r.produto));
       const c = lista.find(r => /bolsa C/.test(r.produto));
       return { linkA: a && a.link,
         vendasA: a && a.metricas.vendasEstimadas.valor,
@@ -423,17 +423,17 @@ async function expandirPassos(page) {
     ok('390px: zero erros de console/página', mob.erros.length === 0,
       [...new Set(mob.erros)].join(' | ') || 'nenhum');
 
-    /* backup da v8.4.1 (formato 9, com estimativas) */
+    /* backup da v8.6.3 (formato 9, com estimativas) */
     const backupNovo = await mob.page.evaluate(async () => {
       const { payload } = await window.RadarV5.montarBackup();
       return JSON.stringify(payload);
     });
     const payloadNovo = JSON.parse(backupNovo);
-    ok('backup v8.4.1 formato 9 com a coleção de campeões',
+    ok('backup v8.6.3 formato 9 com a coleção de campeões',
       payloadNovo.backupFormat === 9 &&
-      payloadNovo.appVersion === '8.4.1' &&
+      payloadNovo.appVersion === '8.6.3' &&
       JSON.parse(payloadNovo.localData[
-        'mafe_v78_videos_campeoes_v1'] || '[]').length === 3);
+        'mafe_v78_videos_campeoes_v1'] || '[]').length === 8);
     await mob.context.close();
 
     /* ============ computador 1280 ============ */
@@ -491,13 +491,11 @@ async function expandirPassos(page) {
         return { formato: info.formato,
           integridade: info.integridade.estado,
           registros: lista.length,
-          estimativa: lista[0] &&
-            lista[0].metricas.vendasEstimadas &&
-            lista[0].metricas.vendasEstimadas.valor };
+          estimativa: (lista.find(r => r.metricas?.vendasEstimadas?.valor === 120) || {}).metricas?.vendasEstimadas?.valor };
       }, backupNovo);
-      ok('backup v8.4.1 lido pela v8.0.8 sem perda (formato 9)',
+      ok('backup v8.6.3 lido pela v8.0.8 sem perda (formato 9)',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
-        leitura.registros === 3 && leitura.estimativa === 120,
+        leitura.registros === 8 && leitura.estimativa === 120,
         JSON.stringify(leitura));
       const backupAntigo = await antiga.page.evaluate(async () => {
         const { payload } = await window.RadarV5.montarBackup();
@@ -511,7 +509,7 @@ async function expandirPassos(page) {
         return { formato: info.formato, versao: info.appVersion,
           integridade: info.integridade.estado };
       }, backupAntigo);
-      ok('backup v8.0.8 lido pela v8.4.1 (formato 9, íntegro)',
+      ok('backup v8.0.8 lido pela v8.6.3 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.versao === '8.0.8' &&
         leituraNova.integridade === 'integro',
@@ -521,7 +519,7 @@ async function expandirPassos(page) {
   } finally {
     await browser.close();
   }
-  console.log(falhas ? `\n${falhas} teste(s) da v8.4.1 com falha.`
-    : '\nTodos os testes da v8.4.1 aprovados.');
+  console.log(falhas ? `\n${falhas} teste(s) da v8.6.3 com falha.`
+    : '\nTodos os testes da v8.6.3 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

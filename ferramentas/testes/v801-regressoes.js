@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Regressões estáticas da v8.4.1: trava de amostra, privacidade,
+ * Regressões estáticas da v8.6.3: trava de amostra, privacidade,
  * aviso financeiro, alvos de toque e desfazer restauração visível.
  * Não altera dados do usuário nem executa o painel.
  */
@@ -19,9 +19,9 @@ function check(nome, ok, detalhe='') {
 }
 function has(txt) { return html.includes(txt); }
 
-check('versão do pacote é 8.4.1 (hotfix compatível)', pkg.version === '8.4.1');
-check('versão apresentada no painel é 8.4.1', /const APP_VERSION='8\.4\.1'/.test(html) && /v8\.4\.1/.test(html));
-check('cache offline foi atualizado após a correção', sw.includes('radar-mafe-v8.4.1-1'));
+check('versão do pacote é 8.6.3 (hotfix compatível)', pkg.version === '8.6.3');
+check('versão apresentada no painel é 8.6.3', /const APP_VERSION='8\.6\.3'/.test(html) && /v8\.6\.3/.test(html));
+check('cache offline foi atualizado após a correção', sw.includes('radar-mafe-v8.6.3-1'));
 check('amostra exige fornecedor', has("if(!String(a.fornecedor||'').trim())faltam.push('fornecedor da amostra')"));
 check('amostra exige prazo real positivo', has("numeroFaixa(a.prazoDias,1,365,true)===null"));
 check('amostra exige custo final informado', has("numeroFaixa(a.custoFinal,0,1000000,false)===null"));
@@ -38,5 +38,5 @@ check('formulário não pede nome do responsável', has('Função de quem confer
 check('simulação parcial recebe alerta explícito', has('SIMULAÇÃO PARCIAL — NÃO USE PARA APROVAR LOTE.') && has('role="alert"'));
 check('ação de desfazer fica no cartão principal de backup', has('data-v76-undo-ajuda') && has('data-v76-undo'));
 check('botões, abas, resumos expansíveis e links de navegação mobile recebem 56px', /@media\(max-width:768px\)\{button,\[role=button\],\.area-tab,summary,nav a\{min-height:56px!important/.test(html) && has('summary{display:flex;align-items:center}'));
-console.log(`\n${total - falhas}/${total} verificações da v8.4.1 aprovadas.`);
+console.log(`\n${total - falhas}/${total} verificações da v8.6.3 aprovadas.`);
 process.exit(falhas ? 1 : 0);
