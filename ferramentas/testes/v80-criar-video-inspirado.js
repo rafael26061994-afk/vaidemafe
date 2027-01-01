@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * v8.6.3 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
+ * v8.6.7 — Função 2 Criar vídeo inspirado (dentro de Vídeos →
  * Vídeos campeões) + regressão das Funções 1/3 e do cabeçalho.
  * Dados 100% fictícios e identificados como EXEMPLO; nenhum acesso
  * ao TikTok nem a rede externa (só file:// local). Nenhum vídeo é
@@ -105,17 +105,17 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
   const pacote = JSON.parse(fs.readFileSync(
     path.join(raiz, 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  ok('v8.6.3 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
+  ok('v8.6.7 em título/meta/h1/APP_VERSION/manual interno/Gestão/' +
      'package.json/cache/MANUAL.md, com seção da Função 2',
-    /<title>Radar Criativo Mafê v8\.6\.3/.test(html) &&
-    /v8\.6\.3 \(Etapa 3 — Variação Original/.test(html) &&
-    /v60-versao">v8\.6\.3/.test(html) &&
-    /APP_VERSION='8\.6\.3'/.test(html) &&
-    /Manual do Radar Criativo Mafê — v8\.6\.3/.test(html) &&
+    /<title>Radar Criativo Mafê v8\.6\.7/.test(html) &&
+    /v8\.6\.7 \(Etapa 3 — Variação Original/.test(html) &&
+    /v60-versao">v8\.6\.7/.test(html) &&
+    /APP_VERSION='8\.6\.7'/.test(html) &&
+    /Manual do Radar Criativo Mafê — v8\.6\.7/.test(html) &&
     /Criar vídeo/.test(html) &&
-    /V8\.6\.3/.test(html) && pacote.version === '8.6.3' &&
-    sw.includes('radar-mafe-v8.6.3-1') &&
-    /Versão 8\.6\.3/.test(manual) &&
+    /V8\.6\.7/.test(html) && pacote.version === '8.6.7' &&
+    sw.includes('radar-mafe-v8.6.7-1') &&
+    /Versão 8\.6\.7/.test(manual) &&
     /Criar vídeo/.test(manual));
 
   const browser = await chromium.launch();
@@ -148,7 +148,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
             altura: Math.round(r.height), direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0, backup formato 9, cinco áreas e dois modos',
-      /v8\.6\.3/.test(base.titulo) && base.versao === '8.6.3' &&
+      /v8\.6\.7/.test(base.titulo) && base.versao === '8.6.7' &&
       base.formato === 9 && base.areas.length === 5 &&
       base.modos.length === 2,
       `${base.titulo} · ${base.areas.join(' | ')} · ${base.modos.join('/')}`);
@@ -666,8 +666,8 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
       payload80.localData['mafe_v80_videos_inspirados_v1'] || '[]');
     const colecao78 = JSON.parse(
       payload80.localData['mafe_v78_videos_campeoes_v1'] || '[]');
-    ok('backup v8.6.3 formato 9 com criações (3) e campeões (2)',
-      payload80.backupFormat === 9 && payload80.appVersion === '8.6.3' &&
+    ok('backup v8.6.7 formato 9 com criações (3) e campeões (2)',
+      payload80.backupFormat === 9 && payload80.appVersion === '8.6.7' &&
       colecao80.length === 3 && colecao78.length === 2,
       `formato ${payload80.backupFormat} · criações ${colecao80.length}` +
       ` · campeões ${colecao78.length}`);
@@ -732,7 +732,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
           campeoes: JSON.parse(info.localData[
             'mafe_v78_videos_campeoes_v1'] || '[]').length };
       }, backup80);
-      ok('backup da v8.6.3 lido pela v7.9.0 sem perda das coleções',
+      ok('backup da v8.6.7 lido pela v7.9.0 sem perda das coleções',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.criacoes === 3 && leitura.campeoes === 2,
         JSON.stringify(leitura));
@@ -750,7 +750,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
           integridade: info.integridade.estado,
           chaves: Object.keys(info.localData).length };
       }, backupAntigo);
-      ok('backup da v7.9.0 lido pela v8.6.3 (formato 9, íntegro)',
+      ok('backup da v7.9.0 lido pela v8.6.7 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.integridade === 'integro' &&
         leituraNova.versao === '7.9.0', JSON.stringify(leituraNova));

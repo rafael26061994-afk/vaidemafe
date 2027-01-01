@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.3 — TikTok Shop com 3 consultas Serper.dev no Worker e modal só
+/* v8.6.7 — TikTok Shop com 3 consultas Serper.dev no Worker e modal só
  * TikTok Shop (categoria + período). Mocks EXEMPLO só no teste:
  * Worker real e Serper.dev real nunca são chamados. */
 'use strict';
@@ -168,8 +168,8 @@ function respostaJson(corpo, status = 200) {
         versao: RadarV5.APP_VERSION, formato: RadarV5.BACKUP_FORMAT,
         titulo: document.title, overflow: document.documentElement.scrollWidth - innerWidth,
       }));
-      ok(`${vp.width}px: v8.6.3 backup 9 sem overflow`,
-        base.versao === '8.6.3' && base.formato === 9 && /v8\.6\.3/.test(base.titulo) && base.overflow <= 2,
+      ok(`${vp.width}px: v8.6.7 backup 9 sem overflow`,
+        base.versao === '8.6.7' && base.formato === 9 && /v8\.6\.7/.test(base.titulo) && base.overflow <= 2,
         JSON.stringify(base));
       await page.evaluate(() => abrirPesquisaAvancadaWorker());
       await page.waitForTimeout(200);
@@ -257,6 +257,6 @@ function respostaJson(corpo, status = 200) {
     }
   } finally { await browser.close(); }
 
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.3.` : '\nTodos os testes da v8.6.3 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
