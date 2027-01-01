@@ -12,7 +12,10 @@
  * Serper.dev. Ele não estima vendas, visualizações, curtidas ou conversão.
  * Métrica ausente volta como null e o Radar mostra "não informado".
  *
- * TikTok Shop (v8.6.1): objetivo configurável (vendas por sinais, salvamentos, curtidas, compartilhamentos, comentários ou melhores no geral) e 3 consultas Serper.dev separadas, cada uma com
+ * TikTok Shop (v8.6.4): objetivo configurável (todos os objetivos —
+ * melhores chances de venda, vendas por sinais, salvamentos, curtidas,
+ * compartilhamentos, comentários ou melhores no geral) e 3 consultas
+ * Serper.dev separadas, cada uma com
  * num=10 (a conta gratuita recusa site: com num > 10) — 1) vídeos da
  * categoria pelo endpoint /videos, 2) produtos/anúncios da categoria
  * pelo /search, 3) achadinhos da
@@ -45,6 +48,11 @@ const PLATAFORMAS = new Set([
 const PERIODOS = new Set([3, 5, 7, 15, 30, 45, 60, 90]);
 
 const OBJETIVOS = {
+  todos: {
+    rotulo: '🎯 Todos os objetivos — melhores chances de venda',
+    termos: 'achadinhos TikTok Shop comprar carrinho preço link salvamentos comentários compartilhar viral',
+    metrica: null,
+  },
   vendas: {
     rotulo: 'Vendas (conversão por sinais)',
     termos: 'comprar carrinho preço promoção oferta loja',
@@ -185,6 +193,28 @@ function filtroPeriodo(periodo, agora = new Date()) {
 function montarConsultas({ categoria, plataforma, customUrl, objetivo }) {
   const cat = categoria.toLowerCase();
   if (plataforma === 'TikTok Shop') {
+    if (objetivo === 'todos') {
+      // Termos combinados de todos os objetivos, um foco por consulta:
+      // vídeos (intenção + salvamentos/comentários), produtos/anúncios
+      // (preço/link/carrinho/cupom) e achadinhos (review/compartilhar).
+      return [
+        {
+          rotulo: 'vídeos da categoria',
+          tipo: 'videos',
+          consulta: `${cat} vídeo achadinhos TikTok Shop comprar carrinho preço link salvamentos comentários viral Brasil site:tiktok.com`,
+        },
+        {
+          rotulo: 'produtos/anúncios da categoria',
+          tipo: 'search',
+          consulta: `${cat} produto anúncio TikTok Shop preço promoção oferta cupom link carrinho loja Brasil site:tiktok.com`,
+        },
+        {
+          rotulo: 'achadinhos da categoria',
+          tipo: 'search',
+          consulta: `${cat} achadinhos TikTok Shop vale a pena review unboxing salvar dica compartilhar manda para amiga Brasil site:tiktok.com`,
+        },
+      ];
+    }
     const termosObjetivo = OBJETIVOS[objetivo].termos;
     return [
       {
@@ -251,28 +281,130 @@ function normalizarItem(item, indice, consultaOrigem = '', tipoConsulta = 'searc
   };
 }
 
+function textoNormalizado(valor) {
+  return String(valor || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 function sinaisDeVenda(item) {
-  const textoBusca = `${item.titulo} ${item.trecho}`.toLowerCase();
+  const textoBusca = textoNormalizado(`${item.titulo} ${item.trecho}`);
   const sinais = [];
-  if (/carrinho|comprar|compra|link na bio|loja/.test(textoBusca)) sinais.push('chamada/loja no texto público');
-  if (/preço|preco|r\$|promoção|promocao|oferta|desconto|cupom/.test(textoBusca)) sinais.push('preço/oferta no texto público');
-  if (/achadinho|tiktok shop|shop/.test(textoBusca)) sinais.push('contexto TikTok Shop/achadinhos');
-  if (/review|unboxing|testei|vale a pena/.test(textoBusca)) sinais.push('demonstração/review no texto público');
+  if (/carrinho|comprar|compra|link na bio|link do produto|garanta|loja/.test(textoBusca)) sinais.push('chamada/loja no texto público');
+  if (/preco|r\$|promocao|oferta|desconto|cupom/.test(textoBusca)) sinais.push('preço/oferta no texto público');
+  if (/achadinho|tiktok shop/.test(textoBusca)) sinais.push('contexto TikTok Shop/achadinhos');
+  if (/review|unboxing|testei|vale a pena|cabe tudo|organizacao|dica/.test(textoBusca)) sinais.push('demonstração/review no texto público');
+  if (/salvar|salva |salvamento/.test(textoBusca)) sinais.push('convite a salvar no texto público');
+  if (/compartilh|manda para|envia para|marca a amiga/.test(textoBusca)) sinais.push('convite a compartilhar no texto público');
+  if (/comentario|comenta|opiniao|duvida|o que acharam/.test(textoBusca)) sinais.push('convite a comentar/opinião no texto público');
+  if (/viral|tendencia|bombando|popular/.test(textoBusca)) sinais.push('sinal de viral/tendência no texto público');
   return sinais;
+}
+
+// Tamanho só quando o título/trecho público declara; sem declaração,
+// "não declarado" — nunca deduzido da categoria escolhida.
+function tamanhoDetectado(item) {
+  const padroes = [
+    ['pequena', /\b(pequena|pequeno|mini|compacta|compacto|clutch)\b/],
+    ['média', /\b(media|medio|tamanho medio|tamanho media)\b/],
+    ['grande', /\b(grande|espacosa|espacoso|cabe tudo|oversized|maxi)\b/],
+  ];
+  for (const fonte of [item.titulo, item.trecho]) {
+    const t = textoNormalizado(fonte);
+    let melhor = null;
+    for (const [rotulo, re] of padroes) {
+      const m = t.match(re);
+      if (m && (melhor === null || m.index < melhor.indice)) melhor = { rotulo, indice: m.index };
+    }
+    if (melhor) return melhor.rotulo;
+  }
+  return 'não declarado';
+}
+
+// Preço só quando exibido como R$ no título/trecho público.
+function precoTextoPublico(item) {
+  const m = `${item.titulo || ''} ${item.trecho || ''}`.match(/R\$\s*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|[0-9]+,[0-9]{2}|[0-9]+)/);
+  if (!m) return null;
+  const n = Number(m[1].replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
+
+// "Chances de venda" (objetivo todos): combinação transparente de
+// sinais disponíveis. Salvamentos e comentários pesam mais, depois
+// compartilhamentos, curtidas e visualizações; vendas retornadas
+// entram como estimativa rotulada; cada sinal textual público soma
+// um pouco. Métrica ausente não entra na soma e continua
+// "não informado", nunca zero de desempenho. É sinal, não venda
+// confirmada — a pontuação interna não é exibida como métrica.
+const PESOS_CHANCES = {
+  vendas: 4, salvamentos: 3.5, comentarios: 3,
+  compartilhamentos: 2, curtidas: 1.5, visualizacoes: 1,
+};
+function pontuacaoChances(item) {
+  let total = 0;
+  for (const [campo, peso] of Object.entries(PESOS_CHANCES)) {
+    const v = item.metricas?.[campo];
+    if (v != null && Number.isFinite(v)) total += peso * Math.log10(Math.max(v, 0) + 1);
+  }
+  total += (item.sinaisObjetivo?.length || 0) * 0.75;
+  if (item.precoTextoPublico != null) total += 0.5;
+  return total;
+}
+
+function explicacaoChances(item) {
+  const rotulos = {
+    vendas: 'vendas estimadas (estimativa, não venda confirmada)',
+    salvamentos: 'salvamentos', comentarios: 'comentários',
+    compartilhamentos: 'compartilhamentos', curtidas: 'curtidas',
+    visualizacoes: 'visualizações',
+  };
+  const informadas = Object.keys(PESOS_CHANCES)
+    .filter((c) => item.metricas?.[c] != null)
+    .map((c) => `${rotulos[c]}: ${item.metricas[c]} (API)`);
+  const ausentes = Object.keys(PESOS_CHANCES)
+    .filter((c) => item.metricas?.[c] == null)
+    .map((c) => rotulos[c].split(' (')[0]);
+  const partes = [];
+  partes.push(item.sinaisObjetivo?.length
+    ? `sinais no texto público: ${item.sinaisObjetivo.join('; ')}`
+    : 'nenhum sinal textual de intenção encontrado no título/trecho público');
+  partes.push(informadas.length
+    ? `métricas informadas: ${informadas.join('; ')}`
+    : 'nenhuma métrica retornada pela API');
+  if (item.precoTextoPublico != null) {
+    partes.push(`preço exibido no texto público: R$ ${item.precoTextoPublico.toFixed(2).replace('.', ',')}`);
+  }
+  if (ausentes.length) partes.push(`não informado: ${ausentes.join(', ')} (nunca zero)`);
+  return `Entrou nesta posição pelos sinais disponíveis — ${partes.join(' · ')}. ` +
+    'Critério: salvamentos e comentários pesam mais, depois compartilhamentos, curtidas e visualizações, somados aos sinais textuais públicos. Sinal, não venda confirmada.';
 }
 
 function ordenarPorObjetivo(resultados, objetivo) {
   const config = OBJETIVOS[objetivo];
-  const comIndice = resultados.map((item, indice) => ({
-    ...item,
-    posicaoBusca: indice + 1,
-    sinaisObjetivo: objetivo === 'vendas' ? sinaisDeVenda(item) : [],
-    _indice: indice,
-  }));
+  const comIndice = resultados.map((item, indice) => {
+    const sinaisObjetivo = (objetivo === 'vendas' || objetivo === 'todos')
+      ? sinaisDeVenda(item) : [];
+    const base = {
+      ...item,
+      posicaoBusca: indice + 1,
+      sinaisObjetivo,
+      tamanhoDetectado: tamanhoDetectado(item),
+      precoTextoPublico: precoTextoPublico(item),
+      _indice: indice,
+    };
+    if (objetivo === 'todos') base.explicacaoPosicao = explicacaoChances(base);
+    return base;
+  });
   const valor = (item) => config.metrica ? item.metricas?.[config.metrica] : null;
   const temMetrica = comIndice.some((item) => valor(item) !== null);
   let descricao;
-  if (objetivo === 'vendas') {
+  if (objetivo === 'todos') {
+    comIndice.sort((a, b) =>
+      (pontuacaoChances(b) - pontuacaoChances(a)) || (a._indice - b._indice));
+    const temMetricaAlguma = comIndice.some((item) =>
+      Object.keys(PESOS_CHANCES).some((c) => item.metricas?.[c] != null));
+    descricao = temMetricaAlguma
+      ? 'Ordenado por “chances de venda” a partir dos sinais disponíveis: métricas retornadas pela API (salvamentos e comentários pesam mais, depois compartilhamentos, curtidas e visualizações; vendas retornadas são estimativa rotulada) somadas aos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review). Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.'
+      : 'Sem métricas retornadas pela API: ordenado por “chances de venda” só pelos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review) e depois pela ordem da busca pública. Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.';
+  } else if (objetivo === 'vendas') {
     comIndice.sort((a, b) =>
       ((valor(b) ?? -1) - (valor(a) ?? -1)) ||
       (b.sinaisObjetivo.length - a.sinaisObjetivo.length) ||
@@ -365,7 +497,7 @@ export default {
     if (!CATEGORIAS.has(categoria)) return erro(request, 'Categoria inválida.');
     if (!PLATAFORMAS.has(plataforma)) return erro(request, 'Plataforma inválida.');
     if (!PERIODOS.has(periodo)) return erro(request, 'Período inválido. Use 3, 5, 7, 15, 30, 45, 60 ou 90 dias.');
-    if (!OBJETIVOS[objetivo]) return erro(request, 'Objetivo inválido. Use vendas, salvamentos, curtidas, compartilhamentos, comentarios ou melhores.');
+    if (!OBJETIVOS[objetivo]) return erro(request, 'Objetivo inválido. Use todos, vendas, salvamentos, curtidas, compartilhamentos, comentarios ou melhores.');
     if (plataforma === 'Outro' && !dominioPersonalizado(customUrl)) {
       return erro(request, 'Informe uma URL válida do site/plataforma para a opção Outro.');
     }
@@ -442,6 +574,12 @@ export default {
         : 'Resultados públicos retornados pela Serper.dev (busca do Google) a partir de 1 consulta, na ordem da busca pública — ' +
           'não é ranking oficial de vendas do TikTok Shop nem de outro marketplace. Esta pesquisa consome 1 crédito da Serper.dev. ';
       avisoTransparencia += `Objetivo escolhido: ${OBJETIVOS[objetivo].rotulo}. ${ordenado.descricao} `;
+      if (objetivo === 'todos' && plataforma === 'TikTok Shop') {
+        avisoTransparencia += 'Em “Todos os objetivos”, as 3 consultas combinam os termos de todos os objetivos ' +
+          '(vídeos com intenção de compra, salvamentos e comentários; produtos/anúncios com preço, link, carrinho e cupom; ' +
+          'achadinhos com review, salvar e compartilhar), cada uma com num=10, sem repetir link e teto de 30. ' +
+          'A ordem é a da busca pública reorganizada pelos sinais declarados — não é ranking oficial de vendas. ';
+      }
       avisoTransparencia +=
         'Visualizações, curtidas, salvamentos, compartilhamentos, comentários e vendas só aparecem quando a API os retorna; ' +
         'quando não retorna, o Radar mostra “não informado”. ' +

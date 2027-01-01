@@ -32,7 +32,11 @@
     "test:v860": "node ferramentas/testes/v860-cache-videos-google-flow.js",
     "test:v861": "node ferramentas/testes/v861-objetivo-pesquisa.js",
     "test:v862": "node ferramentas/testes/v862-metricas-manuais.js",
-    "test:v863": "node ferramentas/testes/v863-videos-salvos-pesquisa.js"
+    "test:v863": "node ferramentas/testes/v863-videos-salvos-pesquisa.js",
+    "test:v864": "node ferramentas/testes/v864-todos-objetivos.js",
+    "test:v865": "node ferramentas/testes/v865-modelo-especificacao.js",
+    "test:v866": "node ferramentas/testes/v866-contraste-recentes.js",
+    "test:v867": "node ferramentas/testes/v867-download-planilha.js"
   },
-  "version": "8.6.3"
+  "version": "8.6.7"
 }

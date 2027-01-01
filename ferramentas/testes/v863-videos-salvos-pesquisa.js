@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.3 — 5 vídeos reais coletados em 01/01/2027 salvos em
+/* v8.6.7 — 5 vídeos reais coletados em 01/01/2027 salvos em
    Vídeos campeões, fora do cache, excluíveis só por Rafa. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -20,13 +20,13 @@ const ESPERADOS = [
 ];
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.3: salvos, data da pesquisa e exclusão registrada no código/manual',
-    /v8\.6\.3/.test(html) && html.includes('Data da pesquisa:</b> 01/01/2027 (coleta)') &&
+  ok('v8.6.7: salvos, data da pesquisa e exclusão registrada no código/manual',
+    /v8\.6\.7/.test(html) && html.includes('Data da pesquisa:</b> 01/01/2027 (coleta)') &&
     html.includes('não sai em limpeza automática') &&
     html.includes('mafe_v863_videos_salvos_excluidos') &&
     html.includes('Vídeos salvos da pesquisa de 01/01/2027') &&
-    html.includes('Baixar planilha CSV dos vídeos salvos') &&
-    html.includes('Baixar planilha XLSX dos vídeos salvos') &&
+    html.includes('Baixar planilha CSV atualizada (recentes + salvos)') &&
+    html.includes('Baixar planilha XLSX atualizada (recentes + salvos)') &&
     html.includes('data_pesquisa'));
   const browser = await chromium.launch();
   try {
@@ -67,8 +67,8 @@ const ESPERADOS = [
             .map(a => Math.round(a.getBoundingClientRect().height)),
         };
       });
-      ok(`${vp.width}px: v8.6.3 backup 9, 5 salvos visíveis com data da pesquisa, sem overflow`,
-        dados.versao === '8.6.3' && dados.formato === 9 && dados.salvos.length === 5 &&
+      ok(`${vp.width}px: v8.6.7 backup 9, 5 salvos visíveis com data da pesquisa, sem overflow`,
+        dados.versao === '8.6.7' && dados.formato === 9 && dados.salvos.length === 5 &&
         dados.cartoes === 5 && dados.datas === 5 && dados.overflow <= 2 &&
         dados.alturas.every(h => h >= 56), JSON.stringify({ n: dados.salvos.length, cartoes: dados.cartoes, datas: dados.datas, overflow: dados.overflow }));
       ok(`${vp.width}px: links/autores/métricas exatos, origem TikTok, ausentes não informados`,
@@ -89,7 +89,7 @@ const ESPERADOS = [
         await download.saveAs(destino);
         const conteudo = fs.readFileSync(destino);
         ok(`${vp.width}px: download ${tipo.toUpperCase()} da planilha com data da pesquisa`,
-          download.suggestedFilename() === `videos-salvos-pesquisa-2027-01-01.${tipo}` &&
+          download.suggestedFilename() === `videos-campeoes-atualizada.${tipo}` &&
           conteudo.length > 200 &&
           (tipo === 'xlsx' ? conteudo.slice(0, 2).toString() === 'PK'
             : conteudo.toString('utf8').includes('data_pesquisa') &&
@@ -119,7 +119,7 @@ const ESPERADOS = [
           temExcluidos: 'mafe_v863_videos_salvos_excluidos' in payload.localData };
       });
       ok(`${vp.width}px: backup formato 9 com os 5 salvos`, backup.formato === 9 &&
-        backup.versao === '8.6.3' && backup.salvos === 5, JSON.stringify(backup));
+        backup.versao === '8.6.7' && backup.salvos === 5, JSON.stringify(backup));
 
       /* Excluir só com confirmação; cancelar mantém; confirmar exclui;
          não volta ao recarregar; desfazer restaura. */
@@ -184,6 +184,6 @@ const ESPERADOS = [
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.3.` : '\nTodos os testes da v8.6.3 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

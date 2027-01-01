@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.3 Etapa 1 — cache 24h no navegador, Forçar Nova Busca,
+/* v8.6.7 Etapa 1 — cache 24h no navegador, Forçar Nova Busca,
  * Worker com uma consulta Serper /videos e Google Flow no pacote.
  * Mocks EXEMPLO só no teste: Worker/Serper reais nunca são chamados. */
 'use strict';
@@ -19,8 +19,8 @@ function respostaJson(corpo, status = 200) {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.3 em título/APP_VERSION/cache/Forçar/Google Flow',
-    /v8\.6\.3/.test(html) && /APP_VERSION='8\.6\.3'/.test(html) &&
+  ok('v8.6.7 em título/APP_VERSION/cache/Forçar/Google Flow',
+    /v8\.6\.7/.test(html) && /APP_VERSION='8\.6\.7'/.test(html) &&
     html.includes('mafe_v86_cache_pesquisa_worker') &&
     html.includes('Forçar Nova Busca') && html.includes('Google Flow'));
 
@@ -100,8 +100,8 @@ function respostaJson(corpo, status = 200) {
         versao: RadarV5.APP_VERSION, formato: RadarV5.BACKUP_FORMAT,
         overflow: document.documentElement.scrollWidth - innerWidth,
       }));
-      ok(`${vp.width}px: v8.6.3 backup 9 sem overflow`,
-        base.versao === '8.6.3' && base.formato === 9 && base.overflow <= 2, JSON.stringify(base));
+      ok(`${vp.width}px: v8.6.7 backup 9 sem overflow`,
+        base.versao === '8.6.7' && base.formato === 9 && base.overflow <= 2, JSON.stringify(base));
 
       async function pesquisar(categoria, periodo) {
         await page.evaluate(() => abrirPesquisaAvancadaWorker());
@@ -225,6 +225,6 @@ function respostaJson(corpo, status = 200) {
     }
   } finally { await browser.close(); }
 
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.3.` : '\nTodos os testes da v8.6.3 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

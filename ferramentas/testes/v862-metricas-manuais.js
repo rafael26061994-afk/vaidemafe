@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.3 métricas manuais nos cards da pesquisa do Worker.
+/* v8.6.7 métricas manuais nos cards da pesquisa do Worker.
    Mocks EXEMPLO só no teste (interceptados); Worker/Serper reais nunca chamados. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -25,8 +25,8 @@ function resultadosExemplo() {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.3: Adicionar/Editar métricas, origem manual e manual interno',
-    /v8\.6\.3/.test(html) && html.includes('Adicionar métricas') && html.includes('Editar métricas') &&
+  ok('v8.6.7: Adicionar/Editar métricas, origem manual e manual interno',
+    /v8\.6\.7/.test(html) && html.includes('Adicionar métricas') && html.includes('Editar métricas') &&
     html.includes('Métricas manuais') && html.includes('estimativa declarada, nunca venda confirmada') &&
     html.includes('mafe_v862_metricas_manuais_worker'));
 
@@ -53,8 +53,8 @@ function resultadosExemplo() {
         overflow: document.documentElement.scrollWidth - innerWidth,
         limpo: !document.body.textContent.includes('EXEMPLO card'),
       }));
-      ok(`${vp.width}px: v8.6.3 backup 9, abertura limpa sem exemplo, sem overflow`,
-        base.versao === '8.6.3' && base.formato === 9 && base.limpo && base.overflow <= 2, JSON.stringify(base));
+      ok(`${vp.width}px: v8.6.7 backup 9, abertura limpa sem exemplo, sem overflow`,
+        base.versao === '8.6.7' && base.formato === 9 && base.limpo && base.overflow <= 2, JSON.stringify(base));
 
       async function pesquisarCurtidas() {
         await page.evaluate(() => abrirPesquisaAvancadaWorker());
@@ -154,7 +154,7 @@ function resultadosExemplo() {
       ok(`${vp.width}px: manual no histórico, cache e backup formato 9`,
         histB.metricasManuais.curtidas === 80500 && histB.metricasManuais.preco === 49.9 &&
         cacheB.metricasManuais.vendas === 1200 && persist.backupFormato === 9 &&
-        persist.backupVersao === '8.6.3' && persist.backupManuais.includes('80500') &&
+        persist.backupVersao === '8.6.7' && persist.backupManuais.includes('80500') &&
         persist.backupHist.includes('metricasManuais'));
 
       /* recarregar: cache reaproveita sem nova chamada, manual continua */
@@ -204,6 +204,6 @@ function resultadosExemplo() {
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.3.` : '\nTodos os testes da v8.6.3 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

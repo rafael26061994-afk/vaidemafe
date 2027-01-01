@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.3 objetivo da pesquisa. Mocks EXEMPLO só no teste. */
+/* v8.6.7 objetivo da pesquisa. Mocks EXEMPLO só no teste. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -14,7 +14,7 @@ function ok(n,c,d){total++;console.log(`${c?'✅':'❌'} ${n}${d?' — '+d:''}`)
 function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:200,headers:{'Content-Type':'application/json'}})}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.6.3 seletor com 6 objetivos e aviso sinal',/v8\.6\.3/.test(html)&&html.includes('Vendas (conversão por sinais)')&&html.includes('Melhores vídeos no geral')&&html.includes('Sinal não é venda confirmada'));
+ ok('v8.6.7 seletor com 7 objetivos e aviso sinal',/v8\.6\.7/.test(html)&&html.includes('Vendas (conversão por sinais)')&&html.includes('Melhores vídeos no geral')&&html.includes('Sinal não é venda confirmada'));
  const worker=(await import(pathToFileURL(path.join(raiz,'cloudflare','worker.js')).href)).default;
  const fetchOriginal=global.fetch; const chamadas=[];
  global.fetch=async(url,opts)=>{
@@ -49,11 +49,11 @@ function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:2
    await page.route(ENDPOINT,route=>{chamadasRadar++;payload=JSON.parse(route.request().postData());return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({avisoTransparencia:'EXEMPLO aviso objetivo.',ordenacaoDescricao:'EXEMPLO ordenação declarada; sinal não é venda confirmada.',resultados:[{posicao:1,posicaoBusca:2,titulo:'EXEMPLO resultado objetivo',trecho:'carrinho e promoção',dataDetectada:'2026-12-31',link:'https://www.tiktok.com/@exemplo/video/123',criador:'@exemplo',duracao:'0:30',sinaisObjetivo:['chamada/loja no texto público'],fonte:'Serper.dev /videos',origemMetricas:'não informado pela Serper.dev',metricas:{visualizacoes:null,curtidas:null,salvamentos:null,compartilhamentos:null,comentarios:null,vendas:null}}]})})});
    await page.goto(pathToFileURL(indexPath).href,{waitUntil:'load',timeout:60000}); await page.waitForTimeout(900);
    const base=await page.evaluate(()=>({versao:RadarV5.APP_VERSION,formato:RadarV5.BACKUP_FORMAT,overflow:document.documentElement.scrollWidth-innerWidth}));
-   ok(`${vp.width}px: v8.6.3 backup 9 sem overflow`,base.versao==='8.6.3'&&base.formato===9&&base.overflow<=2,JSON.stringify(base));
+   ok(`${vp.width}px: v8.6.7 backup 9 sem overflow`,base.versao==='8.6.7'&&base.formato===9&&base.overflow<=2,JSON.stringify(base));
    await page.evaluate(()=>abrirPesquisaAvancadaWorker()); await page.waitForTimeout(150);
    await page.click('[data-v840-categoria="Bolsas femininas grandes"]'); await page.click('#v840Next');
    const objetivos=await page.evaluate(()=>[...document.querySelectorAll('[data-v840-objetivo]')].map(e=>({valor:e.dataset.v840Objetivo,texto:e.textContent,altura:e.getBoundingClientRect().height,checked:e.getAttribute('aria-checked')})));
-   ok(`${vp.width}px: 6 objetivos >=56px, vendas padrão`,objetivos.length===6&&objetivos.every(x=>x.altura>=55)&&objetivos[0].valor==='vendas'&&objetivos[0].checked==='true'&&objetivos[5].valor==='melhores',JSON.stringify(objetivos));
+   ok(`${vp.width}px: 7 objetivos >=56px, todos primeiro e vendas padrão`,objetivos.length===7&&objetivos.every(x=>x.altura>=55)&&objetivos[0].valor==='todos'&&objetivos[0].texto.includes('Todos os objetivos')&&objetivos[1].valor==='vendas'&&objetivos[1].checked==='true'&&objetivos[6].valor==='melhores',JSON.stringify(objetivos));
    await page.click('[data-v840-objetivo="salvamentos"]'); await page.click('#v840Next'); await page.click('[data-v840-periodo="7"]'); await page.click('#v840Run'); await page.waitForTimeout(450);
    let info=await page.evaluate(()=>({texto:document.getElementById('v840Results').textContent,cache:JSON.parse(localStorage.getItem('mafe_v86_cache_pesquisa_worker')||'{}')}));
    ok(`${vp.width}px: payload/cache/resultado com objetivo`,payload.objetivo==='salvamentos'&&Object.keys(info.cache).some(k=>k.includes('|salvamentos|'))&&info.texto.includes('Objetivo:')&&info.texto.includes('Salvamentos')&&info.texto.includes('Sinais de venda'),JSON.stringify({payload,cache:Object.keys(info.cache),texto:info.texto}));
@@ -71,6 +71,6 @@ function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:2
    await ctx.close();
   }
  }finally{await browser.close()}
- console.log(falhas?`\n${falhas} falha(s) na v8.6.3.`:'\nTodos os testes da v8.6.3 aprovados.');
+ console.log(falhas?`\n${falhas} falha(s) na v8.6.7.`:'\nTodos os testes da v8.6.7 aprovados.');
  process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
