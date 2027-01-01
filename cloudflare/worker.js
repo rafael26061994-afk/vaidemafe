@@ -26,6 +26,28 @@
  * Se parte das 3 falhar, o aviso declara a falha parcial real e os
  * resultados vêm só das consultas que retornaram; se todas falharem,
  * volta o erro real, sem nenhum resultado inventado.
+ *
+ * Proteção de uso (v8.7.2): sem ela, qualquer pessoa que soubesse o
+ * endereço poderia gastar os créditos da Serper.dev, porque o CORS
+ * antigo só controlava o navegador, não quem chama o servidor.
+ * Agora o Worker confere no servidor:
+ *  1. a origem de quem chama (só o Radar publicado, o cartão/Space,
+ *     o arquivo local e localhost; origem ausente ou estranha é
+ *     recusada com erro claro);
+ *  2. um limite de buscas por dia por rede (IP) e um limite total
+ *     por dia, para proteger os créditos mesmo se alguém imitar a
+ *     origem permitida (cabeçalho de origem pode ser imitado fora do
+ *     navegador — quem segura o gasto é o limite diário).
+ * A contagem usa o KV do Cloudflare quando o binding RADAR_LIMITE
+ * está configurado (contagem exata); sem binding, usa o cache do
+ * próprio Cloudflare por região (contagem aproximada, já ativa sem
+ * configurar nada). Nenhuma senha ou chave vai para o Radar/HTML:
+ * a chave da Serper.dev continua só como segredo aqui.
+ * Limites ajustáveis nas variáveis do Worker (opcionais):
+ *   LIMITE_BUSCAS_DIA_POR_IP (padrão 20 buscas/dia por rede)
+ *   LIMITE_BUSCAS_DIA_TOTAL  (padrão 60 buscas/dia no total)
+ *   ORIGENS_EXTRAS (origens separadas por vírgula, se um dia o
+ *   cartão mudar de endereço)
  */
 
 const CATEGORIAS = new Set([
@@ -93,51 +115,151 @@ const DOMINIOS = {
 };
 
 const ORIGENS_PERMITIDAS = new Set([
-  'https://rafael26061994-afk.github.io',
+  'https://rafael26061994-afk.github.io', // Radar publicado (Pages)
+  'https://muse.ai', // cartão/Space do Muse
+  'https://www.muse.ai',
   'http://localhost',
   'http://127.0.0.1',
-  'null', // arquivo HTML aberto localmente (file://)
+  'null', // arquivo local (file://) ou cartão em quadro isolado
 ]);
 
-function corsHeaders(request) {
+function origemPermitida(request, env) {
   const origem = request.headers.get('Origin') || '';
-  let permitida = '';
-  if (ORIGENS_PERMITIDAS.has(origem)) permitida = origem;
-  else {
-    try {
-      const url = new URL(origem);
-      if (
-        (url.hostname === 'localhost' || url.hostname === '127.0.0.1') &&
-        (url.protocol === 'http:' || url.protocol === 'https:')
-      ) permitida = origem;
-    } catch (_) {
-      // Origem ausente/inválida: sem cabeçalho CORS permissivo.
-    }
+  if (!origem) return '';
+  if (ORIGENS_PERMITIDAS.has(origem)) return origem;
+  const extras = String(env?.ORIGENS_EXTRAS || '')
+    .split(',').map((o) => o.trim()).filter(Boolean);
+  if (extras.includes(origem)) return origem;
+  try {
+    const url = new URL(origem);
+    if (
+      (url.hostname === 'localhost' || url.hostname === '127.0.0.1') &&
+      (url.protocol === 'http:' || url.protocol === 'https:')
+    ) return origem;
+  } catch (_) {
+    // Origem inválida: recusada.
   }
+  return '';
+}
+
+function corsHeaders(request, env) {
+  const permitida = origemPermitida(request, env);
   return permitida
     ? {
         'Access-Control-Allow-Origin': permitida,
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Expose-Headers':
+          'X-Buscas-Restantes-Hoje, Retry-After',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
       }
     : { Vary: 'Origin' };
 }
 
-function json(request, body, status = 200) {
+/* ---- limite de buscas por dia (proteção dos créditos) ---- */
+const LIMITE_PADRAO_POR_IP = 20;
+const LIMITE_PADRAO_TOTAL = 60;
+const memoriaLocal = new Map(); // último recurso, por instância
+
+function limiteConfigurado(valor, padrao) {
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : padrao;
+}
+
+function diaSaoPaulo(agora = new Date()) {
+  // O dia vira à meia-noite de São Paulo, como o Rafa percebe.
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(agora);
+  const get = (t) => partes.find((p) => p.type === t).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+async function lerContagem(env, chave) {
+  if (env?.RADAR_LIMITE?.get) {
+    const v = await env.RADAR_LIMITE.get(chave);
+    return Number(v) || 0;
+  }
+  if (typeof caches !== 'undefined' && caches.default) {
+    const resp = await caches.default.match(
+      `https://limite.radar-mafe.invalid/${encodeURIComponent(chave)}`);
+    return resp ? Number(await resp.text()) || 0 : 0;
+  }
+  return memoriaLocal.get(chave) || 0;
+}
+
+async function gravarContagem(env, chave, valor) {
+  if (env?.RADAR_LIMITE?.put) {
+    await env.RADAR_LIMITE.put(chave, String(valor),
+      { expirationTtl: 172800 }); // some sozinho em 2 dias
+    return;
+  }
+  if (typeof caches !== 'undefined' && caches.default) {
+    await caches.default.put(
+      `https://limite.radar-mafe.invalid/${encodeURIComponent(chave)}`,
+      new Response(String(valor), {
+        headers: { 'Cache-Control': 'max-age=172800' },
+      }));
+    return;
+  }
+  memoriaLocal.set(chave, valor);
+}
+
+/* Conta 1 busca para esta rede e para o total do dia. Se passar do
+   limite, devolve o motivo sem contar (e sem gastar crédito).
+   Se a contagem falhar por erro do armazenamento, a busca é
+   liberada para não travar o uso do Rafa — o limite volta a valer
+   na próxima chamada que conseguir contar. */
+async function contarBuscaDoDia(request, env) {
+  const limiteIp = limiteConfigurado(
+    env?.LIMITE_BUSCAS_DIA_POR_IP, LIMITE_PADRAO_POR_IP);
+  const limiteTotal = limiteConfigurado(
+    env?.LIMITE_BUSCAS_DIA_TOTAL, LIMITE_PADRAO_TOTAL);
+  const ip = request.headers.get('CF-Connecting-IP') || 'sem-ip';
+  const dia = diaSaoPaulo();
+  const chaveIp = `buscas:${dia}:ip:${ip}`;
+  const chaveTotal = `buscas:${dia}:total`;
+  try {
+    const [usadasIp, usadasTotal] = await Promise.all([
+      lerContagem(env, chaveIp), lerContagem(env, chaveTotal)]);
+    if (usadasIp >= limiteIp) {
+      return { ok: false, limiteIp, limiteTotal,
+        usadasIp, usadasTotal, motivo: 'ip' };
+    }
+    if (usadasTotal >= limiteTotal) {
+      return { ok: false, limiteIp, limiteTotal,
+        usadasIp, usadasTotal, motivo: 'total' };
+    }
+    await Promise.all([
+      gravarContagem(env, chaveIp, usadasIp + 1),
+      gravarContagem(env, chaveTotal, usadasTotal + 1)]);
+    return { ok: true, limiteIp, limiteTotal,
+      usadasIp: usadasIp + 1, usadasTotal: usadasTotal + 1,
+      restantesIp: limiteIp - usadasIp - 1,
+      restantesTotal: limiteTotal - usadasTotal - 1,
+      contagemExata: !!env?.RADAR_LIMITE?.get };
+  } catch (_) {
+    return { ok: true, limiteIp, limiteTotal, semContagem: true };
+  }
+}
+
+function json(request, body, status = 200, env = null, extras = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
-      ...corsHeaders(request),
+      ...corsHeaders(request, env),
+      ...extras,
     },
   });
 }
 
-function erro(request, mensagem, status = 400) {
-  return json(request, { erro: mensagem, resultados: [] }, status);
+function erro(request, mensagem, status = 400, env = null, extras = {}) {
+  return json(request, { erro: mensagem, resultados: [] },
+    status, env, extras);
 }
 
 function texto(valor, limite = 1000) {
@@ -358,7 +480,7 @@ function explicacaoChances(item) {
   };
   const informadas = Object.keys(PESOS_CHANCES)
     .filter((c) => item.metricas?.[c] != null)
-    .map((c) => `${rotulos[c]}: ${item.metricas[c]} (API)`);
+    .map((c) => `${rotulos[c]}: ${item.metricas[c]} (busca pública)`);
   const ausentes = Object.keys(PESOS_CHANCES)
     .filter((c) => item.metricas?.[c] == null)
     .map((c) => rotulos[c].split(' (')[0]);
@@ -368,7 +490,7 @@ function explicacaoChances(item) {
     : 'nenhum sinal textual de intenção encontrado no título/trecho público');
   partes.push(informadas.length
     ? `métricas informadas: ${informadas.join('; ')}`
-    : 'nenhuma métrica retornada pela API');
+    : 'nenhum número retornado pela busca pública');
   if (item.precoTextoPublico != null) {
     partes.push(`preço exibido no texto público: R$ ${item.precoTextoPublico.toFixed(2).replace('.', ',')}`);
   }
@@ -402,29 +524,29 @@ function ordenarPorObjetivo(resultados, objetivo) {
     const temMetricaAlguma = comIndice.some((item) =>
       Object.keys(PESOS_CHANCES).some((c) => item.metricas?.[c] != null));
     descricao = temMetricaAlguma
-      ? 'Ordenado por “chances de venda” a partir dos sinais disponíveis: métricas retornadas pela API (salvamentos e comentários pesam mais, depois compartilhamentos, curtidas e visualizações; vendas retornadas são estimativa rotulada) somadas aos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review). Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.'
-      : 'Sem métricas retornadas pela API: ordenado por “chances de venda” só pelos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review) e depois pela ordem da busca pública. Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.';
+      ? 'Ordenado por “chances de venda” a partir dos sinais disponíveis: números retornados pela busca pública (salvamentos e comentários pesam mais, depois compartilhamentos, curtidas e visualizações; vendas retornadas são estimativa rotulada) somadas aos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review). Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.'
+      : 'Sem números retornados pela busca pública: ordenado por “chances de venda” só pelos sinais textuais públicos (preço, link, carrinho, TikTok Shop, achadinhos, cupom, salvar, compartilhar, comentar, review) e depois pela ordem da busca pública. Métrica ausente é “não informado”, nunca zero. Sinal, não venda confirmada; não é ranking oficial.';
   } else if (objetivo === 'vendas') {
     comIndice.sort((a, b) =>
       ((valor(b) ?? -1) - (valor(a) ?? -1)) ||
       (b.sinaisObjetivo.length - a.sinaisObjetivo.length) ||
       (a._indice - b._indice));
     descricao = temMetrica
-      ? 'Ordenado primeiro pela métrica de vendas retornada pela API e depois por sinais textuais públicos de intenção de compra. Sinal não é venda nem conversão confirmada.'
-      : 'Sem métrica de vendas retornada pela API: ordenado por sinais textuais públicos de intenção de compra (carrinho/loja, preço/oferta, TikTok Shop/achadinhos, review) e depois pela ordem da busca. Sinal não é venda nem conversão confirmada.';
+      ? 'Ordenado primeiro pela número de vendas retornado pela busca pública e depois por sinais textuais públicos de intenção de compra. Sinal não é venda nem conversão confirmada.'
+      : 'Sem número de vendas retornado pela busca pública: ordenado por sinais textuais públicos de intenção de compra (carrinho/loja, preço/oferta, TikTok Shop/achadinhos, review) e depois pela ordem da busca. Sinal não é venda nem conversão confirmada.';
   } else if (objetivo === 'melhores') {
     const pontuar = (item) => ['visualizacoes','curtidas','salvamentos','compartilhamentos','comentarios']
       .reduce((total, campo) => total + (item.metricas?.[campo] == null ? 0 : Math.log10(item.metricas[campo] + 1)), 0);
     const temAlguma = comIndice.some((item) => pontuar(item) > 0);
     if (temAlguma) comIndice.sort((a, b) => pontuar(b) - pontuar(a) || a._indice - b._indice);
     descricao = temAlguma
-      ? 'Ordenado por combinação transparente das métricas públicas retornadas pela API; métrica ausente não vira zero de desempenho, apenas não entra na soma.'
-      : 'Sem métricas retornadas pela API: mantida a ordem juntada da busca pública. “Melhores no geral” aqui é seleção da busca, não ranking comprovado de desempenho.';
+      ? 'Ordenado por combinação transparente das números públicos retornados pela busca; métrica ausente não vira zero de desempenho, apenas não entra na soma.'
+      : 'Sem números retornados pela busca pública: mantida a ordem juntada da busca pública. “Melhores no geral” aqui é seleção da busca, não ranking comprovado de desempenho.';
   } else if (temMetrica) {
     comIndice.sort((a, b) => ((valor(b) ?? -1) - (valor(a) ?? -1)) || a._indice - b._indice);
-    descricao = `Ordenado por ${config.rotulo.toLowerCase()} retornados pela API; resultado sem essa métrica fica depois e continua “não informado”, nunca zero.`;
+    descricao = `Ordenado por ${config.rotulo.toLowerCase()} retornados pela busca pública; resultado sem esse número fica depois e continua “não informado”, nunca zero.`;
   } else {
-    descricao = `A API não retornou ${config.rotulo.toLowerCase()} estruturados: mantida a ordem da busca pública, sem inventar métrica nem ranking.`;
+    descricao = `A busca pública não retornou ${config.rotulo.toLowerCase()} organizados: mantida a ordem da busca pública, sem inventar métrica nem ranking.`;
   }
   return {
     resultados: comIndice.map(({ _indice, ...item }, indice) => ({ ...item, posicao: indice + 1 })),
@@ -468,16 +590,34 @@ async function buscarSerper(env, payload, tipo) {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(request) });
+      if (!origemPermitida(request, env)) {
+        return erro(request,
+          'Esta busca só funciona dentro do Radar Criativo Mafê.', 403, env);
+      }
+      return new Response(null,
+        { status: 204, headers: corsHeaders(request, env) });
     }
     if (request.method !== 'POST') {
-      return erro(request, 'Use POST com categoria, plataforma, customUrl, periodo e objetivo.', 405);
+      return erro(request, 'Use POST com categoria, plataforma, customUrl, periodo e objetivo.', 405, env);
+    }
+    if (!origemPermitida(request, env)) {
+      // Conferência no servidor, não só no navegador: chamada de
+      // outro site/programa não gasta crédito nenhum.
+      return erro(request,
+        'Esta busca só funciona dentro do Radar Criativo Mafê ' +
+        '(página publicada, cartão ou arquivo local). ' +
+        'Nenhuma busca foi feita e nenhum crédito foi gasto.',
+        403, env);
+    }
+    const tamanhoCorpo = Number(request.headers.get('Content-Length'));
+    if (Number.isFinite(tamanhoCorpo) && tamanhoCorpo > 10000) {
+      return erro(request, 'Pedido grande demais para esta busca.', 413, env);
     }
     if (!env || !texto(env.SERPER_API_KEY, 500)) {
       return erro(
         request,
-        'O segredo SERPER_API_KEY ainda não foi configurado neste Worker. Configure-o no Cloudflare e tente de novo.',
-        500,
+        'A chave da busca ainda não foi configurada no Cloudflare (segredo SERPER_API_KEY). Configure e tente de novo; nenhum crédito foi gasto.',
+        500, env,
       );
     }
 
@@ -485,7 +625,7 @@ export default {
     try {
       entrada = await request.json();
     } catch (_) {
-      return erro(request, 'O corpo da requisição precisa ser JSON válido.');
+      return erro(request, 'O pedido da busca veio incompleto. Feche e abra a Pesquisa avançada e tente de novo.', 400, env);
     }
 
     const categoria = texto(entrada?.categoria, 100);
@@ -494,12 +634,28 @@ export default {
     const periodo = Number(entrada?.periodo);
     const objetivo = texto(entrada?.objetivo, 50) || 'melhores';
 
-    if (!CATEGORIAS.has(categoria)) return erro(request, 'Categoria inválida.');
-    if (!PLATAFORMAS.has(plataforma)) return erro(request, 'Plataforma inválida.');
-    if (!PERIODOS.has(periodo)) return erro(request, 'Período inválido. Use 3, 5, 7, 15, 30, 45, 60 ou 90 dias.');
-    if (!OBJETIVOS[objetivo]) return erro(request, 'Objetivo inválido. Use todos, vendas, salvamentos, curtidas, compartilhamentos, comentarios ou melhores.');
+    if (!CATEGORIAS.has(categoria)) return erro(request, 'Categoria inválida.', 400, env);
+    if (!PLATAFORMAS.has(plataforma)) return erro(request, 'Plataforma inválida.', 400, env);
+    if (!PERIODOS.has(periodo)) return erro(request, 'Período inválido. Use 3, 5, 7, 15, 30, 45, 60 ou 90 dias.', 400, env);
+    if (!OBJETIVOS[objetivo]) return erro(request, 'Objetivo inválido. Use todos, vendas, salvamentos, curtidas, compartilhamentos, comentarios ou melhores.', 400, env);
     if (plataforma === 'Outro' && !dominioPersonalizado(customUrl)) {
-      return erro(request, 'Informe uma URL válida do site/plataforma para a opção Outro.');
+      return erro(request, 'Informe uma URL válida do site/plataforma para a opção Outro.', 400, env);
+    }
+
+    // Limite do dia antes de gastar qualquer crédito.
+    const limite = await contarBuscaDoDia(request, env);
+    if (!limite.ok) {
+      const mensagem = limite.motivo === 'ip'
+        ? `Você já fez ${limite.limiteIp} buscas novas hoje nesta rede, ` +
+          'que é o limite do dia para proteger os créditos da busca. ' +
+          'Repetir uma pesquisa já feita usa o resultado guardado por ' +
+          '24 horas, sem gastar crédito. Amanhã o limite renova.'
+        : `A busca já atingiu o limite total de ${limite.limiteTotal} ` +
+          'buscas novas hoje, para proteger os créditos. Repetir uma ' +
+          'pesquisa já feita usa o resultado guardado por 24 horas, ' +
+          'sem gastar crédito. Amanhã o limite renova.';
+      return erro(request, mensagem, 429, env,
+        { 'Retry-After': '3600', 'X-Buscas-Restantes-Hoje': '0' });
     }
 
     const consultas = montarConsultas({ categoria, plataforma, customUrl, objetivo });
@@ -580,8 +736,16 @@ export default {
           'achadinhos com review, salvar e compartilhar), cada uma com num=10, sem repetir link e teto de 30. ' +
           'A ordem é a da busca pública reorganizada pelos sinais declarados — não é ranking oficial de vendas. ';
       }
+      if (!limite.semContagem) {
+        avisoTransparencia +=
+          `Buscas novas de hoje nesta rede: ${limite.usadasIp} de ` +
+          `${limite.limiteIp} (restam ${limite.restantesIp}); ` +
+          `total do dia: ${limite.usadasTotal} de ${limite.limiteTotal}. ` +
+          'Repetir a mesma pesquisa em até 24 horas usa o resultado ' +
+          'guardado e não conta neste limite. ';
+      }
       avisoTransparencia +=
-        'Visualizações, curtidas, salvamentos, compartilhamentos, comentários e vendas só aparecem quando a API os retorna; ' +
+        'Visualizações, curtidas, salvamentos, compartilhamentos, comentários e vendas só aparecem quando a busca pública os retorna; ' +
         'quando não retorna, o Radar mostra “não informado”. ' +
         'Vendas privadas de concorrentes não são fornecidas por esta busca.';
       if (falhas.length) {
@@ -603,10 +767,20 @@ export default {
         objetivo,
         objetivoRotulo: OBJETIVOS[objetivo].rotulo,
         ordenacaoDescricao: ordenado.descricao,
+        limiteBuscasHoje: limite.semContagem ? null : {
+          usadasNestaRede: limite.usadasIp,
+          limiteNestaRede: limite.limiteIp,
+          restantesNestaRede: limite.restantesIp,
+          usadasTotal: limite.usadasTotal,
+          limiteTotal: limite.limiteTotal,
+          restantesTotal: limite.restantesTotal,
+        },
         resultados: resultadosOrdenados,
+      }, 200, env, limite.semContagem ? {} : {
+        'X-Buscas-Restantes-Hoje': String(limite.restantesIp),
       });
     } catch (e) {
-      return erro(request, e?.message || 'Falha ao consultar a Serper.dev.', e?.status || 502);
+      return erro(request, e?.message || 'Falha ao consultar a busca pública (Serper.dev).', e?.status || 502, env);
     }
   },
 };

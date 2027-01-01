@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — contraste WCAG AA (claro/escuro, tema do aparelho),
+/* v8.7.5 — contraste WCAG AA (claro/escuro, tema do aparelho),
    ranking de Vídeos campeões sempre visível com os 5 salvos,
    resultados recentes da Pesquisa avançada (recentes primeiro,
    sem duplicar, sem ressuscitar excluído) e planilha atualizada
@@ -91,11 +91,11 @@ const HIST_ANTIGO = [{
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: contraste WCAG, ranking visível, recentes e planilha no código/manual interno',
-    /v8\.6\.7/.test(html) && html.includes('v866-contraste-wcag') &&
+  ok('v8.7.5: contraste WCAG, ranking visível, recentes e planilha no código/manual interno',
+    /v8\.7\.5/.test(html) && html.includes('v866-contraste-wcag') &&
     html.includes('data-v866-recentes') && html.includes('Resultados recentes') &&
     html.includes('Baixar planilha CSV atualizada (recentes + salvos)') &&
-    html.includes('Contraste e ranking visível (v8.6.7)') &&
+    html.includes('Contraste e ranking visível (v8.7.5)') &&
     html.includes('mafe-pesquisa-atualizada'));
 
   const browser = await chromium.launch();
@@ -134,8 +134,8 @@ const HIST_ANTIGO = [{
           overflow: document.documentElement.scrollWidth - innerWidth,
           temaBody: document.body.dataset.theme,
         }));
-        ok(`${rotulo}: v8.6.7 backup 9, 5 áreas, 2 modos, tema no body, sem overflow`,
-          base.versao === '8.6.7' && base.formato === 9 && base.areas === 5 &&
+        ok(`${rotulo}: v8.7.5 backup 9, 5 áreas, 2 modos, tema no body, sem overflow`,
+          base.versao === '8.7.5' && base.formato === 9 && base.areas === 5 &&
           base.modos >= 2 && base.overflow <= 2 && base.temaBody === tema,
           JSON.stringify(base));
 
@@ -179,8 +179,8 @@ const HIST_ANTIGO = [{
             recenteTexto: recentes.map(c => c.textContent).join(' '),
           };
         });
-        ok(`${rotulo}: ranking visível direto (painel fechado), 5 salvos com link/métricas/data; recente antigo já aparece`,
-          ranking.painelOculto === true && ranking.cartoes === 5 && ranking.visiveis === 5 &&
+        ok(`${rotulo}: ranking visível direto (painel fechado), 3 salvos compactos com link/números/data; recente antigo já aparece`,
+          ranking.painelOculto === true && ranking.cartoes === 3 && ranking.visiveis === 3 &&
           ranking.temLink && ranking.temMetrica && ranking.temData &&
           ranking.recentesAntes === 1 && ranking.recenteTexto.includes('EXEMPLO resultado antigo'),
           JSON.stringify({ ...ranking, recenteTexto: ranking.recenteTexto.slice(0, 80) }));
@@ -269,12 +269,12 @@ const HIST_ANTIGO = [{
           };
         });
         ok(`${rotulo}: nova pesquisa aparece em Vídeos campeões, recentes primeiro, sem duplicar salvo`,
-          recentes.n === 3 && recentes.ranking === 5 &&
+          recentes.n === 3 && recentes.ranking === 3 &&
           recentes.titulos[0].includes('Tote Aurora') &&
           recentes.titulos[2].includes('resultado antigo') &&
           recentes.texto.includes('Mini Nuvem (manual)') &&
-          recentes.texto.includes('12.345 (manual)') &&
-          recentes.notaDup.includes('já estavam no ranking'),
+          recentes.texto.includes('12.345') && recentes.texto.includes('(manual)') &&
+          recentes.notaDup.includes('já no ranking'),
           JSON.stringify({ n: recentes.n, titulos: recentes.titulos, chamadas }));
         await page.evaluate(() => document.querySelector('[data-v866-recentes]')?.scrollIntoView());
         await page.waitForTimeout(250);
@@ -336,12 +336,12 @@ const HIST_ANTIGO = [{
         texto: document.querySelector('[data-v866-ranking]')?.textContent || '',
       }));
       ok('exclusão preservada: salvo excluído fora do ranking e dos recentes',
-        dados.ranking === 4 && dados.recentes === 0 &&
+        dados.ranking === 3 && dados.recentes === 0 &&
         !dados.texto.includes('EXEMPLO excluído não volta') && erros.length === 0,
         JSON.stringify({ ranking: dados.ranking, recentes: dados.recentes, erros }));
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.6.7.` : `\nTodos os ${total} testes da v8.6.7 aprovados.`);
+  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.7.5.` : `\nTodos os ${total} testes da v8.7.5 aprovados.`);
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

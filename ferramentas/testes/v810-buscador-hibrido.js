@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
+/* v8.7.5 Etapa 2 — Auditoria Cruzada em Vídeos campeões → Buscar:
    modelo CSV, importação CSV/XLSX no aparelho com prévia, fonte
    declarada, mapeamento Kalodata/FastMoss, estimativas rotuladas,
    ordenação por conversão estimada, desfazer, abas, 390x844 e
@@ -159,8 +159,8 @@ async function expandirPassos(page) {
         document.body.scrollWidth) - innerWidth,
       modelo: window.RadarV78 && window.RadarV78.MODELO_CSV
     }));
-    ok('390px: v8.6.7, backup 9, cinco áreas, sem rolagem horizontal',
-      /v8\.6\.7/.test(base.titulo) && base.versao === '8.6.7' &&
+    ok('390px: v8.7.5, backup 9, cinco áreas, sem rolagem horizontal',
+      /v8\.7\.5/.test(base.titulo) && base.versao === '8.7.5' &&
       base.formato === 9 && base.areas === 5 && base.overflow <= 2,
       JSON.stringify(base).slice(0, 200));
     ok('colunas exatas do modelo CSV', base.modelo === MODELO, base.modelo);
@@ -324,6 +324,7 @@ async function expandirPassos(page) {
       mostrarValor === 'pesquisa_atual', mostrarValor);
 
     /* ordenação conversão estimada: B(300) > A(120) > C(sem) */
+    await mob.page.evaluate(() => { const d = document.querySelector('.v871-ordenar-planilha'); if (d) d.open = true; });
     await mob.page.selectOption('[data-v78-ordem]', 'conversaoEstimada');
     await mob.page.waitForTimeout(400);
     const ordemCards = await mob.page.evaluate(() =>
@@ -338,10 +339,10 @@ async function expandirPassos(page) {
         link: c.querySelector('.v78-link').href };
     });
     ok('card completo: métricas, link original e origem de cada número',
-      /Vendas estimadas/.test(cartao.texto) &&
+      /Vendas est\./.test(cartao.texto) &&
       /estimativa de Kalodata — não é venda exibida/.test(cartao.texto) &&
-      /Receita estimada/.test(cartao.texto) &&
-      /Visualizações/.test(cartao.texto) &&
+      /valor est\./.test(cartao.texto) &&
+      /vistas/.test(cartao.texto) &&
       cartao.link ===
         'https://www.tiktok.com/@exemplo.b/video/2222222222222222222',
       cartao.texto.slice(0, 260));
@@ -423,15 +424,15 @@ async function expandirPassos(page) {
     ok('390px: zero erros de console/página', mob.erros.length === 0,
       [...new Set(mob.erros)].join(' | ') || 'nenhum');
 
-    /* backup da v8.6.7 (formato 9, com estimativas) */
+    /* backup da v8.7.5 (formato 9, com estimativas) */
     const backupNovo = await mob.page.evaluate(async () => {
       const { payload } = await window.RadarV5.montarBackup();
       return JSON.stringify(payload);
     });
     const payloadNovo = JSON.parse(backupNovo);
-    ok('backup v8.6.7 formato 9 com a coleção de campeões',
+    ok('backup v8.7.5 formato 9 com a coleção de campeões',
       payloadNovo.backupFormat === 9 &&
-      payloadNovo.appVersion === '8.6.7' &&
+      payloadNovo.appVersion === '8.7.5' &&
       JSON.parse(payloadNovo.localData[
         'mafe_v78_videos_campeoes_v1'] || '[]').length === 8);
     await mob.context.close();
@@ -493,7 +494,7 @@ async function expandirPassos(page) {
           registros: lista.length,
           estimativa: (lista.find(r => r.metricas?.vendasEstimadas?.valor === 120) || {}).metricas?.vendasEstimadas?.valor };
       }, backupNovo);
-      ok('backup v8.6.7 lido pela v8.0.8 sem perda (formato 9)',
+      ok('backup v8.7.5 lido pela v8.0.8 sem perda (formato 9)',
         leitura.formato === 'v9' && leitura.integridade === 'integro' &&
         leitura.registros === 8 && leitura.estimativa === 120,
         JSON.stringify(leitura));
@@ -509,7 +510,7 @@ async function expandirPassos(page) {
         return { formato: info.formato, versao: info.appVersion,
           integridade: info.integridade.estado };
       }, backupAntigo);
-      ok('backup v8.0.8 lido pela v8.6.7 (formato 9, íntegro)',
+      ok('backup v8.0.8 lido pela v8.7.5 (formato 9, íntegro)',
         leituraNova.formato === 'v9' &&
         leituraNova.versao === '8.0.8' &&
         leituraNova.integridade === 'integro',
@@ -519,7 +520,7 @@ async function expandirPassos(page) {
   } finally {
     await browser.close();
   }
-  console.log(falhas ? `\n${falhas} teste(s) da v8.6.7 com falha.`
-    : '\nTodos os testes da v8.6.7 aprovados.');
+  console.log(falhas ? `\n${falhas} teste(s) da v8.7.5 com falha.`
+    : '\nTodos os testes da v8.7.5 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

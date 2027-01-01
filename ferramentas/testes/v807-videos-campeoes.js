@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — regressão dos erros de Vídeos campeões: abas Buscar/
+/* v8.7.5 — regressão dos erros de Vídeos campeões: abas Buscar/
    Analisar/Criar, passos Voltar/Continuar, zero erro de console,
    cabeçalho sem rolagem horizontal em 390x844 e computador. */
 'use strict';
@@ -34,8 +34,8 @@ function ok(nome, cond, detalhe) {
       overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
       areas: document.querySelectorAll('#v52Nav [data-v74-area]').length
     }));
-    ok(`${vp.width}px: v8.6.7, backup 9, cinco áreas, sem rolagem horizontal`,
-      base.versao === '8.6.7' && base.formato === 9 && base.areas === 5 && base.overflow <= 2,
+    ok(`${vp.width}px: v8.7.5, backup 9, cinco áreas, sem rolagem horizontal`,
+      base.versao === '8.7.5' && base.formato === 9 && base.areas === 5 && base.overflow <= 2,
       JSON.stringify(base));
     await page.evaluate(() => document.querySelector('#v52Nav [data-v74-area="videos"]').click());
     await page.waitForTimeout(400);
@@ -81,6 +81,6 @@ function ok(nome, cond, detalhe) {
     await ctx.close();
   }
   await browser.close();
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.7.5.` : '\nTodos os testes da v8.7.5 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

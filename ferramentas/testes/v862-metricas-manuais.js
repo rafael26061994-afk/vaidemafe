@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 métricas manuais nos cards da pesquisa do Worker.
+/* v8.7.5 métricas manuais nos cards da pesquisa do Worker.
    Mocks EXEMPLO só no teste (interceptados); Worker/Serper reais nunca chamados. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -25,8 +25,8 @@ function resultadosExemplo() {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: Adicionar/Editar métricas, origem manual e manual interno',
-    /v8\.6\.7/.test(html) && html.includes('Adicionar métricas') && html.includes('Editar métricas') &&
+  ok('v8.7.5: Adicionar/Editar métricas, origem manual e manual interno',
+    /v8\.7\.5/.test(html) && html.includes('Adicionar métricas') && html.includes('Editar métricas') &&
     html.includes('Métricas manuais') && html.includes('estimativa declarada, nunca venda confirmada') &&
     html.includes('mafe_v862_metricas_manuais_worker'));
 
@@ -53,8 +53,8 @@ function resultadosExemplo() {
         overflow: document.documentElement.scrollWidth - innerWidth,
         limpo: !document.body.textContent.includes('EXEMPLO card'),
       }));
-      ok(`${vp.width}px: v8.6.7 backup 9, abertura limpa sem exemplo, sem overflow`,
-        base.versao === '8.6.7' && base.formato === 9 && base.limpo && base.overflow <= 2, JSON.stringify(base));
+      ok(`${vp.width}px: v8.7.5 backup 9, abertura limpa sem exemplo, sem overflow`,
+        base.versao === '8.7.5' && base.formato === 9 && base.limpo && base.overflow <= 2, JSON.stringify(base));
 
       async function pesquisarCurtidas() {
         await page.evaluate(() => abrirPesquisaAvancadaWorker());
@@ -71,7 +71,7 @@ function resultadosExemplo() {
       let ordem = await page.evaluate(() => [...document.querySelectorAll('.v840-card h3')].map(e => e.textContent));
       let texto = await page.evaluate(() => document.getElementById('v840Results').textContent);
       ok(`${vp.width}px: forma antiga sem manuais abre; ausente é não informado, API rotulada`,
-        ordem[0].includes('card C') && texto.includes('Curtidas: 5.000 (API)') &&
+        ordem[0].includes('card C') && texto.includes('Curtidas: 5.000 (busca pública)') &&
         texto.includes('Visualizações: não informado') && texto.includes('Preço: não informado') &&
         texto.includes('Adicionar métricas') && !texto.includes('Curtidas: 0'));
 
@@ -111,7 +111,7 @@ function resultadosExemplo() {
         ordem[0].includes('card B') && texto.includes('Curtidas: 80.500 (manual)') &&
         texto.includes('Visualizações: 80.500 (manual)') && texto.includes('Salvamentos: 1.200 (manual)') &&
         texto.includes('Vendas estimadas: 1.200 (manual)') && texto.includes('Preço: R$ 49,90 (manual)') &&
-        texto.includes('Compartilhamentos: não informado') && texto.includes('Curtidas: 5.000 (API)') &&
+        texto.includes('Compartilhamentos: não informado') && texto.includes('Curtidas: 5.000 (busca pública)') &&
         texto.includes('Editar métricas') && texto.includes('Critério da ordenação atual') &&
         texto.includes('estimativa declarada, nunca venda confirmada'), ordem.join(' | '));
       await page.evaluate(() => { const m = document.querySelector('.v840-modal'); const r = document.getElementById('v840Results'); if (m && r) m.scrollTop = Math.max(0, r.offsetTop - 8); });
@@ -154,7 +154,7 @@ function resultadosExemplo() {
       ok(`${vp.width}px: manual no histórico, cache e backup formato 9`,
         histB.metricasManuais.curtidas === 80500 && histB.metricasManuais.preco === 49.9 &&
         cacheB.metricasManuais.vendas === 1200 && persist.backupFormato === 9 &&
-        persist.backupVersao === '8.6.7' && persist.backupManuais.includes('80500') &&
+        persist.backupVersao === '8.7.5' && persist.backupManuais.includes('80500') &&
         persist.backupHist.includes('metricasManuais'));
 
       /* recarregar: cache reaproveita sem nova chamada, manual continua */
@@ -204,6 +204,6 @@ function resultadosExemplo() {
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas} falha(s) na v8.6.7.` : '\nTodos os testes da v8.6.7 aprovados.');
+  console.log(falhas ? `\n${falhas} falha(s) na v8.7.5.` : '\nTodos os testes da v8.7.5 aprovados.');
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

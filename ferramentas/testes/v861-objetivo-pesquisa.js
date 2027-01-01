@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 objetivo da pesquisa. Mocks EXEMPLO só no teste. */
+/* v8.7.5 objetivo da pesquisa. Mocks EXEMPLO só no teste. */
 'use strict';
 const fs=require('fs'),path=require('path');
 const {pathToFileURL}=require('url');
@@ -14,7 +14,7 @@ function ok(n,c,d){total++;console.log(`${c?'✅':'❌'} ${n}${d?' — '+d:''}`)
 function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:200,headers:{'Content-Type':'application/json'}})}
 (async()=>{
  const html=fs.readFileSync(indexPath,'utf8');
- ok('v8.6.7 seletor com 7 objetivos e aviso sinal',/v8\.6\.7/.test(html)&&html.includes('Vendas (conversão por sinais)')&&html.includes('Melhores vídeos no geral')&&html.includes('Sinal não é venda confirmada'));
+ ok('v8.7.5 seletor com 7 objetivos e aviso sinal',/v8\.7\.5/.test(html)&&html.includes('Vendas (conversão por sinais)')&&html.includes('Melhores vídeos no geral')&&html.includes('Sinal não é venda confirmada'));
  const worker=(await import(pathToFileURL(path.join(raiz,'cloudflare','worker.js')).href)).default;
  const fetchOriginal=global.fetch; const chamadas=[];
  global.fetch=async(url,opts)=>{
@@ -37,7 +37,7 @@ function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:2
  resp=await worker.fetch(new Request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://rafael26061994-afk.github.io'},body:JSON.stringify({categoria:'Bolsas femininas grandes',plataforma:'TikTok Shop',customUrl:'',periodo:7,objetivo:'salvamentos'})}),{SERPER_API_KEY:'EXEMPLO-NAO-REAL'});
  dados=await resp.json(); global.fetch=fetchOriginal;
  ok('Worker salvamentos: ordena métrica retornada, ausente depois não informado',chamadas.every(c=>c.body.q.includes('salvar dica organização'))&&dados.resultados[0].metricas.salvamentos===50&&dados.resultados[1].metricas.salvamentos===5&&dados.resultados[2].metricas.salvamentos===null&&dados.ordenacaoDescricao.includes('nunca zero'));
- resp=await worker.fetch(new Request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({categoria:'Bolsas femininas grandes',plataforma:'TikTok Shop',periodo:7,objetivo:'inventado'})}),{SERPER_API_KEY:'EXEMPLO'});
+ resp=await worker.fetch(new Request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://rafael26061994-afk.github.io'},body:JSON.stringify({categoria:'Bolsas femininas grandes',plataforma:'TikTok Shop',periodo:7,objetivo:'inventado'})}),{SERPER_API_KEY:'EXEMPLO'});
  ok('Worker objetivo inválido recusado',resp.status===400);
 
  const browser=await chromium.launch();
@@ -49,7 +49,7 @@ function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:2
    await page.route(ENDPOINT,route=>{chamadasRadar++;payload=JSON.parse(route.request().postData());return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({avisoTransparencia:'EXEMPLO aviso objetivo.',ordenacaoDescricao:'EXEMPLO ordenação declarada; sinal não é venda confirmada.',resultados:[{posicao:1,posicaoBusca:2,titulo:'EXEMPLO resultado objetivo',trecho:'carrinho e promoção',dataDetectada:'2026-12-31',link:'https://www.tiktok.com/@exemplo/video/123',criador:'@exemplo',duracao:'0:30',sinaisObjetivo:['chamada/loja no texto público'],fonte:'Serper.dev /videos',origemMetricas:'não informado pela Serper.dev',metricas:{visualizacoes:null,curtidas:null,salvamentos:null,compartilhamentos:null,comentarios:null,vendas:null}}]})})});
    await page.goto(pathToFileURL(indexPath).href,{waitUntil:'load',timeout:60000}); await page.waitForTimeout(900);
    const base=await page.evaluate(()=>({versao:RadarV5.APP_VERSION,formato:RadarV5.BACKUP_FORMAT,overflow:document.documentElement.scrollWidth-innerWidth}));
-   ok(`${vp.width}px: v8.6.7 backup 9 sem overflow`,base.versao==='8.6.7'&&base.formato===9&&base.overflow<=2,JSON.stringify(base));
+   ok(`${vp.width}px: v8.7.5 backup 9 sem overflow`,base.versao==='8.7.5'&&base.formato===9&&base.overflow<=2,JSON.stringify(base));
    await page.evaluate(()=>abrirPesquisaAvancadaWorker()); await page.waitForTimeout(150);
    await page.click('[data-v840-categoria="Bolsas femininas grandes"]'); await page.click('#v840Next');
    const objetivos=await page.evaluate(()=>[...document.querySelectorAll('[data-v840-objetivo]')].map(e=>({valor:e.dataset.v840Objetivo,texto:e.textContent,altura:e.getBoundingClientRect().height,checked:e.getAttribute('aria-checked')})));
@@ -71,6 +71,6 @@ function respostaJson(corpo){return new Response(JSON.stringify(corpo),{status:2
    await ctx.close();
   }
  }finally{await browser.close()}
- console.log(falhas?`\n${falhas} falha(s) na v8.6.7.`:'\nTodos os testes da v8.6.7 aprovados.');
+ console.log(falhas?`\n${falhas} falha(s) na v8.7.5.`:'\nTodos os testes da v8.7.5 aprovados.');
  process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

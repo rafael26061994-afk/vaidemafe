@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — download da planilha no cartão/iframe (iPhone):
+/* v8.7.5 — download da planilha no cartão/iframe (iPhone):
    painel com compartilhar/salvar, abrir, baixar de novo e copiar
    conteúdo; retorno honesto (pronta, não "baixada" sem confirmação).
    Mocks EXEMPLO só no teste; Worker/Serper reais nunca chamados. */
@@ -9,14 +9,14 @@ const { pathToFileURL } = require('url');
 const { chromium } = require('playwright-core');
 const raiz = path.resolve(__dirname, '..', '..');
 const indexPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(raiz, 'index.html');
-const saida = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, 'saida', 'v867');
+const saida = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, 'saida', 'v870');
 fs.mkdirSync(saida, { recursive: true });
 const ENDPOINT = 'https://radar-mafe-search.rafael-26061994.workers.dev';
 let falhas = 0, total = 0;
 function ok(n, c, d) { total++; console.log(`${c ? '✅' : '❌'} ${n}${d ? ' — ' + d : ''}`); if (!c) falhas++; }
 
 const HIST = [{
-  id: 'pesq-exemplo-v867', criadoEm: '2027-01-01T12:00:00.000Z',
+  id: 'pesq-exemplo-v870', criadoEm: '2027-01-01T12:00:00.000Z',
   categoria: 'Bolsas femininas grandes', objetivo: 'todos',
   objetivoRotulo: '🎯 Todos os objetivos', plataforma: 'TikTok Shop',
   periodo: 30, avisoTransparencia: 'EXEMPLO', ordenacaoDescricao: 'EXEMPLO',
@@ -60,9 +60,9 @@ async function cenario(browser, tema, vp) {
     recentes: document.querySelectorAll('[data-v866-recente]').length,
     overflow: document.documentElement.scrollWidth - innerWidth,
   }));
-  ok(`${rotulo}: v8.6.7 backup 9, 5 áreas, 5 salvos, recente preservado, sem overflow`,
-    base.versao === '8.6.7' && base.formato === 9 && base.areas === 5 &&
-    base.cartoes === 5 && base.recentes === 1 && base.overflow <= 2, JSON.stringify(base));
+  ok(`${rotulo}: v8.7.5 backup 9, 5 áreas, 3 salvos visíveis (5 guardados), recente preservado, sem overflow`,
+    base.versao === '8.7.5' && base.formato === 9 && base.areas === 5 &&
+    base.cartoes === 3 && base.recentes === 1 && base.overflow <= 2, JSON.stringify(base));
 
   for (const tipo of ['csv', 'xlsx']) {
     const dlPromise = page.waitForEvent('download', { timeout: 4000 }).catch(() => null);
@@ -79,18 +79,18 @@ async function cenario(browser, tema, vp) {
         texto: tipo === 'csv' ? buf.toString('utf8') : '' };
     }
     const painel = await page.evaluate(() => {
-      const host = document.querySelector('[data-v867-entrega-planilha] [data-v867-entrega]');
+      const host = document.querySelector('[data-v870-entrega-planilha] [data-v870-entrega]');
       if (!host) return null;
       const botoes = [...host.querySelectorAll('button, a.v78-btn')].map(e => ({
         texto: e.textContent.trim(), h: Math.round(e.getBoundingClientRect().height),
         href: e.getAttribute('href') || '', download: e.getAttribute('download') || '' }));
       return { texto: host.textContent, botoes,
-        area: host.querySelector('[data-v867-texto]').value,
+        area: host.querySelector('[data-v870-texto]').value,
         status: document.querySelector('[data-v863-status-planilha]').textContent };
     });
-    ok(`${rotulo} ${tipo}: painel de entrega visível com compartilhar/abrir/baixar/copiar >=56px`,
+    ok(`${rotulo} ${tipo}: painel de entrega visível com salvar/abrir/baixar/copiar >=56px`,
       !!painel && painel.botoes.length === 4 && painel.botoes.every(b => b.h >= 56) &&
-      /Compartilhar \/ salvar arquivo/.test(painel.texto) && /Abrir arquivo/.test(painel.texto) &&
+      /Salvar arquivo/.test(painel.texto) && /Abrir arquivo/.test(painel.texto) &&
       /Copiar conteúdo/.test(painel.texto),
       JSON.stringify(painel && painel.botoes));
     ok(`${rotulo} ${tipo}: retorno honesto (pronta, sem afirmar baixada) e conteúdo com recente+salvo+modelo`,
@@ -108,20 +108,20 @@ async function cenario(browser, tema, vp) {
       dlInfo.nome === `videos-campeoes-atualizada.${tipo}` && dlInfo.tamanho > 200 &&
       (tipo === 'csv' ? dlInfo.texto.includes('link_video') : dlInfo.assinatura === 'PK'),
       JSON.stringify({ nome: dlInfo.nome, tamanho: dlInfo.tamanho, assinatura: dlInfo.assinatura }));
-    await page.evaluate(() => document.querySelector('[data-v867-entrega-planilha] [data-v867-compartilhar]').click());
+    await page.evaluate(() => document.querySelector('[data-v870-entrega-planilha] [data-v870-compartilhar]').click());
     await page.waitForTimeout(250);
     const share = await page.evaluate(() => window.__shareMock);
     ok(`${rotulo} ${tipo}: compartilhar entrega o arquivo (mock)`,
       !!share && share.name === `videos-campeoes-atualizada.${tipo}` && share.size > 200,
       JSON.stringify(share));
-    await page.evaluate(() => document.querySelector('[data-v867-entrega-planilha] [data-v867-copiar]').click());
+    await page.evaluate(() => document.querySelector('[data-v870-entrega-planilha] [data-v870-copiar]').click());
     await page.waitForTimeout(250);
     const copied = await page.evaluate(() => ({ t: window.__copiedMock,
-      s: document.querySelector('[data-v867-status-entrega]').textContent }));
+      s: document.querySelector('[data-v870-status-entrega]').textContent }));
     ok(`${rotulo} ${tipo}: copiar conteúdo funciona (mock) com feedback`,
       !!copied.t && copied.t.includes('link_video') && /copiado/.test(copied.s),
       copied.s);
-    await page.evaluate(() => document.querySelector('[data-v867-entrega-planilha]').scrollIntoView());
+    await page.evaluate(() => document.querySelector('[data-v870-entrega-planilha]').scrollIntoView());
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(saida, `entrega-${tipo}-${tema}-${vp.width}.png`) });
   }
@@ -132,14 +132,14 @@ async function cenario(browser, tema, vp) {
   await page.evaluate(() => document.querySelector('[data-v78-modelo-csv]').click());
   await page.waitForTimeout(300);
   const modelo = await page.evaluate(() => {
-    const host = document.querySelector('[data-v867-entrega-modelo] [data-v867-entrega]');
+    const host = document.querySelector('[data-v870-entrega-modelo] [data-v870-entrega]');
     return host ? { texto: host.textContent,
-      area: host.querySelector('[data-v867-texto]').value,
+      area: host.querySelector('[data-v870-texto]').value,
       status: document.querySelector('[data-v78-status-modelo]').textContent } : null;
   });
   ok(`${rotulo}: Modelo CSV também fica pronto com alternativas`,
     !!modelo && modelo.area.startsWith('link_video,categoria,tamanho') &&
-    /pronto/.test(modelo.status) && /Compartilhar/.test(modelo.texto),
+    /pronto/.test(modelo.status) && /Salvar arquivo/.test(modelo.texto),
     modelo && modelo.status.slice(0, 80));
   ok(`${rotulo}: Worker/Serper reais não chamados e console limpo`,
     chamadas === 0 && erros.length === 0, JSON.stringify({ chamadas, erros: erros.slice(0, 3) }));
@@ -148,10 +148,10 @@ async function cenario(browser, tema, vp) {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: painel de entrega, compartilhar/copiar e manual interno no código',
-    html.includes('data-v867-entrega-planilha') && html.includes('Compartilhar / salvar arquivo') &&
-    html.includes('Download da planilha no cartão/iPhone (v8.6.7)') &&
-    html.includes("APP_VERSION='8.6.7'") && !html.includes('atualizada baixada:'));
+  ok('v8.7.5: painel de entrega, compartilhar/copiar e manual interno no código',
+    html.includes('data-v870-entrega-planilha') && html.includes('Salvar arquivo') &&
+    html.includes('Interface profissional e salvar a planilha (v8.7.5)') &&
+    html.includes("APP_VERSION='8.7.5'") && !html.includes('atualizada baixada:'));
 
   const browser = await chromium.launch();
   try {
@@ -181,22 +181,22 @@ async function cenario(browser, tema, vp) {
       await frame.evaluate(() => document.querySelector('[data-v863-baixar-xlsx]').click());
       await frame.waitForTimeout(400);
       const dentro = await frame.evaluate(() => {
-        const host = document.querySelector('[data-v867-entrega-planilha] [data-v867-entrega]');
+        const host = document.querySelector('[data-v870-entrega-planilha] [data-v870-entrega]');
         return { painel: !!host, texto: host ? host.textContent : '',
           status: document.querySelector('[data-v863-status-planilha]').textContent,
-          area: host ? host.querySelector('[data-v867-texto]').value : '' };
+          area: host ? host.querySelector('[data-v870-texto]').value : '' };
       });
       ok('iframe cartão: mesmo com download bloqueado, planilha fica pronta com alternativas',
-        dentro.painel && /Compartilhar \/ salvar arquivo/.test(dentro.texto) &&
+        dentro.painel && /Salvar arquivo/.test(dentro.texto) &&
         /pronta/.test(dentro.status) && dentro.area.includes('link_video'),
         dentro.status.slice(0, 100));
-      await frame.evaluate(() => document.querySelector('[data-v867-compartilhar]').click());
+      await frame.evaluate(() => document.querySelector('[data-v870-compartilhar]').click());
       await frame.waitForTimeout(300);
-      await frame.evaluate(() => document.querySelector('[data-v867-copiar]').click());
+      await frame.evaluate(() => document.querySelector('[data-v870-copiar]').click());
       await frame.waitForTimeout(300);
       const fb = await frame.evaluate(() => ({ share: window.__shareMock,
         copied: (window.__copiedMock || '').slice(0, 40),
-        status: document.querySelector('[data-v867-status-entrega]').textContent }));
+        status: document.querySelector('[data-v870-status-entrega]').textContent }));
       ok('iframe cartão: compartilhar (mock) e copiar funcionam sem download',
         !!fb.share && fb.share.name === 'videos-campeoes-atualizada.xlsx' &&
         fb.copied.includes('link_video') && /copiado/.test(fb.status), JSON.stringify(fb));

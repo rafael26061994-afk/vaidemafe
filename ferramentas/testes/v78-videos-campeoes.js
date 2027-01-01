@@ -135,7 +135,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
             direita: Math.round(r.right) }; })
     }));
     ok('versão 8.0.0 e backup formato 9',
-      /v8\.6\.7/.test(base.titulo) && base.versao === '8.6.7' &&
+      /v8\.7\.5/.test(base.titulo) && base.versao === '8.7.5' &&
       base.formato === 9, `${base.titulo} · formato ${base.formato}`);
     ok('cinco áreas e dois modos preservados',
       base.areas.length === 5 && base.modos.length === 2,
@@ -222,6 +222,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
     ok('detalhes recolhidos por padrão', detalhesFechados);
 
     /* ordenação: não informado no fim, nunca zero */
+    await page.evaluate(() => { const d = document.querySelector('.v871-ordenar-planilha'); if (d) d.open = true; });
     await page.selectOption('[data-v78-ordem]', 'vendas');
     await page.waitForTimeout(200);
     cartoes = await page.evaluate(() =>
@@ -319,7 +320,7 @@ async function expandirPassos(page){await page.evaluate(()=>{document.querySelec
     const colecao = JSON.parse(
       payload78.localData['mafe_v78_videos_campeoes_v1'] || '[]');
     ok('backup v8.0 formato 9 com a coleção de vídeos campeões',
-      payload78.backupFormat === 9 && payload78.appVersion === '8.6.7' &&
+      payload78.backupFormat === 9 && payload78.appVersion === '8.7.5' &&
       colecao.length === 8,
       `formato ${payload78.backupFormat} · ${colecao.length} registros`);
 

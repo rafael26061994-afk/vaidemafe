@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v8.6.7 — modelo do produto e especificação nos resultados da
+/* v8.7.5 — modelo do produto e especificação nos resultados da
    Pesquisa avançada (só declarado no título/trecho da API ou manual,
    ausente = não informado), comparativo por tamanho e planilha
    CSV/XLSX. Mocks EXEMPLO só no teste; Worker/Serper reais nunca
@@ -41,8 +41,8 @@ function resultadosRadar() {
 
 (async () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  ok('v8.6.7: modelo/especificação declarados, manual e planilha no código/manual interno',
-    /v8\.6\.7/.test(html) && html.includes('Modelo do produto') &&
+  ok('v8.7.5: modelo/especificação declarados, manual e planilha no código/manual interno',
+    /v8\.7\.5/.test(html) && html.includes('Modelo do produto') &&
     html.includes('declarado no título/trecho') && html.includes('Modelos declarados neste tamanho') &&
     html.includes('data-v865-campo') && html.includes('modelo,especificacao') &&
     html.includes('origem_modelo_especificacao') && html.includes('nunca chute'));
@@ -70,8 +70,8 @@ function resultadosRadar() {
         areas: document.querySelectorAll('#v52Nav [data-v74-area]').length,
         modeloCsv: window.RadarV78 && window.RadarV78.MODELO_CSV,
       }));
-      ok(`${vp.width}px: v8.6.7 backup 9, 5 áreas, modelo CSV com modelo/especificacao, sem overflow`,
-        base.versao === '8.6.7' && base.formato === 9 && base.areas === 5 && base.overflow <= 2 &&
+      ok(`${vp.width}px: v8.7.5 backup 9, 5 áreas, modelo CSV com modelo/especificacao, sem overflow`,
+        base.versao === '8.7.5' && base.formato === 9 && base.areas === 5 && base.overflow <= 2 &&
         base.modeloCsv.includes('nome_produto,modelo,especificacao,visualizacoes'),
         JSON.stringify(base));
       if (vp.width === 390) {
@@ -175,7 +175,7 @@ function resultadosRadar() {
         histItem.resultados.find(r => r.link.endsWith('/201')).modelo === 'Tote Aurora' &&
         cacheB && cacheB.modeloManual === 'Mini Nuvem' &&
         persist.manuais['https://www.tiktok.com/@exemplo/video/202'].modeloManual === 'Mini Nuvem' &&
-        persist.backupFormato === 9 && persist.backupVersao === '8.6.7' &&
+        persist.backupFormato === 9 && persist.backupVersao === '8.7.5' &&
         persist.backupManuais.includes('Mini Nuvem'),
         JSON.stringify({ histB, chaves: Object.keys(persist.manuais) }));
 
@@ -227,6 +227,6 @@ function resultadosRadar() {
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.6.7.` : `\nTodos os ${total} testes da v8.6.7 aprovados.`);
+  console.log(falhas ? `\n${falhas}/${total} falha(s) na v8.7.5.` : `\nTodos os ${total} testes da v8.7.5 aprovados.`);
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
